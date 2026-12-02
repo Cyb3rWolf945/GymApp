@@ -170,7 +170,7 @@ async function implementer() {
   if (!stillMine()) { if (changed) pushWip(n, branch, checks.ok); return; }
   if (!changed) { comment(n, 'Team C could not produce a change for this issue; leaving it for teams A/B.'); setLabels(n, ['status:ready'], ['status:in-progress']); return; }
   sh('git', ['add', '-A']);
-  sh('git', ['commit', '-m', `feat: ${issue.title.replace(/^\[[^\]]*\]\s*/, '')} (#${n})\n\nImplemented by team C (DeepSeek, ${MODEL}).`]);
+  sh('git', ['commit', '-m', `[team-c] feat: ${issue.title.replace(/^\[[^\]]*\]\s*/, '')} (#${n})\n\nImplemented by team C (DeepSeek, ${MODEL}).`]);
   if (DRY) { log('[dry-run] would push and open a PR'); return; }
   sh('git', ['push', '-u', 'origin', branch, '--force-with-lease']);
   if (!checks.ok) {
@@ -178,7 +178,7 @@ async function implementer() {
     setLabels(n, ['status:ready'], ['status:in-progress']);
     return;
   }
-  const pr = gh('POST', 'pulls', { title: `feat: ${issue.title.replace(/^\[[^\]]*\]\s*/, '')}`, head: branch, base: 'main', body: `Closes #${n}\n\nImplemented by: team C (DeepSeek, \`${MODEL}\`). Local checks (lint, typecheck, test) pass.${SIGN}` });
+  const pr = gh('POST', 'pulls', { title: `[team-c] feat: ${issue.title.replace(/^\[[^\]]*\]\s*/, '')}`, head: branch, base: 'main', body: `Closes #${n}\n\nImplemented by: team C (DeepSeek, \`${MODEL}\`). Local checks (lint, typecheck, test) pass.${SIGN}` });
   setLabels(pr.number, ['needs-review']);
   setLabels(n, ['status:review'], ['status:in-progress']);
   log(`opened PR #${pr.number}`);
@@ -187,7 +187,7 @@ async function implementer() {
 // Lock lost mid-job: keep the work on its branch (no PR) so the other team can continue it.
 function pushWip(n, branch, ok) {
   sh('git', ['add', '-A']);
-  tryRun('git', ['commit', '-m', `wip: team C stopped on #${n} (lock taken)`]);
+  tryRun('git', ['commit', '-m', `[team-c] wip: team C stopped on #${n} (lock taken)`]);
   if (DRY) { log('[dry-run] would push WIP'); return; }
   tryRun('git', ['push', '-u', 'origin', branch, '--force-with-lease']);
   const { owner } = readLock();
@@ -204,7 +204,7 @@ async function fixPr(pr) {
   aider(`Address every point of this review on the current branch. Keep scope minimal.\n\n${last?.body ?? 'See the PR comments.'}`);
   const checks = runChecks();
   sh('git', ['add', '-A']);
-  tryRun('git', ['commit', '-m', `fix: address review on #${pr.number}`]);
+  tryRun('git', ['commit', '-m', `[team-c] fix: address review on #${pr.number}`]);
   if (!stillMine()) { if (!DRY) tryRun('git', ['push', 'origin', pr.head.ref]); return; }
   if (DRY) { log('[dry-run] would push fix'); return; }
   sh('git', ['push', 'origin', pr.head.ref]);
