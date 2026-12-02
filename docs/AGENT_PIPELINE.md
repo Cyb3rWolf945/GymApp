@@ -274,8 +274,9 @@ Team C is a **local DeepSeek agent harness** (see `docs/TEAM_C_DEEPSEEK.md`). It
 1. **When:** at every job **and** at every watchdog run while your team holds the lock, look for open `teamc/` PRs labelled `needs-review`, oldest first. Review **one per run, between your own reviews**. Your own team's PR in review comes first.
 2. **Review:** same bar as any PR. Follow REVIEWER steps 0–3, including trivial-conflict resolution, the local checks when CI is unavailable, and the merge rules in "Merging". QA is skipped while it's paused.
 3. **Pass:** squash-merge, close the issue and label it `status:done`. Add one line to #36: "Merged team C PR #<p>".
-4. **Fail, or a code conflict:** one "**Required changes**" comment with a concrete list, then replace `needs-review` with `changes-requested`. **Don't** send FIX to your own IMPLEMENTER; team C fixes its own PRs.
-5. **Small issues for team C:** add `team-c-ok` to new small issues that meet the criteria above, so team C always has work.
+4. **Small fix needed** (≈ ≤ 20 lines, no migrations, auth, payments or guardrails): **fix it yourself** on the `teamc/` branch. Commit with a `[team-a fix]` or `[team-b fix]` prefix, run the checks on the PR merged into `main`, push, then merge as in step 3. Team C PRs are meant to land quickly, not wait for another DeepSeek run.
+5. **Bigger problems or a code conflict:** one "**Required changes**" comment with a concrete list, then replace `needs-review` with `changes-requested`. **Don't** send FIX to your own IMPLEMENTER; team C fixes its own PRs.
+6. **Small issues for team C:** add `team-c-ok` to new small issues that meet the criteria above, so team C always has work.
 
 ### Safety (team C)
 - Never: secrets in code, force-pushing `main`, Stripe live keys, ad spend, production deploys, or touching branches and PRs other than its own `teamc/` ones.
