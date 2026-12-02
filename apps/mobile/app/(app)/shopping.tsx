@@ -106,10 +106,12 @@ function Shopping({ data }: { data: PlanData }) {
       return;
     }
     toast.show(target ? t.checkedAll : t.uncheckedAll, 'success', {
-      label: t.undo,
-      onPress: () => {
-        setChecked(before);
-        void Promise.all(group.items.map((i) => setItemChecked(user.id, data.nutritionJobId, i.label, i.grams, before.has(i.label))));
+      action: {
+        label: t.undo,
+        onPress: () => {
+          setChecked(before);
+          void Promise.all(group.items.map((i) => setItemChecked(user.id, data.nutritionJobId, i.label, i.grams, before.has(i.label))));
+        },
       },
     });
   };
