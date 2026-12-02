@@ -78,3 +78,29 @@ test('the 3D body (or, where this browser cannot draw it, the flat map) shows wi
   }
   expect(errors.filter((e) => !/favicon|Failed to load resource/i.test(e))).toEqual([]);
 });
+
+test('a double-click on the body resets the view and opens no sheet; a single click still opens one', async ({ page }) => {
+  await progress(page, { motion: true });
+  const canvas = page.getByTestId('body-3d');
+  const flat = hero(page).locator('svg[aria-label^="Muscle map"]');
+  await expect(canvas.or(flat).first()).toBeVisible({ timeout: 20_000 });
+  test.skip((await canvas.count()) === 0, 'this browser cannot draw the 3D body');
+  const angle = async () => Number(await canvas.getAttribute('data-angle'));
+  const box = (await canvas.boundingBox())!;
+  const bodyX = box.x + box.width / 2;
+  const bodyY = box.y + box.height * 0.4;
+  // Turn the body away from 0 with a drag that starts on empty background.
+  await page.mouse.move(box.x + 10, box.y + box.height / 2);
+  await page.mouse.down();
+  await page.mouse.move(box.x + 10 + 70, box.y + box.height / 2, { steps: 8 });
+  await page.mouse.up();
+  await expect.poll(async () => Math.abs((await angle()) % (Math.PI * 2)), { timeout: 5_000 }).toBeGreaterThan(0.3);
+  // Double-click the body itself.
+  await page.mouse.dblclick(bodyX, bodyY);
+  await expect.poll(async () => Math.abs((await angle()) % (Math.PI * 2)) < 0.1 || Math.abs((await angle()) % (Math.PI * 2)) > Math.PI * 2 - 0.1, { timeout: 5_000 }).toBe(true);
+  await page.waitForTimeout(600); // longer than the tap delay
+  await expect(page.getByRole('dialog')).toHaveCount(0);
+  // A single click on the body still opens a sheet.
+  await page.mouse.click(bodyX, bodyY);
+  await expect(page.getByRole('dialog')).toBeVisible();
+});

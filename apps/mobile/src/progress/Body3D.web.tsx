@@ -22,6 +22,14 @@ interface RotationState {
   interacted: boolean;
 }
 
+/** A tap on a muscle waits this long for a second click: a double-click resets the view instead of opening a sheet. */
+const TAP_DELAY_MS = 280;
+let pendingTap: ReturnType<typeof setTimeout> | null = null;
+function cancelPendingTap() {
+  if (pendingTap !== null) clearTimeout(pendingTap);
+  pendingTap = null;
+}
+
 /** Drag to turn, pinch or wheel to zoom, double-click to reset; slow idle turn until the first touch. */
 function Rig({ state, command, onSlow, dom }: { state: React.MutableRefObject<RotationState>; command: Body3DProps['command']; onSlow: () => void; dom: React.MutableRefObject<HTMLDivElement | null> }) {
   const { gl, camera } = useThree();
@@ -65,6 +73,7 @@ function Rig({ state, command, onSlow, dom }: { state: React.MutableRefObject<Ro
       s.zoom = Math.min(MAX_Z, Math.max(MIN_Z, s.zoom * (1 + e.deltaY * 0.001)));
     };
     const dbl = () => {
+      cancelPendingTap();
       s.interacted = true;
       s.target = Math.round(s.angle / (Math.PI * 2)) * Math.PI * 2;
       s.zoom = DEFAULT_Z;
@@ -172,7 +181,12 @@ function Figure({ props, state }: { props: Body3DProps; state: React.MutableRefO
                 if (e.delta > 4) return;
                 e.stopPropagation();
                 state.current.interacted = true;
-                props.onSelect(m.muscle);
+                // Wait a moment: a second click (double-click) cancels this and resets the view.
+                cancelPendingTap();
+                pendingTap = setTimeout(() => {
+                  pendingTap = null;
+                  props.onSelect(m.muscle);
+                }, TAP_DELAY_MS);
               }}
             >
               <sphereGeometry args={[1, 20, 14]} />
