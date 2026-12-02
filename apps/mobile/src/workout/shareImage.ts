@@ -6,80 +6,130 @@ import { fonts, palettes } from '../theme/tokens';
 // share files, otherwise downloaded as a PNG. Phones: shared as text (an image needs a native view-capture module: follow-up).
 
 export const CARD_WIDTH = 1080;
-export const CARD_HEIGHT = 1350;
+/** 9:16, the size of an Instagram story. */
+export const CARD_HEIGHT = 1920;
+/** Stories cover the top and bottom of the image with their own controls: nothing important goes there. */
+export const SAFE_TOP = 250;
+export const SAFE_BOTTOM = 250;
 export const CARD_FILE = 'fuelift-workout.png';
 
-/** Draws the card (always on the dark palette, so it looks the same whatever the app theme is). */
-export function drawShareCard(ctx: CanvasRenderingContext2D, card: ShareCard, copy: { brand: string; recordLine: (name: string, e1rm: number) => string; recordsTitle: string }): void {
+export interface ShareCopy {
+  brand: string;
+  recordLine: (name: string, e1rm: number) => string;
+  recordsTitle: string;
+  topTitle: string;
+  topLine: (name: string, kg: string) => string;
+  badge: string;
+  /** The bold headline: "Workout done". */
+  headline: string;
+}
+
+/** Draws the card (always on the dark palette, so it looks the same whatever the app theme is). Everything sits between the safe areas. */
+export function drawShareCard(ctx: CanvasRenderingContext2D, card: ShareCard, copy: ShareCopy): void {
   const c = palettes.dark;
   const W = CARD_WIDTH;
   const H = CARD_HEIGHT;
+  const left = 90;
   const display = `700 %spx "${fonts.displayBold}", system-ui, sans-serif`;
   const ui = (w: number, px: number) => `${w} ${px}px "${fonts.uiMedium}", system-ui, sans-serif`;
   const font = (px: number) => display.replace('%s', String(px));
 
   ctx.fillStyle = c.background;
   ctx.fillRect(0, 0, W, H);
-  // The glow behind the header: the secondary accent fading into the page.
-  const glow = ctx.createLinearGradient(0, 0, 0, H * 0.55);
-  glow.addColorStop(0, `${c.accent2}55`);
+  // The app's gradient: the brand glow from the top, and a softer one rising from the bottom.
+  const glow = ctx.createLinearGradient(0, 0, 0, H * 0.6);
+  glow.addColorStop(0, `${c.accent2}66`);
   glow.addColorStop(1, `${c.background}00`);
   ctx.fillStyle = glow;
-  ctx.fillRect(0, 0, W, H * 0.55);
+  ctx.fillRect(0, 0, W, H * 0.6);
+  const rise = ctx.createLinearGradient(0, H, 0, H * 0.65);
+  rise.addColorStop(0, `${c.accent}33`);
+  rise.addColorStop(1, `${c.background}00`);
+  ctx.fillStyle = rise;
+  ctx.fillRect(0, H * 0.65, W, H * 0.35);
 
   ctx.textBaseline = 'alphabetic';
   ctx.fillStyle = c.accent;
-  ctx.font = font(44);
-  ctx.fillText(copy.brand, 80, 130);
+  ctx.font = font(48);
+  ctx.fillText(copy.brand, left, SAFE_TOP + 40);
 
+  // The headline, bold; under it the day and the date.
   ctx.fillStyle = c.text;
-  ctx.font = font(92);
-  const words = card.title.split(' ');
-  let line = '';
-  let y = 330;
-  for (const w of words) {
-    const next = line ? `${line} ${w}` : w;
-    if (ctx.measureText(next).width > W - 160 && line) {
-      ctx.fillText(line, 80, y);
-      line = w;
-      y += 108;
-    } else line = next;
+  ctx.font = font(128);
+  ctx.fillText(copy.headline, left, SAFE_TOP + 210);
+  const sub = [card.title === copy.headline ? null : card.title, card.date].filter(Boolean).join(' · ');
+  let y = SAFE_TOP + 210;
+  if (sub) {
+    ctx.fillStyle = c.muted;
+    ctx.font = ui(500, 46);
+    ctx.fillText(sub, left, y + 80);
+    y += 80;
   }
-  ctx.fillText(line, 80, y);
 
   // Three big numbers.
-  const top = y + 110;
-  const colW = (W - 160) / 3;
+  const top = y + 120;
+  const gap = 24;
+  const colW = (W - left * 2 - gap * 2) / 3;
   card.stats.forEach((s, i) => {
-    const x = 80 + i * colW;
+    const x = left + i * (colW + gap);
     ctx.fillStyle = c.surface;
-    roundRect(ctx, x, top, colW - 20, 260, 28);
+    roundRect(ctx, x, top, colW, 300, 32);
     ctx.fill();
     ctx.fillStyle = c.accent;
-    ctx.font = font(s.value.length > 5 ? 64 : 84);
-    ctx.fillText(s.value, x + 28, top + 130);
+    ctx.font = font(s.value.length > 5 ? 62 : 82);
+    ctx.fillText(s.value, x + 30, top + 160);
     ctx.fillStyle = c.muted;
     ctx.font = ui(500, 32);
-    ctx.fillText(s.label, x + 28, top + 200);
+    ctx.fillText(s.label, x + 30, top + 230);
   });
+  let cursor = top + 300;
+
+  // The record sticker, tilted, on the right of the numbers.
+  if (card.recordBadge) {
+    ctx.save();
+    ctx.translate(W - left - 150, top + 300 + 70);
+    ctx.rotate(-0.1);
+    ctx.fillStyle = c.accent;
+    roundRect(ctx, -170, -44, 340, 88, 44);
+    ctx.fill();
+    ctx.fillStyle = c.onAccent;
+    ctx.font = font(36);
+    ctx.textAlign = 'center';
+    ctx.fillText(`★ ${copy.badge}`, 0, 13);
+    ctx.restore();
+    ctx.textAlign = 'left';
+    cursor += 40;
+  }
 
   if (card.records.length > 0) {
-    let ry = top + 400;
+    cursor += 130;
     ctx.fillStyle = c.text;
-    ctx.font = font(52);
-    ctx.fillText(copy.recordsTitle, 80, ry);
-    ctx.font = ui(500, 40);
+    ctx.font = font(56);
+    ctx.fillText(copy.recordsTitle, left, cursor);
+    ctx.font = ui(500, 44);
     for (const r of card.records) {
-      ry += 80;
+      cursor += 84;
       ctx.fillStyle = c.accent;
-      ctx.fillText('★', 80, ry);
+      ctx.fillText('★', left, cursor);
       ctx.fillStyle = c.text;
-      ctx.fillText(copy.recordLine(r.name, r.e1rm), 140, ry);
+      ctx.fillText(copy.recordLine(r.name, r.e1rm), left + 60, cursor);
+    }
+  }
+  if (card.topExercises.length > 0) {
+    cursor += 130;
+    ctx.fillStyle = c.text;
+    ctx.font = font(56);
+    ctx.fillText(copy.topTitle, left, cursor);
+    ctx.font = ui(500, 44);
+    for (const e of card.topExercises) {
+      cursor += 76;
+      ctx.fillStyle = c.muted;
+      ctx.fillText(copy.topLine(e.name, e.volume), left, cursor);
     }
   }
   ctx.fillStyle = c.muted;
-  ctx.font = ui(500, 30);
-  ctx.fillText(copy.brand, 80, H - 70);
+  ctx.font = ui(500, 34);
+  ctx.fillText(copy.brand, left, H - SAFE_BOTTOM);
 }
 
 function roundRect(ctx: CanvasRenderingContext2D, x: number, y: number, w: number, h: number, r: number) {
@@ -93,7 +143,7 @@ function roundRect(ctx: CanvasRenderingContext2D, x: number, y: number, w: numbe
 }
 
 /** The card as a PNG (web only); null where there is no canvas. */
-export async function renderShareCard(card: ShareCard, copy: Parameters<typeof drawShareCard>[2]): Promise<Blob | null> {
+export async function renderShareCard(card: ShareCard, copy: ShareCopy): Promise<Blob | null> {
   if (Platform.OS !== 'web' || typeof document === 'undefined') return null;
   try {
     await document.fonts?.ready;
@@ -112,7 +162,7 @@ export async function renderShareCard(card: ShareCard, copy: Parameters<typeof d
 export type ShareOutcome = 'shared' | 'downloaded' | 'text' | 'failed' | 'cancelled';
 
 /** Shares the card: the image through the browser's share sheet or as a download on the web, text on phones. */
-export async function shareSummary(card: ShareCard, copy: Parameters<typeof drawShareCard>[2], text: string): Promise<ShareOutcome> {
+export async function shareSummary(card: ShareCard, copy: ShareCopy, text: string): Promise<ShareOutcome> {
   if (Platform.OS !== 'web') {
     try {
       const r = await Share.share({ message: text });

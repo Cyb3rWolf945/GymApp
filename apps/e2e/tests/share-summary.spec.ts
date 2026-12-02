@@ -28,7 +28,7 @@ test('logged sets are big rows: a round badge with the set number, the weight an
   await expect(page.getByLabel(/^Barbell bench press: 10 kg × \d+/)).toHaveCount(2);
 });
 
-test('the summary can be shared as an image: Share workout makes a 1080 x 1350 PNG', async ({ page }) => {
+test('the summary can be shared as an image: Share workout makes a 1080 x 1920 (9:16) PNG', async ({ page }) => {
   await finishedWorkout(page);
   await button(page, en.workout.finish).first().click();
   await expect(page).toHaveURL(/\/workout-summary/);
@@ -39,7 +39,7 @@ test('the summary can be shared as an image: Share workout makes a 1080 x 1350 P
   const bytes = readFileSync((await file.path())!);
   expect(bytes.subarray(1, 4).toString()).toBe('PNG');
   expect(bytes.readUInt32BE(16)).toBe(1080); // IHDR width
-  expect(bytes.readUInt32BE(20)).toBe(1350); // IHDR height
+  expect(bytes.readUInt32BE(20)).toBe(1920); // IHDR height: a 9:16 story
   expect(bytes.length).toBeGreaterThan(5_000); // something was drawn
   await expect(shown(page, t.shareDownloaded)).toBeVisible();
 });
