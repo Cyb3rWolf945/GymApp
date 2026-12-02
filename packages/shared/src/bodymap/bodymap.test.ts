@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { MUSCLE_IDS } from '../catalog/catalog.ts';
-import { type BodyVariant, DEEP_MUSCLE_REGION, MAP_HEIGHT, MAP_WIDTH, bodyDetails, bodyOutline, bodyRegions, regionSets, unmappedMuscles } from './index.ts';
+import { type BodyVariant, SHAPE_LIMITS, bodyShape, DEEP_MUSCLE_REGION, MAP_HEIGHT, MAP_WIDTH, bodyDetails, bodyOutline, bodyRegions, regionSets, unmappedMuscles } from './index.ts';
 
 const VARIANTS: BodyVariant[] = ['male', 'female', 'neutral'];
 
@@ -107,5 +107,52 @@ describe('3D model meshes', () => {
       expect(Math.abs(x.pos[0]), x.muscle).toBeLessThan(0.4);
     }
     expect(MANNEQUIN.head.pos[1]).toBeLessThan(1.8);
+  });
+});
+
+describe('bodyShape (the 3D body follows the person)', () => {
+  it('leaves an unknown body at the default', () => {
+    expect(bodyShape({})).toEqual({ height: 1, upper: 1, lower: 1, depth: 1, bmi: null });
+    expect(bodyShape({ heightCm: 180 }).upper).toBe(1); // no weight: no BMI, so no change in width
+  });
+  it('a heavier person is wider, a lighter one narrower, at the same height', () => {
+    const light = bodyShape({ heightCm: 175, weightKg: 55 });
+    const mid = bodyShape({ heightCm: 175, weightKg: 67, sex: 'male' });
+    const heavy = bodyShape({ heightCm: 175, weightKg: 110 });
+    expect(light.upper).toBeLessThan(mid.upper);
+    expect(heavy.upper).toBeGreaterThan(mid.upper);
+    expect(heavy.depth).toBeGreaterThan(light.depth);
+  });
+  it('a taller person is taller, shorter is shorter', () => {
+    expect(bodyShape({ heightCm: 190 }).height).toBeGreaterThan(bodyShape({ heightCm: 160 }).height);
+    expect(bodyShape({ heightCm: 175 }).height).toBe(1);
+  });
+  it('sex moves the shoulders and hips: male broader up top, female wider at the hips', () => {
+    const m = bodyShape({ heightCm: 175, weightKg: 70, sex: 'male' });
+    const f = bodyShape({ heightCm: 175, weightKg: 70, sex: 'female' });
+    const n = bodyShape({ heightCm: 175, weightKg: 70, sex: 'other' });
+    expect(m.upper).toBeGreaterThan(f.upper);
+    expect(f.lower).toBeGreaterThan(m.lower);
+    expect(n.upper).toBeGreaterThan(f.upper);
+    expect(n.upper).toBeLessThan(m.upper);
+  });
+  it('always stays inside the limits, whatever the input', () => {
+    for (const [heightCm, weightKg] of [[121, 249], [229, 31], [100, 20], [300, 400], [175, Number.NaN], [Number.POSITIVE_INFINITY, 70]]) {
+      for (const sex of ['male', 'female', null]) {
+        const s = bodyShape({ heightCm, weightKg, sex });
+        expect(s.height).toBeGreaterThanOrEqual(SHAPE_LIMITS.height.min);
+        expect(s.height).toBeLessThanOrEqual(SHAPE_LIMITS.height.max);
+        for (const v of [s.upper, s.lower, s.depth]) {
+          expect(Number.isFinite(v)).toBe(true);
+          expect(v).toBeGreaterThan(0.8);
+          expect(v).toBeLessThan(1.5);
+        }
+      }
+    }
+  });
+  it('clamps the BMI: an extreme weight does not stretch the figure past the build limits', () => {
+    const extreme = bodyShape({ heightCm: 121, weightKg: 249, sex: 'female' });
+    expect(extreme.upper).toBeLessThanOrEqual(SHAPE_LIMITS.build.max * 1.08);
+    expect(extreme.bmi).toBeGreaterThan(SHAPE_LIMITS.bmi.max);
   });
 });

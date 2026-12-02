@@ -1,12 +1,13 @@
 import { Suspense, lazy, useEffect, useMemo, useState } from 'react';
 import { Platform, View } from 'react-native';
-import { type Development, type MuscleId, type MuscleStat, muscleLabel } from '@gymapp/shared';
+import { type Development, type MuscleId, type MuscleStat, bodyShape, muscleLabel } from '@gymapp/shared';
 import { en } from '../copy/en';
 import { useReducedMotion } from '../motion';
 import { mixColors, useTheme } from '../theme';
 import { Button, Card, Chip, Skeleton, Text } from '../ui';
 import { MuscleMap, heatPaint } from './MuscleMap';
 import type { ViewCommand } from './body3dTypes';
+import { useBodyProfile } from './useBodyProfile';
 
 const p = en.home.progress.hero;
 
@@ -35,7 +36,10 @@ const names = (ids: readonly MuscleId[]) => ids.map((id) => muscleLabel(id)).joi
  * The top of Progress: a 3D body coloured by how developed each muscle is, with the strongest areas under it. Where 3D is not
  * available (phones for now, no WebGL, reduced motion, a slow device, or `?map=2d`) it shows the 2D map with the same colours.
  */
-export function BodyHero({ development, selected, onSelect }: { development: Development; selected: MuscleId | null; onSelect: (m: MuscleId) => void }) {
+/** `weightKg` is the latest logged weight: the figure's build follows it, and updates when a new one is logged. */
+export function BodyHero({ development, selected, onSelect, weightKg }: { development: Development; selected: MuscleId | null; onSelect: (m: MuscleId) => void; weightKg?: number | null }) {
+  const profile = useBodyProfile();
+  const shape = useMemo(() => bodyShape({ heightCm: profile.heightCm, weightKg, sex: profile.sex }), [profile.heightCm, profile.sex, weightKg]);
   const { colors, spacing, radius } = useTheme();
   const reduced = useReducedMotion();
   const [slow, setSlow] = useState(false);
@@ -75,6 +79,7 @@ export function BodyHero({ development, selected, onSelect }: { development: Dev
                   background={colors.surface}
                   highlight={colors.text}
                   glow={mixColors(colors.surface, colors.accentText, 0.16)}
+                  shape={shape}
                   selected={selected}
                   onSelect={onSelect}
                   command={command}

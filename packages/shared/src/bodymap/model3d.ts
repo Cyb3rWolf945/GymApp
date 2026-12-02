@@ -58,3 +58,50 @@ export const MANNEQUIN = {
   thigh: { pos: [0.1, 0.7, 0] as const, radius: 0.075, length: 0.38 },
   calf: { pos: [0.1, 0.28, 0] as const, radius: 0.05, length: 0.36 },
 } as const;
+
+// The figure follows the person: height scales it up or down, body mass index (BMI) sets how wide it is, and sex shifts the
+// shoulders and hips. Every input is clamped to a sane range and a missing value leaves the figure at its default, so
+// the result is always a believable body.
+export const SHAPE_LIMITS = {
+  heightCm: { min: 120, max: 230 },
+  weightKg: { min: 30, max: 250 },
+  bmi: { min: 16, max: 40 },
+  /** Scale of the figure's height against a 175 cm person. */
+  height: { min: 0.88, max: 1.12 },
+  /** Width and depth from BMI. */
+  build: { min: 0.88, max: 1.3 },
+} as const;
+
+export interface BodyShapeInput {
+  heightCm?: number | null;
+  weightKg?: number | null;
+  sex?: string | null;
+}
+
+export interface BodyShape {
+  /** Vertical scale of the whole figure. */
+  height: number;
+  /** Width scale of the upper body (shoulders, chest, arms). */
+  upper: number;
+  /** Width scale of the lower body (hips, legs). */
+  lower: number;
+  /** Front-to-back scale. */
+  depth: number;
+  /** The BMI used, or `null` when height or weight is missing. */
+  bmi: number | null;
+}
+
+const clamp = (v: number, min: number, max: number) => Math.min(max, Math.max(min, v));
+const valid = (v: number | null | undefined, min: number, max: number): v is number => typeof v === 'number' && Number.isFinite(v) && v >= min && v <= max;
+
+/** The proportions for a person: all factors are 1 for an unknown body, and always inside `SHAPE_LIMITS`. */
+export function bodyShape({ heightCm, weightKg, sex }: BodyShapeInput): BodyShape {
+  const h = valid(heightCm, SHAPE_LIMITS.heightCm.min, SHAPE_LIMITS.heightCm.max) ? heightCm : null;
+  const w = valid(weightKg, SHAPE_LIMITS.weightKg.min, SHAPE_LIMITS.weightKg.max) ? weightKg : null;
+  const bmi = h !== null && w !== null ? w / (h / 100) ** 2 : null;
+  const height = h === null ? 1 : clamp(h / 175, SHAPE_LIMITS.height.min, SHAPE_LIMITS.height.max);
+  const build = bmi === null ? 1 : clamp(1 + (clamp(bmi, SHAPE_LIMITS.bmi.min, SHAPE_LIMITS.bmi.max) - 22) * 0.018, SHAPE_LIMITS.build.min, SHAPE_LIMITS.build.max);
+  // Male: broader shoulders and narrower hips; female the other way round; anything else in between.
+  const [shoulders, hips] = sex === 'male' ? [1.04, 0.98] : sex === 'female' ? [0.94, 1.08] : [1, 1];
+  return { height, upper: build * shoulders, lower: build * hips, depth: clamp(build, 0.9, 1.25), bmi };
+}

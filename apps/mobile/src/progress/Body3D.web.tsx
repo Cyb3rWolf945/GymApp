@@ -256,19 +256,30 @@ function Figure({ props, state }: { props: Body3DProps; state: React.MutableRefO
   const M = MANNEQUIN;
   const side = (key: string, p: { pos: readonly [number, number, number]; radius: number; length: number }) => [1, -1].map((sx) => body(`${key}${sx}`, [p.pos[0] * sx, p.pos[1], p.pos[2]], <capsuleGeometry args={[p.radius, p.length, 10, 24]} />));
   let index = 0;
+  const { shape } = props;
+  // Upper body (shoulders, chest, arms) and lower body (hips, legs) scale in width separately, so sex and build change the silhouette, not just its size.
+  const isUpper = (m: (typeof MUSCLE_MESHES)[number]) => m.pos[1] >= 1 && m.muscle !== 'gluteus_medius';
+  const muscles = [...MUSCLE_MESHES].sort((a, b) => b.pos[1] - a.pos[1]);
+  const renderMuscles = (upper: boolean) =>
+    muscles.filter((m) => isUpper(m) === upper).flatMap((m) => (m.mirror ? [1, -1] : [1]).map((sx) => <Muscle key={`${m.muscle}${sx}`} mesh={m} sx={sx} index={index++} props={props} state={state} />));
   return (
     <group ref={group}>
-      {body('head', M.head.pos, <sphereGeometry args={[M.head.radius, 32, 24]} />)}
-      {body('neck', M.neck.pos, <cylinderGeometry args={[M.neck.radius, M.neck.radius, M.neck.length, 16]} />)}
-      {body('torso', M.torso.pos, <capsuleGeometry args={[M.torso.radius, M.torso.length, 12, 28]} />, M.torso.scale)}
-      {body('pelvis', M.pelvis.pos, <sphereGeometry args={[M.pelvis.radius, 28, 20]} />, M.pelvis.scale)}
-      {side('arm', M.upperArm)}
-      {side('forearm', M.forearm)}
-      {side('thigh', M.thigh)}
-      {side('calf', M.calf)}
-      {[...MUSCLE_MESHES].sort((a, b) => b.pos[1] - a.pos[1]).flatMap((m) =>
-        (m.mirror ? [1, -1] : [1]).map((sx) => <Muscle key={`${m.muscle}${sx}`} mesh={m} sx={sx} index={index++} props={props} state={state} />),
-      )}
+      <group scale={[1, shape.height, 1]}>
+        <group scale={[shape.upper, 1, shape.depth]}>
+          {body('head', M.head.pos, <sphereGeometry args={[M.head.radius, 32, 24]} />)}
+          {body('neck', M.neck.pos, <cylinderGeometry args={[M.neck.radius, M.neck.radius, M.neck.length, 16]} />)}
+          {body('torso', M.torso.pos, <capsuleGeometry args={[M.torso.radius, M.torso.length, 12, 28]} />, M.torso.scale)}
+          {side('arm', M.upperArm)}
+          {side('forearm', M.forearm)}
+          {renderMuscles(true)}
+        </group>
+        <group scale={[shape.lower, 1, shape.depth]}>
+          {body('pelvis', M.pelvis.pos, <sphereGeometry args={[M.pelvis.radius, 28, 20]} />, M.pelvis.scale)}
+          {side('thigh', M.thigh)}
+          {side('calf', M.calf)}
+          {renderMuscles(false)}
+        </group>
+      </group>
     </group>
   );
 }
@@ -306,6 +317,9 @@ export default function Body3D(props: Body3DProps) {
       ref={dom}
       data-testid="body-3d"
       data-angle="0.50"
+      data-height={props.shape.height.toFixed(3)}
+      data-upper={props.shape.upper.toFixed(3)}
+      data-lower={props.shape.lower.toFixed(3)}
       style={{ width: '100%', height: props.height, background: `radial-gradient(ellipse at 50% 62%, ${props.glow} 0%, ${props.background} 72%)`, borderRadius: 12, overflow: 'hidden' }}
       aria-hidden
     >

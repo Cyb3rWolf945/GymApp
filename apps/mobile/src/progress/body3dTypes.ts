@@ -1,4 +1,4 @@
-import type { MuscleId } from '@gymapp/shared';
+import type { BodyShape, MuscleId } from '@gymapp/shared';
 
 export type ViewCommand = { kind: 'front' | 'back' | 'reset'; n: number };
 
@@ -15,6 +15,8 @@ export interface Body3DProps {
   highlight: string;
   /** A soft tint of the brand colour: the floor glow, the rim light and the middle of the background. */
   glow: string;
+  /** The person's proportions (height, build, sex): the figure is scaled to match. */
+  shape: BodyShape;
   selected: MuscleId | null;
   onSelect: (muscle: MuscleId) => void;
   /** Front / Back / Reset buttons; `n` changes with every press so the same command can repeat. */
