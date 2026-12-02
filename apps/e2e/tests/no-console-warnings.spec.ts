@@ -4,7 +4,7 @@ import { signedInWithPlan, start } from '../support/app';
 
 // E-72: `react-native-svg` put responder props on DOM paths on the web (React warned, and the muscle taps did nothing).
 // React's unknown-prop warnings are console errors; collect them while visiting the screens.
-const BAD = /Unknown event handler property|React does not recognize|Invalid DOM property|Unknown prop/;
+const BAD = /Unknown event handler property|React does not recognize|Invalid DOM property|Unknown prop|cannot contain a nested|validateDOMNesting|cannot be a descendant of/;
 
 function collect(page: Page): string[] {
   const bad: string[] = [];
@@ -31,7 +31,7 @@ test('signed in: every main screen prints no unknown-prop warnings, and a muscle
   const bad = collect(page);
   const backend = await signedInWithPlan(page, { fixedTime: false });
   backend.state.history = new Date();
-  for (const path of ['/', '/plan', '/workout', '/nutrition', '/shopping', '/paywall', '/profile']) {
+  for (const path of ['/', '/plan', '/workout', '/nutrition', '/shopping', '/paywall', '/profile', '/settings', '/memory', '/progress', '/history']) {
     await page.goto(path);
     await page.waitForTimeout(400);
   }
