@@ -4,7 +4,7 @@ export { Button, type ButtonVariant } from './Button';
 export { Card } from './Card';
 export { Celebration } from './Celebration';
 export { FillBar } from './FillBar';
-export { Splash } from './Splash';
+export { Splash, useSplashMinDone } from './Splash';
 export { Chip, ChipGroup } from './Chip';
 export { ChoiceCard, ChoiceCardGroup } from './ChoiceCard';
 export { EmptyState } from './EmptyState';

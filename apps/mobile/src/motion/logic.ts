@@ -152,6 +152,14 @@ export function regionProgress(t: number, index: number, count: number, totalMs 
   return Math.min(1, Math.max(0, (t * totalMs - startMs) / fillMs));
 }
 
+/**
+ * Whether the splash should still be shown. It stays until the later of the minimum hold time and the app having
+ * loaded: a fast load still shows the splash for `minimumMs`, and a slow load keeps it until loading finishes.
+ */
+export function splashVisible(loaded: boolean, elapsedMs: number, minimumMs: number = motion.splashMinimum): boolean {
+  return !loaded || elapsedMs < minimumMs;
+}
+
 /** Remembers which celebrations were shown (a new PR pops once, never again on re-render or re-visit). */
 export function createCelebrationLedger() {
   const shown = new Set<string>();
