@@ -51,6 +51,14 @@ export function prefillSet(
 
 const trim = (n: number) => String(Math.round(n * 100) / 100);
 
+/**
+ * Whether a set can be logged. A loaded exercise needs a weight before you start; bodyweight (weightless) exercises
+ * are logged at 0 kg and are always allowed.
+ */
+export function canLogSet(weightKg: number, bodyweight: boolean): boolean {
+  return bodyweight || weightKg > 0;
+}
+
 /** "1:30" */
 export function formatRest(seconds: number): string {
   const s = Math.max(0, Math.round(seconds));
