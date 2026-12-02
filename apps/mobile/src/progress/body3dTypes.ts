@@ -1,0 +1,23 @@
+import type { MuscleId } from '@gymapp/shared';
+
+export type ViewCommand = { kind: 'front' | 'back' | 'reset'; n: number };
+
+export interface Body3DProps {
+  /** 0 to 1 per muscle (the development score). */
+  scores: ReadonlyMap<MuscleId, number>;
+  /** The heat ramp colours (hex), from "least" to "most". */
+  heat: readonly string[];
+  /** Colour of a muscle with no score, and of the bare figure. */
+  muscleBase: string;
+  figure: string;
+  background: string;
+  /** The glow of the selected muscle. */
+  highlight: string;
+  selected: MuscleId | null;
+  onSelect: (muscle: MuscleId) => void;
+  /** Front / Back / Reset buttons; `n` changes with every press so the same command can repeat. */
+  command: ViewCommand | null;
+  /** The scene is too slow on this device: the hero falls back to the 2D map. */
+  onSlow: () => void;
+  height: number;
+}

@@ -2,18 +2,22 @@ import { useCallback, useEffect, useMemo, useState } from 'react';
 import { useRouter } from 'expo-router';
 import { View } from 'react-native';
 import {
-  type MapView, type MuscleId, type MuscleSet, type SetRecord, type WeightPoint,
-  e1rmTrend, muscleLabel, muscleStats, parseWeightKg, personalRecords, trendChange, trendLifts, weightTrend,
+  HEAT_INTENSITY, HEAT_LEVEL_LABELS, type MapView, type MuscleId, type MuscleSet, type SetRecord, type WeightPoint,
+  developmentScores, e1rmTrend, muscleLabel, muscleStats, muscleView, parseWeightKg, personalRecords, recentVolumes, trendChange, trendLifts, weightTrend,
 } from '@gymapp/shared';
 import { useFocusEffect } from 'expo-router';
 import { useAuth } from '../../../src/auth/AuthProvider';
+import { FocusFade } from '../../../src/motion';
 import { en } from '../../../src/copy/en';
 import { fetchSets, fetchWeights, logWeight } from '../../../src/progress/api';
-import { MuscleMap } from '../../../src/progress/MuscleMap';
+import { BodyHero } from '../../../src/progress/BodyHero';
+import { MuscleMap, heatPaint } from '../../../src/progress/MuscleMap';
+import { MuscleSheet } from '../../../src/progress/MuscleSheet';
+import { Reveal, useFirstVisit } from '../../../src/motion';
 import { supabase } from '../../../src/supabase';
 import { useTheme } from '../../../src/theme';
 import { useWorkout } from '../../../src/workout/WorkoutProvider';
-import { BottomSheet, Button, Card, Chip, EmptyState, LineChart, ListItem, ResponsiveGrid, Screen, ScreenSkeleton, Text, TextField, useToast } from '../../../src/ui';
+import { BarChart, Button, Card, Chip, EmptyState, LineChart, ListItem, ResponsiveGrid, Screen, ScreenSkeleton, Text, TextField, useToast } from '../../../src/ui';
 
 const t = en.home;
 const p = t.progress;
@@ -30,10 +34,11 @@ interface Row {
 const shortDate = (iso: string) => new Date(`${iso.slice(0, 10)}T12:00:00Z`).toLocaleDateString('en-US', { month: 'short', day: 'numeric' });
 
 /** Progress: body weight, personal records, strength trend, a muscle map and the workout history. */
-export default function ProgressScreen() {
+function ProgressTab() {
+  const first = useFirstVisit('progress');
   const router = useRouter();
   const { user } = useAuth();
-  const { spacing } = useTheme();
+  const { colors, radius, spacing } = useTheme();
   const toast = useToast();
   const { pending } = useWorkout();
   const [rows, setRows] = useState<Row[] | null>(null);
@@ -48,6 +53,13 @@ export default function ProgressScreen() {
   const [lift, setLift] = useState<string | null>(null);
   const [view, setView] = useState<MapView>('front');
   const [selected, setSelected] = useState<MuscleId | null>(null);
+  // Choosing a muscle (a tap, or the sheet's arrows) also turns the map to the side that shows it.
+  const selectMuscle = (m: MuscleId) => {
+    setSelected(m);
+    const v = muscleView(m, view); // stay on the side being shown when it draws the muscle
+    if (v) setView(v);
+  };
+  const [period, setPeriod] = useState<7 | 30>(7);
 
   const load = useCallback(async () => {
     if (!user) return;
@@ -96,9 +108,10 @@ export default function ProgressScreen() {
   const activeLift = lift ?? lifts[0]?.slug ?? null;
   const liftTrend = useMemo(() => (activeLift ? e1rmTrend(sets.records, activeLift) : []), [sets.records, activeLift]);
   const liftName = lifts.find((l) => l.slug === activeLift)?.name ?? '';
-  const stats = useMemo(() => muscleStats(sets.muscleSets), [sets.muscleSets]);
+  const volumes = useMemo(() => recentVolumes(rows ?? []), [rows]);
+  const development = useMemo(() => developmentScores(sets.muscleSets, sets.records), [sets.muscleSets, sets.records]);
+  const stats = useMemo(() => muscleStats(sets.muscleSets, new Date(), period), [sets.muscleSets, period]);
   const trained = [...stats.values()].filter((s) => s.sets > 0).sort((a, b) => b.sets - a.sets);
-  const detail = selected ? stats.get(selected) : null;
 
   const saveWeight = async () => {
     const kg = parseWeightKg(weightText);
@@ -120,10 +133,23 @@ export default function ProgressScreen() {
     <Screen variant="dashboard" style={{ flexGrow: 1 }}>
         <Text variant="display">{t.progressTitle}</Text>
         {rows === null ? <ScreenSkeleton title={false} label={en.common.loading} /> : null}
-        {failed ? <EmptyState title={p.loadError} actionLabel={en.common.retry} onAction={() => void load()} /> : null}
+        {failed ? <EmptyState kind="error" title={p.loadError} actionLabel={en.common.retry} onAction={() => void load()} /> : null}
+
+        {empty ? (
+          <View style={{ flex: 1, justifyContent: 'center' }}>
+            <EmptyState kind="workout" title={t.progressEmptyTitle} body={t.progressEmptyBody} actionLabel={t.startWorkout} onAction={() => router.push('/')} />
+          </View>
+        ) : null}
+
+        {rows !== null && !failed ? (
+          <Reveal first={first} index={0}>
+            <BodyHero development={development} selected={selected} onSelect={selectMuscle} />
+          </Reveal>
+        ) : null}
 
         <ResponsiveGrid gap={spacing.xl} columns={{ expanded: 2 }}>
         {rows !== null && !failed ? (
+          <Reveal first={first} index={0}>
           <Card style={{ gap: spacing.sm }}>
             <Text variant="heading">{p.weightTitle}</Text>
             {trend.length === 0 ? (
@@ -150,9 +176,11 @@ export default function ProgressScreen() {
             </View>
             {weightError ? <Text tone="danger" accessibilityRole="alert">{weightError}</Text> : null}
           </Card>
+          </Reveal>
         ) : null}
 
         {rows !== null && !failed ? (
+          <Reveal first={first} index={1}>
           <Card style={{ gap: spacing.xs }}>
             <Text variant="heading">{p.prsTitle}</Text>
             {prs.length === 0 ? (
@@ -166,9 +194,11 @@ export default function ProgressScreen() {
               </>
             )}
           </Card>
+          </Reveal>
         ) : null}
 
         {rows !== null && !failed ? (
+          <Reveal first={first} index={2}>
           <Card style={{ gap: spacing.sm }}>
             <Text variant="heading">{p.trendTitle}</Text>
             {lifts.length === 0 ? (
@@ -189,32 +219,66 @@ export default function ProgressScreen() {
               </>
             )}
           </Card>
+          </Reveal>
         ) : null}
 
         {rows !== null && !failed ? (
+          <Reveal first={first} index={3}>
           <Card style={{ gap: spacing.sm }}>
-            <Text variant="heading">{p.mapTitle}</Text>
-            <Text tone="muted">{p.mapBody}</Text>
-            <View style={{ flexDirection: 'row', gap: spacing.sm }}>
-              <Chip label={p.front} selected={view === 'front'} onPress={() => setView('front')} />
-              <Chip label={p.back} selected={view === 'back'} onPress={() => setView('back')} />
-            </View>
-            <MuscleMap view={view} stats={stats} onSelect={setSelected} />
-            <Text variant="bodyStrong">{p.mapListTitle}</Text>
-            {trained.length === 0 ? (
-              <Text tone="muted">{p.noSets}</Text>
+            <Text variant="heading">{p.volumeTitle}</Text>
+            {volumes.length === 0 ? (
+              <Text tone="muted">{p.volumeEmpty}</Text>
             ) : (
-              trained.map((s) => <ListItem key={s.muscle} title={muscleLabel(s.muscle)} subtitle={p.sets(s.sets)} onPress={() => setSelected(s.muscle)} />)
+              <>
+                <Text tone="muted">{p.volumeNow(volumes[volumes.length - 1])}</Text>
+                <BarChart values={volumes} label={p.volumeChart(volumes.length)} />
+              </>
             )}
           </Card>
+          </Reveal>
+        ) : null}
+
+        {rows !== null && !failed ? (
+          <Reveal first={first} index={4}>
+          <Card style={{ gap: spacing.sm }} testID="weekly-map">
+            <Text variant="heading">{period === 7 ? p.mapTitle : p.mapTitle30}</Text>
+            <Text tone="muted">{period === 7 ? p.mapBody : p.mapBody30}</Text>
+            <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: spacing.sm }}>
+              <Chip label={p.front} selected={view === 'front'} onPress={() => setView('front')} />
+              <Chip label={p.back} selected={view === 'back'} onPress={() => setView('back')} />
+              <Chip label={p.period7} selected={period === 7} onPress={() => setPeriod(7)} />
+              <Chip label={p.period30} selected={period === 30} onPress={() => setPeriod(30)} />
+            </View>
+            <MuscleMap view={view} stats={stats} onSelect={selectMuscle} selected={selected} />
+            <View testID="heat-legend" accessible={false} importantForAccessibility="no-hide-descendants" style={{ gap: spacing.xs }}>
+              <Text variant="small" tone="muted">{p.legendTitle}</Text>
+              <View style={{ flexDirection: 'row', alignItems: 'flex-end', gap: spacing.xs }}>
+                {HEAT_LEVEL_LABELS.map((label, i) => {
+                  const paint = heatPaint(HEAT_INTENSITY[i], colors.heat);
+                  return (
+                    <View key={label} style={{ flex: 1, gap: 2, alignItems: 'center' }}>
+                      <View style={{ alignSelf: 'stretch', height: 8, borderRadius: radius.pill, backgroundColor: paint.fill }} />
+                      <Text variant="small" tone="muted">{label}</Text>
+                    </View>
+                  );
+                })}
+              </View>
+              <View style={{ flexDirection: 'row', justifyContent: 'space-between' }}>
+                <Text variant="small" tone="muted">{p.legendLess}</Text>
+                <Text variant="small" tone="muted">{p.legendMore}</Text>
+              </View>
+            </View>
+            <Text variant="bodyStrong">{period === 7 ? p.mapListTitle : p.mapListTitle30}</Text>
+            {trained.length === 0 ? (
+              <Text tone="muted">{period === 7 ? p.noSets : p.noSets30}</Text>
+            ) : (
+              trained.map((s) => <ListItem key={s.muscle} title={muscleLabel(s.muscle)} subtitle={p.sets(s.sets)} onPress={() => selectMuscle(s.muscle)} />)
+            )}
+          </Card>
+          </Reveal>
         ) : null}
         </ResponsiveGrid>
 
-        {empty ? (
-          <View style={{ flex: 1, justifyContent: 'center' }}>
-            <EmptyState title={t.progressEmptyTitle} body={t.progressEmptyBody} actionLabel={t.startWorkout} onAction={() => router.push('/')} />
-          </View>
-        ) : null}
 
         {rows && !failed && rows.length > 0 ? (
           <Card style={{ gap: spacing.xs }}>
@@ -224,19 +288,16 @@ export default function ProgressScreen() {
             ))}
           </Card>
         ) : null}
-      <BottomSheet visible={!!detail} onClose={() => setSelected(null)} title={selected ? muscleLabel(selected) : undefined} closeLabel={en.common.close}>
-        {detail ? (
-          <>
-            <Text>{`${p.sheetWeekly}: ${detail.sets > 0 ? p.sets(detail.sets) : p.noSets}`}</Text>
-            <Text>{`${p.sheetLast}: ${detail.lastTrained ? shortDate(detail.lastTrained) : p.sheetNever}`}</Text>
-            <Text variant="bodyStrong">{p.sheetTop}</Text>
-            {detail.topExercises.length === 0 ? <Text tone="muted">{p.sheetNoExercises}</Text> : null}
-            {detail.topExercises.map((e) => (
-              <ListItem key={e.slug} title={e.name} subtitle={p.sets(e.sets)} />
-            ))}
-          </>
-        ) : null}
-      </BottomSheet>
+      <MuscleSheet muscle={selected} view={view} period={period} muscleSets={sets.muscleSets} onSelect={selectMuscle} onClose={() => setSelected(null)} />
     </Screen>
+  );
+}
+
+/** The screen, cross-fading in each time its tab is shown. */
+export default function ProgressScreen() {
+  return (
+    <FocusFade>
+      <ProgressTab />
+    </FocusFade>
   );
 }

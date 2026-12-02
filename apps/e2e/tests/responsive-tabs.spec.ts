@@ -2,6 +2,10 @@ import { expect, test, type Page } from '@playwright/test';
 import { en } from '../../mobile/src/copy/en';
 import { FIXED_NOW, signedInWithPlan } from '../support/app';
 import { ownViewports } from '../support/projects';
+import { palettes } from '../../mobile/src/theme/tokens';
+
+/** The light page colour as the browser reports it, from the tokens. */
+const lightBg = `rgb(${[1, 3, 5].map((i) => parseInt(palettes.light.background.slice(i, i + 2), 16)).join(', ')})`;
 
 const TABS = [en.home.tabs.today, en.home.tabs.plan, en.home.tabs.nutrition, en.home.tabs.progress, en.home.tabs.settings];
 const WIDTHS = [320, 390, 600, 768, 1024, 1366, 1920];
@@ -26,7 +30,7 @@ test.describe('responsive main tabs', () => {
     }
   });
 
-  test('Today: workout and meals are side by side from 600 px, stacked on phones', async ({ page }) => {
+  test('Today: workout and meals are side by side from 700 px, stacked below', async ({ page }) => {
     await signedInWithPlan(page);
     const workout = page.getByText(en.home.startWorkout, { exact: true }).filter({ visible: true }).first();
     const meals = page.getByText(en.home.mealsTitle, { exact: true }).filter({ visible: true }).first();
@@ -38,6 +42,32 @@ test.describe('responsive main tabs', () => {
     await page.setViewportSize({ width: 1280, height: 900 });
     await expect.poll(async () => Math.abs((await meals.boundingBox())!.y - (await page.getByText(en.home.workoutMeta(2, 15), { exact: false }).filter({ visible: true }).first().boundingBox())!.y)).toBeLessThan(80);
     expect((await meals.boundingBox())!.x, 'desktop: meals to the right of the workout').toBeGreaterThan((await workout.boundingBox())!.x + 100);
+  });
+
+  test('Today: no word or number breaks across lines at 600 to 680 px', async ({ page }) => {
+    await signedInWithPlan(page);
+    for (const width of [600, 640, 680]) {
+      await page.setViewportSize({ width, height: 900 });
+      await expect(page.getByText(en.home.mealsTitle, { exact: true }).filter({ visible: true }).first()).toBeVisible();
+      await page.waitForTimeout(300);
+      // Every word of 5+ letters or digits on a visible text node must sit on one line.
+      const broken = await page.evaluate(() => {
+        const out: string[] = [];
+        const walker = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
+        for (let n = walker.nextNode(); n; n = walker.nextNode()) {
+          const text = n.textContent ?? '';
+          for (const m of text.matchAll(/[\p{L}\p{N}]{5,}/gu)) {
+            const r = document.createRange();
+            r.setStart(n, m.index!);
+            r.setEnd(n, m.index! + m[0].length);
+            const tops = new Set(Array.from(r.getClientRects()).filter((q) => q.width > 0).map((q) => Math.round(q.top / 4)));
+            if (tops.size > 1) out.push(m[0]);
+          }
+        }
+        return out;
+      });
+      expect(broken, `broken words at ${width}px`).toEqual([]);
+    }
   });
 
   test('Exercise screen: "Swap exercise" is a bottom sheet on phones and a capped, centred dialog on desktop', async ({ page }) => {
@@ -103,7 +133,7 @@ test.describe('responsive main tabs in light mode', () => {
         await page.waitForTimeout(100);
         expect(await overflowX(page), `${tab} at ${width}px`).toBeLessThanOrEqual(0);
       }
-      expect(await scheme(page), tab).toEqual({ scheme: 'light', bg: 'rgb(246, 246, 248)' });
+      expect(await scheme(page), tab).toEqual({ scheme: 'light', bg: lightBg });
     }
   });
 });

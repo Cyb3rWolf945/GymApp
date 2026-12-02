@@ -1,0 +1,106 @@
+import { expect, test, type Page } from '@playwright/test';
+import { en } from '../../mobile/src/copy/en';
+import { signedInWithPlan } from '../support/app';
+
+// #193: the 3D body at the top of Progress, and the flat map it falls back to.
+const h = en.home.progress.hero;
+
+async function progress(page: Page, { history = true, motion = false, flat = false } = {}) {
+  if (motion) await page.emulateMedia({ reducedMotion: 'no-preference' });
+  const errors: string[] = [];
+  page.on('console', (m) => {
+    if (m.type() === 'error') errors.push(m.text());
+  });
+  const backend = await signedInWithPlan(page, { fixedTime: false });
+  if (history) backend.state.history = new Date();
+  await page.goto(flat ? '/progress?map=2d' : '/progress');
+  await expect(page.getByTestId('body-hero').filter({ visible: true }).first()).toBeVisible();
+  return errors;
+}
+
+const hero = (page: Page) => page.getByTestId('body-hero').filter({ visible: true }).first();
+
+test('the hero is the first card on Progress, with the key and the strongest areas', async ({ page }) => {
+  await progress(page);
+  await expect(hero(page).getByText(h.title, { exact: true })).toBeVisible();
+  await expect(hero(page).getByTestId('development-top')).toHaveText(/^Your strongest areas: .+/);
+  await expect(hero(page).getByTestId('development-room')).toHaveText(/^Room to grow: .+/);
+  await expect(hero(page).getByTestId('development-legend')).toContainText(h.legendLeast);
+  await expect(hero(page).getByTestId('development-legend')).toContainText(h.legendMost);
+  // It sits above the weight chart.
+  const heroBox = (await hero(page).boundingBox())!;
+  const weight = (await page.getByText(en.home.progress.weightTitle, { exact: true }).filter({ visible: true }).first().boundingBox())!;
+  expect(heroBox.y).toBeLessThan(weight.y);
+});
+
+test('with no history there is an empty state, not a fake body', async ({ page }) => {
+  await progress(page, { history: false });
+  await expect(hero(page).getByText(h.empty)).toBeVisible();
+  await expect(page.getByTestId('body-3d')).toHaveCount(0);
+  await expect(hero(page).getByTestId('development-top')).toHaveCount(0);
+});
+
+test('forced flat (?map=2d): the 2D map with the same colours, and tapping a muscle opens its sheet', async ({ page }) => {
+  await progress(page, { flat: true, motion: true });
+  await expect(page.getByTestId('body-3d')).toHaveCount(0);
+  const map = hero(page).locator('svg[aria-label^="Muscle map"]');
+  await expect(map).toBeVisible();
+  await hero(page).locator('svg path[aria-label^="Pectoralis major"]').first().click();
+  await expect(page.getByRole('dialog', { name: 'Pectoralis major' })).toBeVisible();
+});
+
+test('reduced motion also gives the flat map (no auto-rotate)', async ({ page }) => {
+  await progress(page); // the suite runs with reduced motion on
+  await expect(page.getByTestId('body-3d')).toHaveCount(0);
+  await expect(hero(page).locator('svg[aria-label^="Muscle map"]')).toBeVisible();
+});
+
+test('the 3D body (or, where this browser cannot draw it, the flat map) shows with no console errors; Front and Back turn it, Reset brings it back', async ({ page }) => {
+  const errors = await progress(page, { motion: true });
+  const canvas = page.getByTestId('body-3d');
+  const flat = hero(page).locator('svg[aria-label^="Muscle map"]');
+  await expect(canvas.or(flat).first()).toBeVisible({ timeout: 20_000 });
+  if (await canvas.count()) {
+    const angle = async () => Number(await canvas.getAttribute('data-angle'));
+    await hero(page).getByRole('button', { name: h.reset, exact: true }).click();
+    await hero(page).getByRole('checkbox', { name: h.back, exact: true }).click();
+    await expect.poll(async () => Math.abs(((await angle()) % (Math.PI * 2)) - Math.PI) < 0.1 || Math.abs(((await angle()) % (Math.PI * 2)) + Math.PI) < 0.1, { timeout: 5_000 }).toBe(true);
+    await hero(page).getByRole('checkbox', { name: h.front, exact: true }).click();
+    await expect.poll(async () => Math.abs((await angle()) % (Math.PI * 2)) < 0.1, { timeout: 5_000 }).toBe(true);
+    // Dragging turns it.
+    const box = (await canvas.boundingBox())!;
+    const before = await angle();
+    await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
+    await page.mouse.down();
+    await page.mouse.move(box.x + box.width / 2 + 120, box.y + box.height / 2, { steps: 8 });
+    await page.mouse.up();
+    expect(Math.abs((await angle()) - before)).toBeGreaterThan(0.3);
+  }
+  expect(errors.filter((e) => !/favicon|Failed to load resource/i.test(e))).toEqual([]);
+});
+
+test('a double-click on the body resets the view and opens no sheet; a single click still opens one', async ({ page }) => {
+  await progress(page, { motion: true });
+  const canvas = page.getByTestId('body-3d');
+  const flat = hero(page).locator('svg[aria-label^="Muscle map"]');
+  await expect(canvas.or(flat).first()).toBeVisible({ timeout: 20_000 });
+  test.skip((await canvas.count()) === 0, 'this browser cannot draw the 3D body');
+  const angle = async () => Number(await canvas.getAttribute('data-angle'));
+  const box = (await canvas.boundingBox())!;
+  const bodyX = box.x + box.width / 2;
+  const bodyY = box.y + box.height * 0.4;
+  // Turn the body away from 0 with a drag that starts on empty background.
+  await page.mouse.move(box.x + 10, box.y + box.height / 2);
+  await page.mouse.down();
+  await page.mouse.move(box.x + 10 + 70, box.y + box.height / 2, { steps: 8 });
+  await page.mouse.up();
+  await expect.poll(async () => Math.abs((await angle()) % (Math.PI * 2)), { timeout: 5_000 }).toBeGreaterThan(0.3);
+  // Double-click the body itself.
+  await page.mouse.dblclick(bodyX, bodyY);
+  await expect.poll(async () => Math.abs((await angle()) % (Math.PI * 2)) < 0.1 || Math.abs((await angle()) % (Math.PI * 2)) > Math.PI * 2 - 0.1, { timeout: 5_000 }).toBe(true);
+  await page.waitForTimeout(600); // longer than the tap delay
+  await expect(page.getByRole('dialog')).toHaveCount(0);
+  // A single click on the body still opens a sheet.
+  await page.mouse.click(bodyX, bodyY);
+  await expect(page.getByRole('dialog')).toBeVisible();
+});

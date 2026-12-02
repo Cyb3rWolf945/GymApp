@@ -66,8 +66,8 @@ You are adding the QA runner to TEAM B of the GymApp MVP (repo Cyb3rWolf945/GymA
 
 After that, set the mode to **Auto** in "GymApp QA runner (team B)". Then add the QA test account as environment variables, so QA can log in. The owner gives you the email and password privately, never in a GitHub issue or PR.
 
-## SOCIAL runner (Instagram)
-Team B's account also runs a separate **SOCIAL runner** that manages Fuelift's Instagram by itself: the session "GymApp SOCIAL runner (Instagram)" and the scheduled task "GymApp SOCIAL daily (Instagram)". Its playbook is `docs/SOCIAL_RUNNER.md`, and every run is logged in issue #146. It skips its daily run when team B is building and usage is 50% or more.
+## SOCIAL runner
+The Instagram runner follows two files: `docs/SOCIAL_RUNNER.md` (how it runs and publishes) and `docs/marketing/REQUIREMENTS.md` (the strategy: audience, voice, weekly mix, account safety, compliance). The account is new, so you (the owner) do the warm-up in section 8 of REQUIREMENTS.md: complete the profile and post by hand in week 1, set the start date in issue #146, then the runner ramps up. For media hosting, create once the public `social-media` bucket and a storage-only Auth user for the runner (details in `docs/SOCIAL_RUNNER.md`, Daily run step 6); the runner never gets the service-role key. It never spends money.
 
 **Connected (2026-11-26):** Instagram @fueliftapp through the Facebook Page "Fuelift" (Instagram API with Facebook Login). The token is saved for `graph.facebook.com`. To renew or extend it: in the Graph API Explorer (`developers.facebook.com/tools/explorer`), pick the app and choose **Get User Access Token** with `instagram_basic`, `instagram_content_publish`, `instagram_manage_comments`, `instagram_manage_insights`, `pages_show_list` and `pages_read_engagement`. Extend it in the Access Token Tool, or use the Page token from `me/accounts` so it never expires. Then ask any session on this account to save it for `graph.facebook.com` through the secure credential form. Never paste it in chat.
 

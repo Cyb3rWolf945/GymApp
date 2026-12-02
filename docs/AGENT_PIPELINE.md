@@ -1,11 +1,11 @@
 # Agent pipeline: scheduled runner teams, strictly sequential
 
-The MVP is built by **runner teams**. A team is three long-lived cloud sessions (IMPLEMENTER, REVIEWER, QA), each with repo and GitHub access and its own hourly scheduled task (watchdog). Each team runs on a different person's Claude account, so the project keeps going while at least one account has usage left. **Only the team that holds the shift lock (issue #49) works**, and inside a team the runners hand work to each other with `send_message` in a fixed loop (IMPLEMENTER → REVIEWER code review → QA functional test → REVIEWER merge → IMPLEMENTER), so only one agent works at a time. **No PR is merged before QA has tested it.**
+The MVP is built by **runner teams**. A team is three long-lived cloud sessions (IMPLEMENTER, REVIEWER, QA), each with repo and GitHub access and its own hourly scheduled task (watchdog). Each team runs on a different person's Claude account, so the project keeps going while at least one account has usage left. **Only the team that holds the shift lock (issue #49) works**, and inside a team the runners hand work to each other with `send_message` in a loop (IMPLEMENTER → REVIEWER code review + QA functional test in parallel → REVIEWER merge). To keep the gap between tasks short, the IMPLEMENTER starts the next issue while the previous PR is in review (see "Speed rules"). **No PR is merged before QA has tested it.**
 
 | Team | Account | IMPLEMENTER session | REVIEWER session | QA session |
 |---|---|---|---|---|
 | A | António (repo owner) | `session_01CWbvJqfz84tsJqy7tRiobX` | `session_01CWbvJsYk7BCAU48iigGYJn` | `session_01CWbvJrixWFes7avDhooddf` |
-| B | Collaborator | `session_01Kdop2igX7KLqqN61nWjG9S` | `session_01Kdop2jLbpwqz6qKGYGFxR6` | _fill in when created_ |
+| B | Collaborator | `session_01Kdop2igX7KLqqN61nWjG9S` | `session_01Kdop2jLbpwqz6qKGYGFxR6` | `session_01Kdop2nFmCPmJBeRhRDVyzz` |
 
 Every runner knows its own team letter from its first prompt. **Only send messages to sessions of your own team.**
 
@@ -62,7 +62,8 @@ Repo: `Cyb3rWolf945/GymApp`. Issues #1–#35 are `E-01`…`E-35`. The status boa
    - Issues labelled `model:sonnet` (or with no model label) are done by you directly.
 4. Run `git merge origin/main` and re-run the checks, so the PR doesn't open with conflicts.
 5. Open a PR to `main` with `Closes #<n>`, then label the issue `status:review`. In the PR description, say which model did the work: "Implemented by: Sonnet", "Implemented by: Haiku subagent", or "Haiku subagent failed the checks twice; finished on Sonnet".
-6. Send the REVIEWER: `REVIEW PR #<p> issue #<n>`. Stop.
+6. Send the REVIEWER: `REVIEW PR #<p> issue #<n>`.
+7. **Don't wait:** pick the next eligible issue yourself (rules in "Next eligible issue") and start it at step 1, unless it depends on the PR in review or would touch the same files. Stop only when nothing is eligible, or you already have one PR in review **and** one issue in progress. A `FIX PR` message always goes first: commit your current work on its branch, fix the PR, then come back.
 
 **On `FIX PR #<p> issue #<n>: …`:**
 1. Check out the PR branch, then run `git fetch origin && git merge origin/main`. Keep both sides' changes and regenerate the lockfile and types if needed.
@@ -101,7 +102,7 @@ The review always runs on Sonnet, whatever the issue's `model:` label says, so r
      - the PR doesn't touch `supabase/migrations/**` or `supabase/functions/**` (check the PR's file list).
      In the review comment, say that the local run was skipped and why, for example "Local run skipped: CI green on <sha>, up to date with main, no migrations or Edge Functions."
    - **Otherwise** (CI not green on the current head, the PR is behind `main`, or it touches migrations or Edge Functions): merge the PR branch onto current `main` locally and run lint, typecheck and tests, as before. Migrations and Edge Functions are always run locally.
-4. **If the code review passes:** don't merge yet. Comment "Code review passed, sent to QA" on the PR, then send your team's **QA** runner `QA PR #<p> issue #<n>` and stop. If your team has no QA session yet, merge directly as in step 6.
+4. **If the code review passes:** comment "Code review passed" on the PR. If QA already sent `QA PASS` for the current head, merge as in step 6; otherwise stop and merge when `QA PASS` arrives. (QA was sent `QA PR #<p> issue #<n>` as soon as CI turned green, in parallel with this review; see "Speed rules". If your team has no QA session, merge directly as in step 6.)
 5. **If it fails:** post one PR comment listing the concrete required changes, then send the IMPLEMENTER: `FIX PR #<p> issue #<n>: <one-line summary>`. Stop.
 
 **On `QA PASS PR #<p> issue #<n>`** (from your QA runner):
@@ -193,14 +194,21 @@ Closes #<n>
 - **Closes:** leave the line out for PRs without an issue.
 - **Trailers:** end the body with one `Co-Authored-By` line and your own `Claude-Session` line.
 
+## Speed rules (all runners)
+- **At most two things in flight per team:** one PR in review/QA and one issue in progress.
+- **Review and QA run at the same time:** as soon as CI is green on a PR, the REVIEWER sends `QA PR #<p> issue #<n>` to QA **and** starts the code review. It merges only when **both** the code review passed and QA sent `QA PASS`. Either one failing → `FIX PR`.
+- **No `NEXT` if the IMPLEMENTER is already working:** after a merge, the REVIEWER sends `NEXT <n>` only when no issue of its team is `status:in-progress`.
+- **Check every handoff:** after sending `REVIEW`, `QA PR`, `FIX PR` or `NEXT`, use `send_later` to check back in 20 minutes. If the receiver hasn't acted (no new label, comment or commit), send the message once more and note it in #36.
+- **Don't idle on CI:** while waiting for CI, check back with `send_later` every 5 minutes; never poll in a loop.
+
 ## Hourly watchdog (scheduled task on each runner)
 0. Apply the shift-lock rules above first, including the usage check. If the other team holds a fresh lock, or you just handed it over, stop.
 1. If you are in the middle of a job, carry on.
-2. If the pipeline has stalled (no open PR or `status:in-progress` issue updated in the last 2 hours), restart it:
+2. If the pipeline has stalled (no open PR or `status:in-progress` issue updated in the last 45 minutes), restart it:
    - the REVIEWER reviews any open PR, or sends `NEXT <n>`;
    - the IMPLEMENTER resumes an unfinished `status:in-progress` issue of its own;
    - the QA runner finishes a QA job it had started (and then sends `QA PASS` or `QA FAIL`), otherwise does nothing. It never starts a QA run on its own;
-   - the REVIEWER also checks for a PR stuck "sent to QA" for more than 2 hours, and re-sends it to QA.
+   - the REVIEWER also checks for a PR stuck "sent to QA" for more than 45 minutes, and re-sends it to QA. Do the same for any handoff with no reaction after 30 minutes.
 3. Otherwise do nothing and stop. Keep this cheap.
 
 ## Choosing the model label

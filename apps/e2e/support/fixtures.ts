@@ -27,6 +27,16 @@ export const RECIPES = [
   { slug: 'oats-and-berries', name: 'Oats and berries', diet: 'vegetarian', kcal: 520, protein_g: 28, carbs_g: 70, fat_g: 14, servings: 1, instructions: 'Mix.\nServe.', recipe_ingredients: [ingredient('Rolled oats', 'grains', 80), ingredient('Blueberries', 'produce', 100)] },
   { slug: 'chicken-rice-bowl', name: 'Chicken rice bowl', diet: 'omnivore', kcal: 680, protein_g: 52, carbs_g: 75, fat_g: 16, servings: 1, instructions: 'Cook.\nServe.', recipe_ingredients: [ingredient('Chicken breast', 'meat', 180), ingredient('Cooked rice', 'grains', 200)] },
   { slug: 'lentil-curry', name: 'Lentil curry', diet: 'vegan', kcal: 600, protein_g: 30, carbs_g: 80, fat_g: 15, servings: 1, instructions: 'Simmer.\nServe.', recipe_ingredients: [ingredient('Red lentils', 'legumes', 90), ingredient('Coconut milk', 'fats_oils', 80)] },
+  // More recipes with a meal type, so the meals on Today have options (E-71). Dinner 600 kcal, lunch 680, breakfast 520 on the sample plan.
+  { slug: 'greek-yogurt-bowl', name: 'Greek yogurt bowl', diet: 'vegetarian', kcal: 480, protein_g: 40, carbs_g: 50, fat_g: 10, servings: 1, instructions: 'Mix.', meal_types: ['breakfast'], prep_minutes: 5, cost_tier: 'low', recipe_ingredients: [ingredient('Greek yogurt', 'dairy', 250), ingredient('Honey', 'pantry', 20)] },
+  { slug: 'egg-toast', name: 'Eggs on toast', diet: 'vegetarian', kcal: 540, protein_g: 30, carbs_g: 45, fat_g: 24, servings: 1, instructions: 'Cook.', meal_types: ['breakfast'], prep_minutes: 10, cost_tier: 'low', recipe_ingredients: [ingredient('Eggs', 'dairy', 150), ingredient('Bread', 'grains', 80)] },
+  { slug: 'protein-pancakes', name: 'Protein pancakes', diet: 'vegetarian', kcal: 500, protein_g: 38, carbs_g: 55, fat_g: 12, servings: 1, instructions: 'Cook.', meal_types: ['breakfast'], prep_minutes: 15, cost_tier: 'medium', recipe_ingredients: [ingredient('Oat flour', 'grains', 70), ingredient('Egg whites', 'dairy', 150)] },
+  { slug: 'turkey-wrap', name: 'Turkey wrap', diet: 'omnivore', kcal: 640, protein_g: 45, carbs_g: 60, fat_g: 20, servings: 1, instructions: 'Wrap.', meal_types: ['lunch'], prep_minutes: 10, cost_tier: 'medium', recipe_ingredients: [ingredient('Turkey breast', 'meat', 150), ingredient('Tortilla', 'grains', 70)] },
+  { slug: 'beef-stir-fry', name: 'Beef stir-fry', diet: 'omnivore', kcal: 700, protein_g: 48, carbs_g: 65, fat_g: 24, servings: 1, instructions: 'Fry.', meal_types: ['lunch', 'dinner'], prep_minutes: 25, cost_tier: 'medium', recipe_ingredients: [ingredient('Beef strips', 'meat', 160), ingredient('Cooked rice', 'grains', 200)] },
+  { slug: 'salmon-rice', name: 'Salmon and rice', diet: 'omnivore', kcal: 660, protein_g: 44, carbs_g: 62, fat_g: 24, servings: 1, instructions: 'Bake.', meal_types: ['dinner'], prep_minutes: 25, cost_tier: 'high', recipe_ingredients: [ingredient('Salmon', 'fish', 170), ingredient('Cooked rice', 'grains', 200)] },
+  { slug: 'tofu-bowl', name: 'Tofu rice bowl', diet: 'vegan', kcal: 620, protein_g: 34, carbs_g: 78, fat_g: 18, servings: 1, instructions: 'Fry.', meal_types: ['lunch', 'dinner'], prep_minutes: 20, cost_tier: 'low', recipe_ingredients: [ingredient('Tofu', 'legumes', 180), ingredient('Cooked rice', 'grains', 200)] },
+  { slug: 'pasta-bolognese', name: 'Pasta bolognese', diet: 'omnivore', kcal: 690, protein_g: 40, carbs_g: 90, fat_g: 18, servings: 1, instructions: 'Simmer.', meal_types: ['dinner'], prep_minutes: 35, cost_tier: 'low', recipe_ingredients: [ingredient('Pasta', 'grains', 120), ingredient('Beef mince', 'meat', 120)] },
+  { slug: 'veggie-chili', name: 'Veggie chili', diet: 'vegan', kcal: 610, protein_g: 30, carbs_g: 85, fat_g: 14, servings: 1, instructions: 'Simmer.', meal_types: ['dinner'], prep_minutes: 40, cost_tier: 'low', recipe_ingredients: [ingredient('Kidney beans', 'legumes', 200), ingredient('Tomatoes', 'produce', 200)] },
 ];
 
 const meal = (name: string, recipeSlug: string) => ({ name, recipeSlug, portions: 1 });
@@ -90,11 +100,33 @@ export const EXERCISE_DETAIL: Record<string, { equipment: string; instructions: 
   'barbell-bench-press': { equipment: 'barbell', instructions: '1. Lie on the bench with your eyes under the bar.\n2. Lower the bar to your chest.\n3. Press it back up.', media_url: null },
   'standing-barbell-overhead-press': { equipment: 'barbell', instructions: null, media_url: 'https://example.invalid/missing.jpg' },
 };
-export const exerciseRows = () => EXERCISES.map((e) => ({ ...e, mechanic: null, ...(EXERCISE_DETAIL[e.slug] ?? { equipment: null, instructions: null, media_url: null }), exercise_muscles: MUSCLES[e.slug] ?? [] }));
+/**
+ * More of the exercise library, beyond the plan's four: what "Train it next" (the muscle detail sheet) chooses from. Levels,
+ * equipment and injury areas differ on purpose, so the filters have something to filter.
+ */
+const library = (n: number, slug: string, name: string, equipment: string, level: string, muscles: { muscle: string; role: 'primary' | 'secondary' }[], contraindications: string[] = []) => ({
+  id: `10000000-0000-4000-8000-0000000001${String(n).padStart(2, '0')}`, slug, name, mechanic: null, equipment, level, contraindications, instructions: null, media_url: null, exercise_muscles: muscles,
+});
+const prim = (muscle: string) => ({ muscle, role: 'primary' as const });
+const sec = (muscle: string) => ({ muscle, role: 'secondary' as const });
+export const LIBRARY_EXTRA = [
+  library(1, 'goblet-squat', 'Goblet squat', 'dumbbells', 'beginner', [prim('quadriceps'), sec('gluteus_maximus')]),
+  library(2, 'bodyweight-squat', 'Bodyweight squat', 'bodyweight', 'beginner', [prim('quadriceps'), sec('gluteus_maximus')]),
+  library(3, 'leg-press', 'Leg press', 'full_gym', 'beginner', [prim('quadriceps')]),
+  library(4, 'walking-lunge', 'Walking lunge', 'bodyweight', 'beginner', [prim('quadriceps'), prim('gluteus_maximus')], ['knee']),
+  library(5, 'bulgarian-split-squat', 'Bulgarian split squat', 'dumbbells', 'advanced', [prim('quadriceps')]),
+  library(6, 'plank', 'Plank', 'bodyweight', 'beginner', [prim('rectus_abdominis'), sec('transversus_abdominis')]),
+  library(7, 'dead-bug', 'Dead bug', 'bodyweight', 'beginner', [prim('rectus_abdominis')]),
+  library(8, 'cable-crunch', 'Cable crunch', 'full_gym', 'intermediate', [prim('rectus_abdominis')]),
+];
+export const exerciseRows = () => [
+  ...EXERCISES.map((e) => ({ ...e, mechanic: null, ...(EXERCISE_DETAIL[e.slug] ?? { equipment: null, instructions: null, media_url: null }), exercise_muscles: MUSCLES[e.slug] ?? [] })),
+  ...LIBRARY_EXTRA,
+];
 
 /** Sets of the last 3 weeks (an upper and a lower workout each week) with rising weights. */
 export function setLogHistory(now: Date) {
-  const rows: { weight_kg: number; reps: number; logged_at: string; exercises: { slug: string; name: string; exercise_muscles: (typeof MUSCLES)[string] } }[] = [];
+  const rows: { session_id: string; weight_kg: number; reps: number; logged_at: string; exercises: { slug: string; name: string; exercise_muscles: (typeof MUSCLES)[string] } }[] = [];
   const base: Record<string, number> = { 'barbell-bench-press': 70, 'standing-barbell-overhead-press': 42.5, 'barbell-back-squat': 90, 'conventional-deadlift': 110 };
   for (let week = 0; week < 3; week++) {
     for (const [slugs, offset] of [[['barbell-bench-press', 'standing-barbell-overhead-press'], 1], [['barbell-back-squat', 'conventional-deadlift'], 4]] as const) {
@@ -102,7 +134,7 @@ export function setLogHistory(now: Date) {
         const ex = EXERCISES.find((e) => e.slug === slug)!;
         for (let set = 0; set < 3; set++) {
           // The most recent week (0) is the heaviest: the trend goes up.
-          rows.push({ weight_kg: base[slug] + (2 - week) * 2.5, reps: 10 - set, logged_at: iso(now, week * 7 + offset), exercises: { slug, name: ex.name, exercise_muscles: MUSCLES[slug] } });
+          rows.push({ session_id: `30000000-0000-4000-8000-0000000000${week}${offset === 1 ? 1 : 2}`, weight_kg: base[slug] + (2 - week) * 2.5, reps: 10 - set, logged_at: iso(now, week * 7 + offset), exercises: { slug, name: ex.name, exercise_muscles: MUSCLES[slug] } });
         }
       }
     }

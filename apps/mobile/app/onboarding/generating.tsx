@@ -1,11 +1,13 @@
 import { useEffect, useMemo } from 'react';
 import { Redirect } from 'expo-router';
 import { buildPlanInputs, isComplete, toProfileUpdate } from '@gymapp/shared';
+import { useAuth } from '../../src/auth/AuthProvider';
 import { en } from '../../src/copy/en';
 import { FadeSlideIn } from '../../src/motion';
 import { ACCOUNT_MODAL_DELAY_MS } from '../../src/onboarding/accountModal';
 import { useAccountModal } from '../../src/onboarding/AccountModalProvider';
 import { useOnboarding } from '../../src/onboarding/OnboardingProvider';
+import { BuildingOrb } from '../../src/plan/BuildingOrb';
 import { GenerationSteps } from '../../src/plan/GenerationSteps';
 import { Button, Screen, Text } from '../../src/ui';
 
@@ -18,6 +20,7 @@ const t = en.plan.generating;
  */
 export default function GeneratingSignedOut() {
   const { hydrated, answers } = useOnboarding();
+  const { session } = useAuth();
   const { state: modal, dispatch } = useAccountModal();
 
   const kcal = useMemo(() => {
@@ -38,6 +41,9 @@ export default function GeneratingSignedOut() {
   }, [hydrated, dispatch]);
 
   if (!hydrated) return null;
+  // The account now exists (made in the modal): on to the signed-in flow, which saves the answers and builds the plan.
+  // The modal lives above this screen and stays open on step 2.
+  if (session) return <Redirect href="/generating" />;
   if (!isComplete(answers)) return <Redirect href="/onboarding" />;
 
   return (
@@ -50,6 +56,7 @@ export default function GeneratingSignedOut() {
       <FadeSlideIn>
         <Text variant="display">{t.title}</Text>
       </FadeSlideIn>
+      <BuildingOrb />
       <GenerationSteps
         steps={[{ id: 'calories', state: 'done' }, { id: 'exercises', state: 'pending' }, { id: 'meals', state: 'pending' }]}
         caloriesCount={kcal ? { kcal, format: (n) => t.caloriesDone(n.toLocaleString('en-US')) } : undefined}

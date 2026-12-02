@@ -374,6 +374,7 @@ export type Database = {
           from_slug: string;
           to_slug: string;
           created_at: string;
+          portions: number | null;
         };
         Insert: {
           id?: string;
@@ -384,6 +385,7 @@ export type Database = {
           from_slug: string;
           to_slug: string;
           created_at?: string;
+          portions?: number | null;
         };
         Update: Partial<Database['public']['Tables']['meal_swaps']['Insert']>;
       };
@@ -642,6 +644,9 @@ export type Database = {
           fat_g: number | null;
           created_at: string;
           diet: string;
+          meal_types: string[];
+          prep_minutes: number;
+          cost_tier: string;
         };
         Insert: {
           id?: string;
@@ -655,6 +660,9 @@ export type Database = {
           fat_g?: number | null;
           created_at?: string;
           diet?: string;
+          meal_types?: string[];
+          prep_minutes?: number;
+          cost_tier?: string;
         };
         Update: Partial<Database['public']['Tables']['recipes']['Insert']>;
       };

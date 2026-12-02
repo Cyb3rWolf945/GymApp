@@ -1,16 +1,25 @@
-import { useMemo, useState } from 'react';
+import { type ReactNode, useEffect, useMemo, useState } from 'react';
 import { View } from 'react-native';
 import { Redirect, useRouter } from 'expo-router';
-import { detectPRs, pickLine, seedOf, volumeKg } from '@gymapp/shared';
+import { buildShareCard, detectPRs, pickLine, seedOf, shareCardText, volumeKg } from '@gymapp/shared';
+import { PopIn, useCelebrateOnce } from '../../src/motion';
 import { useCoachStyle } from '../../src/coach/useCoachStyle';
 import { en } from '../../src/copy/en';
 import { supabase } from '../../src/supabase';
+import { shareSummary } from '../../src/workout/shareImage';
+import { useFeedback } from '../../src/motion';
 import { useTheme } from '../../src/theme';
-import { Button, Card, ChipGroup, Screen, Text, TextField, useToast } from '../../src/ui';
+import { Button, Card, Celebration, ChipGroup, Screen, Text, TextField, useToast } from '../../src/ui';
 import { useWorkout } from '../../src/workout/WorkoutProvider';
 
 const t = en.workout.summary;
 const RATINGS = t.ratings.map((label, i) => ({ value: String(i + 1), label }));
+
+/** A new record pops in once (never again when the screen re-renders or is opened later). */
+function PrPop({ id, children }: { id: string; children: ReactNode }) {
+  const once = useCelebrateOnce(id);
+  return <PopIn active={once}>{children}</PopIn>;
+}
 
 /** After a workout: PR celebration, totals, and optional feedback (rating + short note). */
 export default function WorkoutSummary() {
@@ -19,10 +28,12 @@ export default function WorkoutSummary() {
   const toast = useToast();
   const { colors, spacing } = useTheme();
   const { style } = useCoachStyle();
+  const feedback = useFeedback();
   const [rating, setRating] = useState<string[]>([]);
   const [note, setNote] = useState('');
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState(false);
+  const [sharing, setSharing] = useState(false);
 
   const stats = useMemo(() => {
     if (!active) return null;
@@ -35,6 +46,12 @@ export default function WorkoutSummary() {
     };
   }, [active]);
 
+  // The moment of a personal record: the success tap, once, when the summary opens (phones only).
+  const hasPr = (stats?.prs.length ?? 0) > 0;
+  useEffect(() => {
+    if (hasPr) feedback('pr');
+  }, [hasPr, feedback]);
+
   if (!hydrated) return null;
   if (!active || !stats) return <Redirect href="/" />;
   const nameOf = (slug: string) => active.planned.find((p) => p.slug === slug)?.name ?? slug;
@@ -42,6 +59,20 @@ export default function WorkoutSummary() {
   const leave = () => {
     close();
     router.replace('/');
+  };
+
+  // The card people can share as an image: the day, three big numbers and up to three new records.
+  const share = async () => {
+    const k = t.shareCard;
+    const card = buildShareCard(
+      { title: active.dayName, sets: stats.sets, minutes: stats.minutes, volumeKg: stats.volume, prs: stats.prs.map((p) => ({ name: nameOf(p.slug), e1rm: p.e1rm, previous: p.previous })) },
+      { sets: k.sets, minutes: k.minutes, volume: k.volume, fallbackTitle: k.fallbackTitle },
+    );
+    setSharing(true);
+    const outcome = await shareSummary(card, { brand: k.brand, recordsTitle: k.recordsTitle, recordLine: k.record }, shareCardText(card, k.record, k.brand));
+    setSharing(false);
+    if (outcome === 'downloaded') toast.show(t.shareDownloaded, 'success');
+    else if (outcome === 'failed') toast.show(t.shareError, 'error');
   };
 
   const save = async () => {
@@ -66,18 +97,22 @@ export default function WorkoutSummary() {
         </>
       }
     >
+        {hasPr ? <Celebration /> : null}
         <Text variant="display">{pickLine(en.coach.summaryTitle, style, seedOf(active.id))}</Text>
 
         {stats.prs.map((p) => (
-          <Card key={p.slug} style={{ gap: spacing.xs, borderColor: colors.accent }}>
+          <PrPop key={p.slug} id={`${active.id}:${p.slug}`}>
+          <Card style={{ gap: spacing.xs, borderColor: colors.accentBorder }}>
             <Text variant="heading" tone="accent">{t.pr(nameOf(p.slug), p.e1rm)}</Text>
             <Text tone="muted">{pickLine(en.coach.prCheer, style, seedOf(p.slug))}</Text>
             <Text tone="muted">{t.prDelta(Math.round((p.e1rm - p.previous) * 10) / 10)}</Text>
           </Card>
+          </PrPop>
         ))}
 
         <Text tone="muted">{t.stats(stats.sets, stats.minutes, stats.volume)}</Text>
         {pending > 0 ? <Text variant="small" tone="muted">{t.offline}</Text> : null}
+        <Button label={t.share} variant="secondary" loading={sharing} onPress={() => void share()} />
 
         <View style={{ gap: spacing.md }}>
           <Text variant="heading">{t.feedbackTitle}</Text>

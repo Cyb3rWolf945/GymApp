@@ -50,7 +50,7 @@ export default function Memory() {
         {facts === null ? (
           <ScreenSkeleton title={false} cards={1} label={en.common.loading} />
         ) : error && facts.length === 0 ? (
-          <EmptyState title={error} actionLabel={en.common.retry} onAction={() => { setFacts(null); void load(); }} />
+          <EmptyState kind="error" title={error} actionLabel={en.common.retry} onAction={() => { setFacts(null); void load(); }} />
         ) : facts.length === 0 ? (
           <View style={{ flex: 1, justifyContent: 'center' }}>
             <EmptyState title={t.empty} />
@@ -58,7 +58,7 @@ export default function Memory() {
         ) : (
           <Card style={{ gap: spacing.xs }}>
             {facts.map((f) => (
-              <View key={f.id} style={{ flexDirection: 'row', alignItems: 'center', gap: spacing.md, minHeight: 56, borderBottomWidth: 1, borderBottomColor: colors.border }}>
+              <View key={f.id} style={{ flexDirection: 'row', alignItems: 'center', gap: spacing.md, minHeight: 56, borderBottomWidth: 1, borderBottomColor: colors.divider }}>
                 <View style={{ flex: 1 }}>
                   <Text variant="bodyStrong">{f.fact}</Text>
                 </View>

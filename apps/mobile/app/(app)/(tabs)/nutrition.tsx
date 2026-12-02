@@ -1,17 +1,20 @@
 import { useEffect, useMemo, useState } from 'react';
-import { ActivityIndicator } from 'react-native';
 import { useRouter } from 'expo-router';
 import { SafeAreaView } from 'react-native-safe-area-context';
+import { View } from 'react-native';
 import {
-  NutritionPlanSchema, type RecipeCandidate, WEEKDAYS, WEEKDAY_LABELS, WorkoutPlanSchema, mealSwapCandidates, nutritionDayTotals, trainingWeekdays,
-} from '@gymapp/shared';
+  NutritionPlanSchema, mealKind, WEEKDAYS, WEEKDAY_LABELS, WorkoutPlanSchema, type MealOption, nutritionDayTotals, trainingWeekdays, usedStarterPlan } from '@gymapp/shared';
 import { useAuth } from '../../../src/auth/AuthProvider';
+import { FocusFade } from '../../../src/motion';
 import { en } from '../../../src/copy/en';
 import { PlanGate } from '../../../src/home/PlanGate';
 import { type PlanData, usePlanData } from '../../../src/home/usePlanData';
-import { fetchAccess, fetchRecipeLibrary, recordMealSwap } from '../../../src/plan/api';
+import { fetchAccess, recordMealSwap } from '../../../src/plan/api';
+import { newRowId, optionsForSlot, useOptionSources } from '../../../src/home/useMealOptions';
+import { trackEvent } from '../../../src/analytics/track';
+import { StarterPlanNote } from '../../../src/plan/StarterPlanNote';
 import { useTheme } from '../../../src/theme';
-import { BottomSheet, Button, Card, EmptyState, ListItem, ResponsiveGrid, Screen, ScreenSkeleton, Text, useToast } from '../../../src/ui';
+import { BottomSheet, Button, Card, EmptyState, FoodArt, InlineSkeleton, ListItem, MacroKey, MacroRing, ResponsiveGrid, Screen, ScreenSkeleton, Text, useToast } from '../../../src/ui';
 
 const t = en.home;
 const n = en.nutrition;
@@ -21,6 +24,8 @@ interface Target {
   mealIndex: number;
   slug: string;
   name: string;
+  /** The slot's name ("Dinner"): the options fit it. */
+  slot: string;
   portions: number;
 }
 
@@ -48,7 +53,8 @@ function Nutrition({ data }: { data: PlanData }) {
   }, [user]);
 
   const [target, setTarget] = useState<Target | null>(null);
-  const [options, setOptions] = useState<RecipeCandidate[] | null>(null);
+  const [options, setOptions] = useState<MealOption[] | null>(null);
+  const sources = useOptionSources(data.nutritionJobId);
   const [error, setError] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
 
@@ -58,7 +64,7 @@ function Nutrition({ data }: { data: PlanData }) {
   if (!entitled) {
     return (
       <SafeAreaView style={{ flex: 1, justifyContent: 'center', backgroundColor: colors.background }}>
-        <EmptyState title={n.lockedTitle} body={n.lockedBody} actionLabel={n.lockedCta} onAction={() => router.push('/paywall')} />
+        <EmptyState kind="locked" title={n.lockedTitle} body={n.lockedBody} actionLabel={n.lockedCta} onAction={() => router.push('/paywall')} />
       </SafeAreaView>
     );
   }
@@ -75,28 +81,28 @@ function Nutrition({ data }: { data: PlanData }) {
     setTarget(tg);
     setOptions(null);
     setError(null);
-    try {
-      const library = await fetchRecipeLibrary();
-      const inDay = plan?.days[tg.dayIndex].meals.map((m) => m.recipeSlug) ?? [];
-      setOptions(mealSwapCandidates({ slug: tg.slug, kcal: bySlug.get(tg.slug)?.kcal ?? null }, tg.portions, library, data.mealProfile, inDay));
-    } catch {
-      setError(n.swapLoadError);
-    }
+    if (!sources) return setError(n.swapLoadError);
+    const inDay = plan?.days[tg.dayIndex].meals.map((m) => m.recipeSlug) ?? [];
+    const cur = bySlug.get(tg.slug);
+    setOptions(optionsForSlot(sources, user?.id, { current: { slug: tg.slug, kcal: cur?.kcal ?? null, portions: tg.portions, proteinG: cur?.protein_g ?? null }, slotName: tg.slot, profile: data.mealProfile, usedInDay: inDay }));
+    trackEvent('meal_option_viewed', { placement: 'nutrition', slot: mealKind(tg.slot), source: usedStarterPlan(data.nutritionResult) ? 'template' : 'planner' });
   };
-  const choose = async (o: RecipeCandidate) => {
+  const choose = async (o: MealOption) => {
     if (!user || !target) return;
     setSaving(true);
-    const ok = await recordMealSwap(user.id, data.nutritionJobId, target.dayIndex, target.mealIndex, target.slug, o.slug);
+    const ok = await recordMealSwap(user.id, data.nutritionJobId, target.dayIndex, target.mealIndex, target.slug, o.recipe.slug, o.portions, newRowId());
+    if (ok) trackEvent('meal_swapped', { placement: 'nutrition', slot: mealKind(target.slot), source: usedStarterPlan(data.nutritionResult) ? 'template' : 'planner' });
     setSaving(false);
     if (!ok) return setError(n.swapSaveError);
     setTarget(null);
-    toast.show(n.swapDone(o.name), 'success');
+    toast.show(n.swapDone(o.recipe.name), 'success');
     reload();
   };
 
   return (
     <Screen variant="dashboard">
         <Text variant="display">{t.nutritionTitle}</Text>
+        {plan && usedStarterPlan(data.nutritionResult) ? <StarterPlanNote /> : null}
         {plan ? <Text tone="muted">{n.swapNote}</Text> : null}
         {plan ? <Button label={n.shoppingList} variant="secondary" onPress={() => router.push('/shopping')} /> : null}
         {plan ? (
@@ -109,28 +115,35 @@ function Nutrition({ data }: { data: PlanData }) {
               return (
                 <Card key={weekday} style={{ gap: spacing.sm }}>
                   <Text variant="small" tone="muted">{WEEKDAY_LABELS[weekday]} · {t.dayType[d.dayType]}</Text>
-                  <Text tone="muted">
-                    {Math.round(totals.kcal)} kcal · {Math.round(totals.proteinG)} g protein · {Math.round(totals.carbsG)} g carbs · {Math.round(totals.fatG)} g fat
-                    {targets ? ` (${t.target(targets.kcal)})` : ''}
-                  </Text>
+                  <View style={{ flexDirection: 'row', alignItems: 'center', gap: spacing.lg }}>
+                    <MacroRing
+                      kcal={totals.kcal}
+                      proteinG={totals.proteinG}
+                      carbsG={totals.carbsG}
+                      fatG={totals.fatG}
+                      label={n.ringLabel(Math.round(totals.kcal), Math.round(totals.proteinG), Math.round(totals.carbsG), Math.round(totals.fatG))}
+                    />
+                    <View style={{ flex: 1 }}>
+                      <Text tone="muted">
+                        {Math.round(totals.kcal)} kcal · {Math.round(totals.proteinG)} g protein · {Math.round(totals.carbsG)} g carbs · {Math.round(totals.fatG)} g fat
+                        {targets ? ` (${t.target(targets.kcal)})` : ''}
+                      </Text>
+                      <MacroKey />
+                    </View>
+                  </View>
                   {d.meals.map((m, j) => {
                     const r = bySlug.get(m.recipeSlug);
                     return (
                       <ListItem
                         key={`${m.name}-${j}`}
+                        leading={<FoodArt kind={mealKind(m.name)} />}
                         title={m.name}
                         subtitle={`${r?.name ?? m.recipeSlug} · ${n.kcalMeal(Math.round((r?.kcal ?? 0) * m.portions))}`}
-                        onPress={() => router.push({ pathname: '/recipe/[slug]', params: { slug: m.recipeSlug, portions: String(m.portions) } })}
-                        trailing={
-                          <Text
-                            variant="small"
-                            tone="accent"
-                            accessibilityRole="button"
-                            onPress={() => void openSwap({ dayIndex: di, mealIndex: j, slug: m.recipeSlug, name: r?.name ?? m.recipeSlug, portions: m.portions })}
-                          >
-                            {n.swapMeal}
-                          </Text>
-                        }
+                        onPress={() => router.push({ pathname: '/recipe/[slug]', params: { slug: m.recipeSlug, portions: String(m.portions), meal: m.name } })}
+                        trailingAction={{
+                          label: n.swapMeal,
+                          onPress: () => void openSwap({ dayIndex: di, mealIndex: j, slug: m.recipeSlug, name: r?.name ?? m.recipeSlug, slot: m.name, portions: m.portions }),
+                        }}
                       />
                     );
                   })}
@@ -143,10 +156,10 @@ function Nutrition({ data }: { data: PlanData }) {
       <BottomSheet visible={!!target} onClose={() => setTarget(null)} title={target ? n.swapTitle(target.name) : undefined} closeLabel={en.common.close}>
         <Text tone="muted">{n.swapBody}</Text>
         {error ? <Text tone="danger" accessibilityRole="alert">{error}</Text> : null}
-        {!options && !error ? <ActivityIndicator color={colors.accent} /> : null}
+        {!options && !error ? <InlineSkeleton lines={3} label={en.common.loading} /> : null}
         {options && options.length === 0 ? <Text>{n.swapNone}</Text> : null}
         {options?.map((o) => (
-          <Button key={o.slug} label={n.swapPick(o.name)} variant="secondary" loading={saving} onPress={() => void choose(o)} />
+          <Button key={o.recipe.slug} label={n.swapPick(o.recipe.name)} variant="secondary" loading={saving} onPress={() => void choose(o)} />
         ))}
       </BottomSheet>
     </Screen>
@@ -154,5 +167,9 @@ function Nutrition({ data }: { data: PlanData }) {
 }
 
 export default function NutritionScreen() {
-  return <PlanGate>{(data) => <Nutrition data={data} />}</PlanGate>;
+  return (
+    <FocusFade>
+      <PlanGate>{(data) => <Nutrition data={data} />}</PlanGate>
+    </FocusFade>
+  );
 }
