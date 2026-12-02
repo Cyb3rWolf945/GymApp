@@ -23,6 +23,7 @@ ownViewports();
 
 test.describe('responsive flows', () => {
   test('signed-out screens never scroll sideways, 320 to 1920 px', async ({ page }) => {
+    test.slow(); // 28 and 42 page loads, each held on the splash for its minimum time
     await start(page);
     await noSidewaysScroll(page, '/', () => expect(button(page, en.landing.cta)).toBeVisible());
     await noSidewaysScroll(page, '/sign-in', () => expect(page.getByPlaceholder('you@example.com').or(page.getByRole('textbox')).first()).toBeVisible());
@@ -31,6 +32,7 @@ test.describe('responsive flows', () => {
   });
 
   test('signed-in screens never scroll sideways, 320 to 1920 px', async ({ page }) => {
+    test.slow(); // 28 and 42 page loads, each held on the splash for its minimum time
     await signedInWithPlan(page);
     await noSidewaysScroll(page, '/paywall', () => expect(shown(page, en.paywall.title)).toBeVisible());
     await noSidewaysScroll(page, '/shopping', () => expect(shown(page, en.nutrition.shopping.title)).toBeVisible());
