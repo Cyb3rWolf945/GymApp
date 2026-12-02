@@ -381,7 +381,6 @@ export const en = {
       weightPlaceholder: 'Weight in kg',
       logWeight: 'Log weight',
       weightSaved: 'Weight saved.',
-      weightInvalid: 'Enter a weight between 20 and 400 kg.',
       weightSaveError: "Couldn't save your weight. Check your connection and try again.",
       weightEmpty: 'Log your weight to see your trend.',
       weightNow: (kg: number) => `${kg} kg · 7-day average`,

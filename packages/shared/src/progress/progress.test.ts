@@ -11,8 +11,18 @@ describe('parseWeightKg', () => {
     expect(parseWeightKg(' 80,54 ')).toBe(80.5);
     expect(parseWeightKg('72.25')).toBe(72.3);
   });
-  it('rejects junk and values that are not a body weight', () => {
-    for (const bad of ['', 'abc', '19.9', '401', '-70', '8 0', 'NaN', 'Infinity']) expect(parseWeightKg(bad), bad).toBeNull();
+  it('accepts any positive weight with no range limit', () => {
+    expect(parseWeightKg('19.9')).toBe(19.9);
+    expect(parseWeightKg('401')).toBe(401);
+    expect(parseWeightKg('0.1')).toBe(0.1);
+  });
+  it('rejects empty, non-numeric and non-positive input', () => {
+    for (const bad of ['', 'abc', '0', '-70', '8 0', 'NaN', 'Infinity']) expect(parseWeightKg(bad), bad).toBeNull();
+  });
+  it('rejects values that round to zero', () => {
+    expect(parseWeightKg('0.04')).toBeNull();
+    expect(parseWeightKg('0.00')).toBeNull();
+    expect(parseWeightKg('0.1')).toBe(0.1);
   });
 });
 
