@@ -42,7 +42,7 @@ export default function TabsLayout() {
           // In the rail the label is the tap target: line height plus padding makes it at least `minTapTarget` tall.
           tabBarLabelStyle: side ? { fontFamily: fonts.uiSemiBold, fontSize: 16, lineHeight: 24, paddingVertical: (minTapTarget - 24) / 2, textAlign: 'left' } : { fontFamily: fonts.uiSemiBold, fontSize: 12 },
           tabBarItemStyle: side
-            ? { justifyContent: 'center', alignItems: 'flex-start', minHeight: minTapTarget, paddingHorizontal: spacing.lg }
+            ? { justifyContent: 'center', alignItems: 'stretch', minHeight: minTapTarget, paddingHorizontal: spacing.lg }
             : { justifyContent: 'center', minHeight: minTapTarget },
         }}
       >
