@@ -3,13 +3,14 @@ import { useRouter } from 'expo-router';
 import { View } from 'react-native';
 import {
   HEAT_INTENSITY, HEAT_LEVEL_LABELS, type MapView, type MuscleId, type MuscleSet, type SetRecord, type WeightPoint,
-  e1rmTrend, muscleLabel, muscleStats, muscleView, parseWeightKg, personalRecords, recentVolumes, trendChange, trendLifts, weightTrend,
+  developmentScores, e1rmTrend, muscleLabel, muscleStats, muscleView, parseWeightKg, personalRecords, recentVolumes, trendChange, trendLifts, weightTrend,
 } from '@gymapp/shared';
 import { useFocusEffect } from 'expo-router';
 import { useAuth } from '../../../src/auth/AuthProvider';
 import { FocusFade } from '../../../src/motion';
 import { en } from '../../../src/copy/en';
 import { fetchSets, fetchWeights, logWeight } from '../../../src/progress/api';
+import { BodyHero } from '../../../src/progress/BodyHero';
 import { MuscleMap, heatPaint } from '../../../src/progress/MuscleMap';
 import { MuscleSheet } from '../../../src/progress/MuscleSheet';
 import { Reveal, useFirstVisit } from '../../../src/motion';
@@ -108,6 +109,7 @@ function ProgressTab() {
   const liftTrend = useMemo(() => (activeLift ? e1rmTrend(sets.records, activeLift) : []), [sets.records, activeLift]);
   const liftName = lifts.find((l) => l.slug === activeLift)?.name ?? '';
   const volumes = useMemo(() => recentVolumes(rows ?? []), [rows]);
+  const development = useMemo(() => developmentScores(sets.muscleSets, sets.records), [sets.muscleSets, sets.records]);
   const stats = useMemo(() => muscleStats(sets.muscleSets, new Date(), period), [sets.muscleSets, period]);
   const trained = [...stats.values()].filter((s) => s.sets > 0).sort((a, b) => b.sets - a.sets);
 
@@ -137,6 +139,12 @@ function ProgressTab() {
           <View style={{ flex: 1, justifyContent: 'center' }}>
             <EmptyState kind="workout" title={t.progressEmptyTitle} body={t.progressEmptyBody} actionLabel={t.startWorkout} onAction={() => router.push('/')} />
           </View>
+        ) : null}
+
+        {rows !== null && !failed ? (
+          <Reveal first={first} index={0}>
+            <BodyHero development={development} selected={selected} onSelect={selectMuscle} />
+          </Reveal>
         ) : null}
 
         <ResponsiveGrid gap={spacing.xl} columns={{ expanded: 2 }}>
@@ -232,7 +240,7 @@ function ProgressTab() {
 
         {rows !== null && !failed ? (
           <Reveal first={first} index={4}>
-          <Card style={{ gap: spacing.sm }}>
+          <Card style={{ gap: spacing.sm }} testID="weekly-map">
             <Text variant="heading">{period === 7 ? p.mapTitle : p.mapTitle30}</Text>
             <Text tone="muted">{period === 7 ? p.mapBody : p.mapBody30}</Text>
             <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: spacing.sm }}>

@@ -13,6 +13,8 @@ async function progress(page: import('@playwright/test').Page) {
   return backend;
 }
 
+/** The "Muscles this week" card (the hero above it has its own map). */
+const weekly = (page: import('@playwright/test').Page) => page.getByTestId('weekly-map').filter({ visible: true }).first();
 const map = (page: import('@playwright/test').Page) => page.locator('svg[aria-label^="Muscle map"]').filter({ visible: true }).first();
 
 test('the figure is a body made of curves, with a shape per muscle and the base tone where nothing was trained', async ({ page }) => {
@@ -34,11 +36,11 @@ test('the figure is a body made of curves, with a shape per muscle and the base 
 
 test('Front and Back switch the muscles shown', async ({ page }) => {
   await progress(page);
-  await expect(page.locator('svg path[aria-label^="Pectoralis major"]').first()).toBeAttached();
-  await expect(page.locator('svg path[aria-label^="Latissimus dorsi"]')).toHaveCount(0);
-  await chip(page, p.back).filter({ visible: true }).first().click();
-  await expect(page.locator('svg path[aria-label^="Latissimus dorsi"]').first()).toBeAttached();
-  await expect(page.locator('svg path[aria-label^="Pectoralis major"]')).toHaveCount(0);
+  await expect(weekly(page).locator('svg path[aria-label^="Pectoralis major"]').first()).toBeAttached();
+  await expect(weekly(page).locator('svg path[aria-label^="Latissimus dorsi"]')).toHaveCount(0);
+  await weekly(page).getByRole('checkbox', { name: p.back, exact: true }).click();
+  await expect(weekly(page).locator('svg path[aria-label^="Latissimus dorsi"]').first()).toBeAttached();
+  await expect(weekly(page).locator('svg path[aria-label^="Pectoralis major"]')).toHaveCount(0);
 });
 
 test('tapping a muscle highlights it and opens its details, with the exercises linking to the exercise', async ({ page }) => {
