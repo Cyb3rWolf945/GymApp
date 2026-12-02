@@ -1,12 +1,9 @@
 // Body weight: parsing what the user types and the 7-day moving average for the trend chart.
 
-export const MIN_WEIGHT_KG = 20;
-export const MAX_WEIGHT_KG = 400;
-
-/** "80", "80.5" or "80,5" -> kg with 1 decimal. Null when it is not a believable body weight. */
+/** "80", "80.5" or "80,5" -> kg with 1 decimal. Null when it is not a positive number. */
 export function parseWeightKg(text: string): number | null {
   const n = Number(text.trim().replace(',', '.'));
-  if (!Number.isFinite(n) || n < MIN_WEIGHT_KG || n > MAX_WEIGHT_KG) return null;
+  if (!Number.isFinite(n) || n <= 0) return null;
   return Math.round(n * 10) / 10;
 }
 

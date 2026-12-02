@@ -113,13 +113,13 @@ function ProgressTab() {
   const stats = useMemo(() => muscleStats(sets.muscleSets, new Date(), period), [sets.muscleSets, period]);
   const trained = [...stats.values()].filter((s) => s.sets > 0).sort((a, b) => b.sets - a.sets);
 
+  const weightKg = parseWeightKg(weightText);
+
   const saveWeight = async () => {
-    const kg = parseWeightKg(weightText);
-    if (kg === null) return setWeightError(p.weightInvalid);
-    if (!user) return;
+    if (weightKg === null || !user) return;
     setSaving(true);
     setWeightError(null);
-    const ok = await logWeight(user.id, kg);
+    const ok = await logWeight(user.id, weightKg);
     setSaving(false);
     if (!ok) return setWeightError(p.weightSaveError);
     setWeightText('');
@@ -171,7 +171,7 @@ function ProgressTab() {
                 style={{ flex: 1, minHeight: 48, minWidth: 0 }}
               />
               <View style={{ flexShrink: 0 }}>
-                <Button label={p.logWeight} loading={saving} onPress={() => void saveWeight()} />
+                <Button label={p.logWeight} loading={saving} disabled={weightKg === null} onPress={() => void saveWeight()} />
               </View>
             </View>
             {weightError ? <Text tone="danger" accessibilityRole="alert">{weightError}</Text> : null}
