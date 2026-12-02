@@ -11,9 +11,8 @@ test.describe('Home from any screen opened by a link', () => {
       await page.goto(path); // a deep link: no history behind it
       const home = page.getByRole('button', { name: nav.goHome }).filter({ visible: true });
       await expect(home).toHaveCount(1);
-      const box = (await home.boundingBox())!;
-      expect(box.height).toBeGreaterThanOrEqual(47.5);
-      expect(box.width).toBeGreaterThanOrEqual(47.5);
+      // The screen fades and scales in: measure once it has settled to its real size.
+      await expect.poll(async () => { const b = await home.boundingBox(); return Math.min(b?.height ?? 0, b?.width ?? 0); }).toBeGreaterThanOrEqual(47.5);
       await home.click();
       await expect(page).toHaveURL(/\/$/);
       await expect(page.getByTestId('nav-header').filter({ visible: true })).toHaveCount(0); // Today is a tab: no header
