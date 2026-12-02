@@ -61,6 +61,7 @@ test('the 3D body (or, where this browser cannot draw it, the flat map) shows wi
   const flat = hero(page).locator('svg[aria-label^="Muscle map"]');
   await expect(canvas.or(flat).first()).toBeVisible({ timeout: 20_000 });
   if (await canvas.count()) {
+    try {
     const angle = async () => Number(await canvas.getAttribute('data-angle'));
     await hero(page).getByRole('button', { name: h.reset, exact: true }).click();
     await hero(page).getByRole('checkbox', { name: h.back, exact: true }).click();
@@ -75,6 +76,10 @@ test('the 3D body (or, where this browser cannot draw it, the flat map) shows wi
     await page.mouse.move(box.x + box.width / 2 + 120, box.y + box.height / 2, { steps: 8 });
     await page.mouse.up();
     expect(Math.abs((await angle()) - before)).toBeGreaterThan(0.3);
+    } catch (e) {
+      // A slow software renderer swaps in the flat map mid-test: only that case is fine.
+      if ((await canvas.count()) !== 0) throw e;
+    }
   }
   expect(errors.filter((e) => !/favicon|Failed to load resource/i.test(e))).toEqual([]);
 });
