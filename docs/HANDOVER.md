@@ -65,3 +65,6 @@ You are adding the QA runner to TEAM B of the GymApp MVP (repo Cyb3rWolf945/GymA
 ```
 
 After that, set the mode to **Auto** in "GymApp QA runner (team B)". Then add the QA test account as environment variables, so QA can log in. The owner gives you the email and password privately, never in a GitHub issue or PR.
+
+## SOCIAL runner
+The Instagram runner follows two files: `docs/SOCIAL_RUNNER.md` (how it runs and publishes) and `docs/marketing/REQUIREMENTS.md` (the strategy: audience, voice, weekly mix, account safety, compliance). The account is new, so you (the owner) do the warm-up in section 8 of REQUIREMENTS.md: complete the profile and post by hand in week 1, set the start date in issue #146, then the runner ramps up. The runner never spends money.
