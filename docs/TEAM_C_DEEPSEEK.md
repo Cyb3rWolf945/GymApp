@@ -1,42 +1,45 @@
-# Team C: DeepSeek runner
+# Team C: DeepSeek (local harness, in parallel, small tasks)
 
-Team C is a cheaper, scripted runner team. It uses a **DeepSeek model through OpenRouter** instead of Claude sessions. It takes the shift lock (#49) only when teams A and B are both idle for 45 minutes or more, for example when both accounts have used their 5-hour limit. Protocol: `docs/AGENT_PIPELINE.md` → "Team C".
+Team C is a **local DeepSeek agent harness** on your own computer. It works **in parallel** with the Claude teams, but **only on issues labelled `team-c-ok`**: small, safe tasks. It never reviews or merges. The Claude REVIEWERs (teams A and B) review and merge its PRs. Rules: `docs/AGENT_PIPELINE.md` → "Team C".
 
-## How it works
-- **`scripts/team-c/runner.mjs implementer`:**
-  1. Fix a team C PR labelled `changes-requested`, otherwise take the next eligible issue (`model:haiku`, or `team-c-ok`).
-  2. Edit the code with **aider** (DeepSeek), then run lint, typecheck and tests, with one retry.
-  3. Open a PR from `teamc/<n>-<slug>` and label it `needs-review`.
-- **`scripts/team-c/runner.mjs reviewer`:**
-  1. Take the oldest team C PR labelled `needs-review` and merge it onto `main` locally.
-  2. Run the checks, then ask DeepSeek for a JSON verdict.
-  3. Pass with green checks → squash-merge and close the issue. Otherwise → post a **Required changes** comment and label `changes-requested`.
-- **Each run:** reads the #49 lock first, does at most one job and refreshes the heartbeat. It never hands the lock over; when it stops, A or B take over after 45 minutes.
+## What the harness needs
+- A clone of `Cyb3rWolf945/GymApp` with Node 22, pnpm (`corepack enable`) and git.
+- GitHub access from the terminal: `gh auth login`, or a fine-grained token with Contents, Issues and Pull requests read/write in `GH_TOKEN`.
+- Permission to run shell commands (git, gh, pnpm) in that folder.
+- Runs: start one by hand, or have the harness loop or schedule it (e.g. every 30–60 min). One job per run.
 
-## Setup (repo owner, about 10 minutes)
-1. **Labels:** create `needs-review`, `changes-requested` and `team-c-ok` in the repo.
-2. **OpenRouter key:** create a dedicated one for team C, **with a monthly spend limit** (e.g. $10). This is the budget cap. Add it as the repo secret `TEAM_C_OPENROUTER_API_KEY`.
-3. **GitHub token (optional, recommended):** a fine-grained PAT with Contents, Issues and Pull requests read/write on this repo, saved as the secret `TEAM_C_GH_TOKEN`. Without it the workflow uses `GITHUB_TOKEN`, and PRs it opens won't trigger CI.
-4. **Repo variables:**
-   - `TEAM_C_ENABLED=true` turns it on;
-   - optional `TEAM_C_MODEL` (default `deepseek/deepseek-v4.1-flash`);
-   - optional `TEAM_C_PRIORITY` (e.g. `207-230`) for issues to take first.
-5. **Test first:** run it once with **Actions → Team C → Run workflow** (role `implementer`). For a local dry run, set `TEAM_C_DRY_RUN=1 node scripts/team-c/runner.mjs implementer`: it prints what it would do and writes nothing to GitHub.
-
-**Cost:** each scheduled run uses GitHub Actions minutes (about 48 runs a day). If Actions minutes are tight, run the same script from a cron on any small server instead. It needs `gh`, `pnpm`, Node 22 and `pip install aider-chat`.
-
-## Using DeepSeek in an IDE agent instead (Cline, Roo Code)
-If you'd rather drive team C by hand in an IDE agent with DeepSeek, use this as its custom instructions. It follows the same lock and labels:
-
+## Custom instructions (paste into the DeepSeek harness)
 ```
-You are a runner of TEAM C for the GymApp MVP (repo Cyb3rWolf945/GymApp), using DeepSeek. Do at most ONE job, then stop.
-1. git fetch origin && git checkout main && git reset --hard origin/main. Read CLAUDE.md and docs/AGENT_PIPELINE.md ("Shift lock", "Team C"); they are binding.
-2. Shift lock (issue #49): owner C → refresh heartbeat and work; owner A/B with heartbeat < 45 min → stop; ≥ 45 min → set "owner: C" + heartbeat now, note it in #36, then work. Re-read #49 before every push/merge.
-3. IMPLEMENTER: fix a teamc/ PR labelled changes-requested, else take the next open issue labelled model:haiku or team-c-ok with no assignee and no open dependency. Branch teamc/<n>-<slug>, minimal change + tests, pnpm lint/typecheck/test green, PR with "Closes #<n>", label needs-review.
-   REVIEWER: oldest teamc/ PR labelled needs-review. Check against the issue and CLAUDE.md, run the checks on the PR merged into main. Pass → squash-merge "<title> (#<p>)", close the issue, label status:done. Fail → one "Required changes" comment, label changes-requested.
-4. No secrets, no migrations/auth/payments/guardrails, no Stripe live keys or ad spend, never force-push main. End GitHub comments with "— Team C (DeepSeek runner)".
+You are TEAM C (DeepSeek) for the GymApp MVP, repo Cyb3rWolf945/GymApp, working in this local clone. You work in PARALLEL with the Claude teams, ONLY on issues labelled "team-c-ok". You never review or merge; the Claude reviewers do that. Do at most ONE job per run, then stop. CLAUDE.md and docs/AGENT_PIPELINE.md (section "Team C") are binding; if they conflict with this text, the repo docs win. Do NOT read or edit issue #49 (the Claude shift lock).
+
+0. git fetch origin && git checkout main && git reset --hard origin/main.
+
+1. FIX FIRST — list open PRs whose branch starts with "teamc/" and that have the label "changes-requested" (gh api "repos/Cyb3rWolf945/GymApp/pulls?state=open&per_page=50"). If any: take the oldest, check out its branch, run git merge origin/main, address EVERY point of the latest PR comment that contains "Required changes", run the checks (step 4), push, then replace the label "changes-requested" with "needs-review". Stop.
+
+2. WAIT IF BUSY — if any open teamc/ PR has the label "needs-review", stop now (the Claude reviewers will get to it).
+
+3. NEW TASK — pick the lowest-numbered open issue that: has the label "team-c-ok"; has no assignee; does not have status:in-progress, status:review, status:blocked or status:done; and every issue in its "Depends on" line is closed. None → stop.
+   - Add the label status:in-progress (remove status:todo / status:ready).
+   - git checkout -b teamc/<n>-<short-slug> origin/main
+   - Read the issue and only the files you need (use grep / line ranges). Make the SMALLEST change that meets the acceptance criteria. Add or update unit tests for any new logic. Don't refactor or touch unrelated files. User-facing text: English, short, follow the writing guide in docs/SPEC.md.
+
+4. CHECKS — pnpm install && pnpm lint && pnpm typecheck && pnpm test. Fix failures (max 2 attempts). Then git merge origin/main and run the checks again.
+   - Still failing → commit, push the branch WITHOUT opening a PR, comment the failing output on the issue, set the issue back to status:ready (remove status:in-progress). Stop.
+
+5. SHIP — commit with a message starting "[team-c] " (e.g. "[team-c] feat: small bar weight input (#221)"), push, open a PR to main:
+   title: the issue title; body: "Closes #<n>\n\nImplemented by: team C (DeepSeek). Local checks: lint, typecheck, test pass.\n\n— Team C (DeepSeek)".
+   Label the PR "needs-review"; change the issue label status:in-progress → status:review. Stop.
+
+NEVER: work on an issue without "team-c-ok"; push to any branch that doesn't start with teamc/; merge or approve PRs; force-push main; commit secrets or .env files; touch migrations, auth, payments, guardrails, Edge Functions, Stripe keys, ads or deploys. End every GitHub comment with "— Team C (DeepSeek)".
 ```
 
-## Limits
-- DeepSeek handles small, well-specified issues well; bigger ones stay with teams A and B (Claude).
-- There's no QA runner in team C. The REVIEWER's local checks are the gate.
+## How it fits with the Claude teams
+- **Claude teams A and B** keep taking turns through the #49 lock. They skip `team-c-ok` issues and **review team C's PRs** (`teamc/…` with `needs-review`), one per run, after their own PR.
+  - Pass → squash-merge and close the issue.
+  - Fail → a "**Required changes**" comment plus the `changes-requested` label, and team C fixes it on its next run.
+- **Only one team C PR waits for review at a time**, so the queue stays short.
+- **Getting more work:** the owner or a Claude REVIEWER adds `team-c-ok` to new small issues (`model:haiku`, about 3 files or fewer, no migrations, auth, payments, guardrails or Edge Functions).
+- **Stalled issues:** if team C leaves an issue `status:in-progress` for 24 hours, a Claude team may take it over.
+
+## Optional: script mode
+`scripts/team-c/runner.mjs` and `.github/workflows/team-c.yml` are an older, OpenRouter-based variant. They're **off by default** (repo variable `TEAM_C_ENABLED`) and not needed with the local harness.
