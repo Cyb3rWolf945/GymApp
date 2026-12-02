@@ -1,5 +1,5 @@
 import { MUSCLE_IDS, type MuscleId } from '../catalog/catalog.ts';
-import { DEEP_MUSCLE_REGION, bodyRegions } from '../bodymap/index.ts';
+import { DEEP_MUSCLE_REGION, drawnMuscles } from '../bodymap/index.ts';
 import { e1rmTrend, type SetRecord } from './lifts.ts';
 import { PRIMARY_WEIGHT, SECONDARY_WEIGHT, type MuscleSet, muscleLabel } from './muscles.ts';
 
@@ -25,7 +25,7 @@ export interface Development {
 }
 
 const isMuscle = (m: string): m is MuscleId => (MUSCLE_IDS as readonly string[]).includes(m);
-const drawn = (): MuscleId[] => [...new Set([...bodyRegions('front'), ...bodyRegions('back')].map((r) => r.muscle))];
+const drawn = drawnMuscles;
 
 /** How far an exercise's e1RM rose across the window (0 to TREND_BONUS_MAX); 0 when it is flat, falling or has under two points. */
 function trendBonus(records: readonly SetRecord[], slug: string, since: number): number {
