@@ -8,7 +8,7 @@ import { PlanGate } from '../../src/home/PlanGate';
 import { type PlanData, PlanDataProvider } from '../../src/home/usePlanData';
 import { clearCheckedItems, fetchCheckedItems, fetchShoppingRecipes, setItemChecked } from '../../src/plan/api';
 import { useTheme } from '../../src/theme';
-import { Button, Card, EmptyState, Icon, type IconName, ListItem, ProgressBar, ResponsiveGrid, Screen, ScreenSkeleton, Text } from '../../src/ui';
+import { Button, Card, EmptyState, Icon, type IconName, ListItem, ProgressBar, ResponsiveGrid, Screen, ScreenSkeleton, Text, useToast } from '../../src/ui';
 
 const t = en.nutrition.shopping;
 
@@ -32,6 +32,7 @@ function Shopping({ data }: { data: PlanData }) {
   const { spacing } = useTheme();
   const { user } = useAuth();
   const router = useRouter();
+  const toast = useToast();
   const [recipes, setRecipes] = useState<Map<string, ShoppingRecipe> | null>(null);
   const [checked, setChecked] = useState<Set<string>>(new Set());
   const [error, setError] = useState<string | null>(null);
@@ -85,6 +86,34 @@ function Shopping({ data }: { data: PlanData }) {
     }
   };
 
+  /** Tick/untick every item in a group; each item persists like a single toggle (offline-safe). Undo restores the previous state. */
+  const toggleAll = async (group: (typeof groups)[number], target: boolean) => {
+    if (!user) return;
+    const before = checked;
+    const next = new Set(checked);
+    for (const i of group.items) {
+      if (target) next.add(i.label);
+      else next.delete(i.label);
+    }
+    setChecked(next);
+    let ok = true;
+    for (const i of group.items) {
+      ok = (await setItemChecked(user.id, data.nutritionJobId, i.label, i.grams, target)) && ok;
+    }
+    if (!ok) {
+      setChecked(before);
+      setError(t.saveError);
+      return;
+    }
+    toast.show(target ? t.checkedAll : t.uncheckedAll, 'success', {
+      label: t.undo,
+      onPress: () => {
+        setChecked(before);
+        void Promise.all(group.items.map((i) => setItemChecked(user.id, data.nutritionJobId, i.label, i.grams, before.has(i.label))));
+      },
+    });
+  };
+
   return (
     <Screen variant="dashboard">
         <Text variant="display">{t.title}</Text>
@@ -101,6 +130,20 @@ function Shopping({ data }: { data: PlanData }) {
               <Icon name={CATEGORY_ICONS[g.category] ?? 'cart'} size={22} tone="accent" />
               <Text variant="heading">{t.categories[g.category] ?? g.category}</Text>
             </View>
+            {(() => {
+              const checkedCount = g.items.filter((i) => done.has(i.label)).length;
+              const allChecked = checkedCount === g.items.length;
+              return (
+                <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: spacing.sm }}>
+                  <Text variant="small" tone="muted">{t.checkedCount(checkedCount, g.items.length)}</Text>
+                  <Button
+                    label={allChecked ? t.uncheckAll : t.checkAll}
+                    variant="ghost"
+                    onPress={() => void toggleAll(g, !allChecked)}
+                  />
+                </View>
+              );
+            })()}
             {g.items.map((i) => (
               <ListItem
                 key={i.label}
