@@ -1,7 +1,7 @@
 import { type MuscleId } from '../catalog/catalog.ts';
 import { EXERCISE_LEVELS } from '../catalog/catalog.ts';
 import { expandEquipment } from '../ai/generate.ts';
-import { bodyRegions } from '../bodymap/index.ts';
+import { MUSCLES_BY_VIEW } from '../bodymap/index.ts';
 import { type HeatLevel, type MuscleSet, PRIMARY_WEIGHT, SECONDARY_WEIGHT, heatLevel } from './muscles.ts';
 
 // Everything the muscle detail sheet shows, worked out from the logged sets. Pure, so it is unit-tested.
@@ -167,14 +167,12 @@ export function trainNextCandidates(
 
 /** Muscles drawn on a view, top to bottom, each once: the order the previous and next arrows step through. */
 export function muscleSequence(view: 'front' | 'back'): MuscleId[] {
-  const seen = new Set<MuscleId>();
-  for (const r of [...bodyRegions(view)].sort((a, b) => a.y - b.y)) seen.add(r.muscle as MuscleId);
-  return [...seen];
+  return [...MUSCLES_BY_VIEW[view]];
 }
 
 /** The view to show this muscle on: `prefer` when it draws the muscle (many are drawn on both sides), else the front, else the back, or `null` when neither draws it (a deep muscle). */
 export function muscleView(muscle: MuscleId, prefer?: 'front' | 'back'): 'front' | 'back' | null {
-  const draws = (v: 'front' | 'back') => bodyRegions(v).some((r) => r.muscle === muscle);
+  const draws = (v: 'front' | 'back') => MUSCLES_BY_VIEW[v].includes(muscle);
   if (prefer && draws(prefer)) return prefer;
   if (draws('front')) return 'front';
   if (draws('back')) return 'back';

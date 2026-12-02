@@ -11,7 +11,7 @@ import { FadeSlideIn } from '../motion';
 import { useTheme } from '../theme';
 import { BarChart, BottomSheet, Icon, InlineSkeleton, ListItem, StatTile, Text } from '../ui';
 import { fetchExerciseLibrary } from './api';
-import { MuscleMap, heatPaint } from './MuscleMap';
+import { heatPaint } from './heat';
 
 const p = en.home.progress;
 const d = p.detail;
@@ -106,17 +106,12 @@ export function MuscleSheet({ muscle, view, period, muscleSets, onSelect, onClos
     const paint = heatPaint(HEAT_INTENSITY[level], colors.heat);
     const week = detail.weeks[detail.weeks.length - 1].sets;
     const values = detail.weeks.map((w) => w.sets);
-    const side = muscleView(muscle, view) ?? 'front';
-    const solo = new Map([[muscle, { muscle, sets: detail.sets, lastTrained: detail.lastTrained, topExercises: [] }]]);
     const days = daysSinceTrained(detail.lastTrained, now);
     return (
       <FadeSlideIn key={muscle}>
         <View style={{ gap: spacing.lg }}>
           {/* Header: the muscle on a small body, its heat level, and the arrows. */}
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: spacing.lg }}>
-            <View testID="muscle-thumbnail" accessible accessibilityRole="image" accessibilityLabel={d.thumbnail(muscleLabel(muscle))} style={{ width: 72 }}>
-              <MuscleMap view={side} stats={solo} selected={muscle} height={128} />
-            </View>
             <View style={{ flex: 1, gap: spacing.md }}>
               <View
                 testID="heat-chip"

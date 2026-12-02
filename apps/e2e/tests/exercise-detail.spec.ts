@@ -22,10 +22,10 @@ test('exercise screen: steps, muscles, and your own history', async ({ page }) =
   // Steps come numbered from the catalog text (the app numbers them itself).
   await expect(shown(page, '1. Lie on the bench with your eyes under the bar.')).toBeVisible();
   await expect(shown(page, '3. Press it back up.')).toBeVisible();
-  // Muscles on the map, with their names.
+  // Muscles worked, with their names (a list).
   await expect(shown(page, x.muscles)).toBeVisible();
   await expect(shown(page, `${x.primary}: Pectoralis major`)).toBeVisible();
-  await expect(page.getByLabel(x.musclesLabel('Pectoralis major', 'Triceps brachii, Deltoid anterior')).first()).toBeVisible();
+  await expect(shown(page, `${x.secondary}: Triceps brachii, Deltoid anterior`)).toBeVisible();
   // History: three workouts of bench, a best one-rep max and the trend.
   await expect(shown(page, x.history)).toBeVisible();
   await expect(page.getByText(/^Best estimated one-rep max: [\d.]+ kg$/).filter({ visible: true }).first()).toBeVisible();

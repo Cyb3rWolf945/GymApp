@@ -93,12 +93,14 @@ function Today({ data }: { data: PlanData }) {
       void saveEaten(day, next);
     }
     toast.show(cleared ? t.swappedNotEaten(o.recipe.name) : t.swappedTo(o.recipe.name), 'success', {
-      label: t.undoSwap,
-      onPress: () => {
-        void deleteMealSwap(id).then((undone) => {
-          if (undone) toast.show(t.undoneSwap, 'info');
-          reload();
-        });
+      action: {
+        label: t.undoSwap,
+        onPress: () => {
+          void deleteMealSwap(id).then((undone) => {
+            if (undone) toast.show(t.undoneSwap, 'info');
+            reload();
+          });
+        },
       },
     });
     reload();

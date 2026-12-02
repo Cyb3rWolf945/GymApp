@@ -37,11 +37,9 @@ test('signed in: every main screen prints no unknown-prop warnings, and a muscle
   }
 
   await page.goto('/progress');
-  // Muscles trained this week (the ones with details to show), not the empty regions.
-  const muscles = page.locator('svg path[aria-label$="this week"]:not([aria-label*=", 0 sets"])');
+  // The muscles under the body (reduced motion gives the list).
+  const muscles = page.getByTestId('development-list').filter({ visible: true }).first().getByRole('button');
   await expect(muscles.first()).toBeVisible();
-  expect(await page.locator('svg button').count()).toBe(0); // regions stay SVG paths
-  await expect(muscles.first()).toHaveAttribute('tabindex', '0');
 
   // Click: the details open.
   await muscles.first().click();

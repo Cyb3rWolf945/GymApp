@@ -473,7 +473,6 @@ export const en = {
         empty: "You haven't trained this one yet. Pick one of these to start.",
         previous: (name: string) => `Previous muscle: ${name}`,
         nextMuscle: (name: string) => `Next muscle: ${name}`,
-        thumbnail: (name: string) => `Body view with ${name} highlighted`,
       },
       // Plain-language names and what each muscle does: no medical claims. Shown as "Quadriceps: the front of your thighs. They straighten…".
       muscles: {
@@ -681,18 +680,15 @@ export const en = {
     media: (name: string) => `${name}, demonstration`,
     watchVideo: 'Watch the video',
     muscles: 'Muscles worked',
-    musclesLabel: (primary: string, secondary: string) => `Primary: ${primary || 'none'}. Secondary: ${secondary || 'none'}.`,
     primary: 'Primary',
     secondary: 'Secondary',
-    front: 'Front',
-    back: 'Back',
     history: 'Your history',
     historyEmpty: 'Log this exercise and your history shows up here.',
     historyError: "Couldn't load your history. Check your connection and try again.",
     best: (kg: number) => `Best estimated one-rep max: ${kg} kg`,
     sessionLine: (kg: number, reps: number) => `${kg > 0 ? `${kg} kg × ` : ''}${reps}`,
     trendChart: (name: string, n: number) => `Line chart of your estimated one-rep max for ${name} over ${n} workouts`,
-    swapHint: 'Swap it for another that works the same muscles. No AI involved.',
+    swapHint: 'Swap it for another that works the same muscles.',
   },
   nutrition: {
     title: 'Meals',

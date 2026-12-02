@@ -2,7 +2,7 @@ import { useEffect, useMemo, useRef } from 'react';
 import { Canvas, useFrame, useThree } from '@react-three/fiber';
 import * as THREE from 'three';
 import { MANNEQUIN, MUSCLE_MESHES } from '@gymapp/shared';
-import { heatPaint } from './MuscleMap';
+import { heatPaint } from './heat';
 import type { Body3DProps } from './body3dTypes';
 
 export const HAS_3D = true;

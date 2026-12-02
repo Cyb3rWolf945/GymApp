@@ -25,14 +25,31 @@ export function progressFraction(step: number, total: number): number {
   return total > 0 ? clamp(step / total, 0, 1) : 0;
 }
 
+export type ToastTone = 'info' | 'success' | 'error' | 'warning';
 export interface ToastItem {
   id: number;
+  /** The title: one short line. */
   message: string;
-  tone: 'info' | 'success' | 'error';
-  /** A button on the toast ("Undo"). A toast with an action stays a little longer. */
+  tone: ToastTone;
+  /** An optional line under the title. */
+  detail?: string;
+  /** A button on the toast ("Undo"). */
   action?: { label: string; onPress: () => void };
 }
 export const MAX_TOASTS = 3;
+export const TOAST_MS = 4000;
+
+/** How long a toast stays: 4 s, and an error stays until it is closed (`null`). */
+export const toastLifetime = (tone: ToastTone): number | null => (tone === 'error' ? null : TOAST_MS);
+
+/** Phones and narrow windows show toasts at the top; from 600 px wide they sit at the bottom right. */
+export const toastPlacement = (width: number): 'top' | 'bottom-right' => (width < 600 ? 'top' : 'bottom-right');
+
+/** Time left on a toast that was paused (hover, focus, a drag): what it had minus what ran, never below 0. */
+export const remainingAfterPause = (remaining: number, startedAt: number, now: number): number => Math.max(0, remaining - Math.max(0, now - startedAt));
+
+/** A sideways drag closes the toast when it went far enough, or was a quick flick. */
+export const swipeDismisses = (dx: number, vx: number): boolean => Math.abs(dx) >= 80 || Math.abs(vx) >= 0.8;
 
 /** Newest last; keeps at most MAX_TOASTS. */
 export function pushToast(list: ToastItem[], item: ToastItem): ToastItem[] {
