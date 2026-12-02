@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import { View } from 'react-native';
+import { ScrollView, View } from 'react-native';
 import { useRouter } from 'expo-router';
 import { NutritionPlanSchema, WorkoutPlanSchema, activeChecked, buildShoppingList, trainingWeekdays, type ShoppingRecipe } from '@gymapp/shared';
 import { useAuth } from '../../src/auth/AuthProvider';
@@ -7,7 +7,7 @@ import { en } from '../../src/copy/en';
 import { PlanGate } from '../../src/home/PlanGate';
 import { type PlanData, PlanDataProvider } from '../../src/home/usePlanData';
 import { clearCheckedItems, fetchCheckedItems, fetchShoppingRecipes, setItemChecked } from '../../src/plan/api';
-import { useTheme } from '../../src/theme';
+import { useBreakpoint, useTheme } from '../../src/theme';
 import { Button, Card, EmptyState, Icon, type IconName, ListItem, ProgressBar, ResponsiveGrid, Screen, ScreenSkeleton, Text } from '../../src/ui';
 
 const t = en.nutrition.shopping;
@@ -30,6 +30,7 @@ const CATEGORY_ICONS: Record<string, IconName> = {
 
 function Shopping({ data }: { data: PlanData }) {
   const { spacing } = useTheme();
+  const bp = useBreakpoint();
   const { user } = useAuth();
   const router = useRouter();
   const [recipes, setRecipes] = useState<Map<string, ShoppingRecipe> | null>(null);
@@ -96,21 +97,23 @@ function Shopping({ data }: { data: PlanData }) {
         {total > 0 ? <ProgressBar step={done.size} total={total} label={t.checkedCount(done.size, total)} /> : null}
         <ResponsiveGrid gap={spacing.lg}>
         {groups.map((g) => (
-          <Card key={g.category} style={{ gap: spacing.xs }}>
+          <Card key={g.category} style={{ gap: spacing.xs, maxHeight: bp === 'compact' ? 320 : 360 }}>
             <View style={{ flexDirection: 'row', alignItems: 'center', gap: spacing.sm }}>
               <Icon name={CATEGORY_ICONS[g.category] ?? 'cart'} size={22} tone="accent" />
               <Text variant="heading">{t.categories[g.category] ?? g.category}</Text>
             </View>
-            {g.items.map((i) => (
-              <ListItem
-                key={i.label}
-                title={i.label}
-                checked={done.has(i.label)}
-                leading={<Icon name={done.has(i.label) ? 'checkmark-circle' : 'ellipse-outline'} size={26} tone={done.has(i.label) ? 'accent' : 'muted'} />}
-                onPress={() => void toggle(i.label, i.grams)}
-                trailing={<Text tone="muted">{i.quantity}</Text>}
-              />
-            ))}
+            <ScrollView style={{ flexGrow: 1, flexShrink: 1 }} showsVerticalScrollIndicator={bp !== 'compact'}>
+              {g.items.map((i) => (
+                <ListItem
+                  key={i.label}
+                  title={i.label}
+                  checked={done.has(i.label)}
+                  leading={<Icon name={done.has(i.label) ? 'checkmark-circle' : 'ellipse-outline'} size={26} tone={done.has(i.label) ? 'accent' : 'muted'} />}
+                  onPress={() => void toggle(i.label, i.grams)}
+                  trailing={<Text tone="muted">{i.quantity}</Text>}
+                />
+              ))}
+            </ScrollView>
           </Card>
         ))}
         </ResponsiveGrid>
