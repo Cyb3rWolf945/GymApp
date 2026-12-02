@@ -1,0 +1,60 @@
+name: Team C (DeepSeek runner)
+
+# Scripted runner team that uses a DeepSeek model through OpenRouter. See docs/TEAM_C_DEEPSEEK.md.
+# Off by default: it only runs when the repository variable TEAM_C_ENABLED is "true".
+# It uses GitHub Actions minutes (about 2 runs per hour).
+
+on:
+  schedule:
+    - cron: '20 * * * *' # implementer
+    - cron: '50 * * * *' # reviewer
+  workflow_dispatch:
+    inputs:
+      role:
+        description: implementer or reviewer
+        required: true
+        default: implementer
+
+concurrency:
+  group: team-c
+  cancel-in-progress: false
+
+permissions:
+  contents: write
+  issues: write
+  pull-requests: write
+
+jobs:
+  run:
+    if: vars.TEAM_C_ENABLED == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    env:
+      GH_TOKEN: ${{ secrets.TEAM_C_GH_TOKEN || github.token }}
+      OPENROUTER_API_KEY: ${{ secrets.TEAM_C_OPENROUTER_API_KEY }}
+      TEAM_C_MODEL: ${{ vars.TEAM_C_MODEL || 'deepseek/deepseek-v4.1-flash' }}
+      TEAM_C_PRIORITY: ${{ vars.TEAM_C_PRIORITY }}
+      MODEL_PROFILE: dev
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          token: ${{ secrets.TEAM_C_GH_TOKEN || github.token }}
+      - uses: ./.github/actions/setup
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Install aider
+        run: pip install --quiet aider-chat
+      - name: Git identity
+        run: |
+          git config user.name "fuelift-team-c"
+          git config user.email "team-c@users.noreply.github.com"
+      - name: Pick role
+        id: role
+        run: |
+          if [ "${{ github.event_name }}" = "workflow_dispatch" ]; then echo "role=${{ inputs.role }}" >> "$GITHUB_OUTPUT";
+          elif [ "${{ github.event.schedule }}" = "50 * * * *" ]; then echo "role=reviewer" >> "$GITHUB_OUTPUT";
+          else echo "role=implementer" >> "$GITHUB_OUTPUT"; fi
+      - name: Run team C ${{ steps.role.outputs.role }}
+        run: node scripts/team-c/runner.mjs ${{ steps.role.outputs.role }}
