@@ -1,10 +1,11 @@
-import { type ReactNode, useMemo } from 'react';
+import { type ReactNode, useEffect, useMemo } from 'react';
 import { View } from 'react-native';
 import { Inter_400Regular, Inter_500Medium, Inter_600SemiBold } from '@expo-google-fonts/inter';
 import { SpaceGrotesk_600SemiBold, SpaceGrotesk_700Bold } from '@expo-google-fonts/space-grotesk';
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { useFonts } from 'expo-font';
 import { DefaultTheme, Stack, ThemeProvider as NavigationThemeProvider } from 'expo-router';
+import * as SplashScreen from 'expo-splash-screen';
 import { StatusBar } from 'expo-status-bar';
 import { AuthProvider, useAuth } from '../src/auth/AuthProvider';
 import { TrackingBanner } from '../src/marketing/TrackingBanner';
@@ -14,7 +15,10 @@ import { OnboardingProvider } from '../src/onboarding/OnboardingProvider';
 import { useSaveOnboarding } from '../src/onboarding/useSaveOnboarding';
 import { AppThemeProvider, navigationTheme, useTheme } from '../src/theme';
 import { FadeSlideIn } from '../src/motion';
-import { Splash, ToastProvider } from '../src/ui';
+import { Splash, ToastProvider, useSplashMinDone } from '../src/ui';
+
+// The native splash stays up until the in-app splash hands off to the first screen, so there is no gap between them.
+SplashScreen.preventAutoHideAsync().catch(() => undefined);
 
 // Signed-out visitors start on the landing page (web) or in onboarding (native: the landing page redirects).
 export const unstable_settings = { initialRouteName: 'landing' };
@@ -39,6 +43,10 @@ function RootStack() {
   const { session, loading } = useAuth();
   const { colors } = useTheme();
   useSaveOnboarding();
+  // The session has loaded (the minimum hold time already passed in the font gate): hand off the native splash.
+  useEffect(() => {
+    if (!loading) SplashScreen.hideAsync().catch(() => undefined);
+  }, [loading]);
   // While the session loads: the splash, not a blank screen. The first screen then fades in over the same background.
   if (loading) return <Splash />;
   return (
@@ -83,10 +91,11 @@ export default function RootLayout() {
   );
 }
 
-/** The splash until the fonts are in; if a font fails to load the app still opens (in the system face), never on a blank screen. */
+/** The splash until the fonts are in and the minimum hold time has passed; if a font fails to load the app still opens (in the system face), never on a blank screen. */
 function FontGate({ children }: { children: ReactNode }) {
   const [loaded, error] = useFonts(FONTS);
-  if (!loaded && !error) return <Splash />;
+  const minDone = useSplashMinDone();
+  if ((!loaded && !error) || !minDone) return <Splash />;
   return <>{children}</>;
 }
 

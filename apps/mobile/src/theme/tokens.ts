@@ -210,6 +210,8 @@ export const motion = {
   popScale: 1.08,
   /** Horizontal travel of a step entering (px). */
   slide: 24,
+  /** The branded splash stays at least this long (ms), so a fast load reads as a deliberate moment, not a flicker. */
+  splashMinimum: 1200,
 } as const;
 export type MotionDuration = keyof typeof motion.duration;
 export type MotionEasing = keyof typeof motion.easing;

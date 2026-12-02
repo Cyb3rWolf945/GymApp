@@ -3,7 +3,7 @@ import { STEP_IDS } from '@gymapp/shared';
 import { motion } from '../theme/tokens';
 import {
   LINE_DRAW_SHARE, SCREEN_STAGGER_MS, STAGGER_MAX_ITEMS, blendIntensity, countUpValue, createCelebrationLedger, createTapLock, createVisitTracker, drawDash, durationFor, hapticFor, hapticsAllowed,
-  lineProgress, pointsOpacity, polylineLength, pressScale, regionProgress, revealDelay, revealsIn, slideOffset, staggerDelay, stepDirection,
+  lineProgress, pointsOpacity, polylineLength, pressScale, regionProgress, revealDelay, revealsIn, slideOffset, splashVisible, staggerDelay, stepDirection,
 } from './logic';
 
 describe('motion tokens', () => {
@@ -44,6 +44,24 @@ describe('stepDirection', () => {
       if (a === b) continue;
       expect(stepDirection(a, b)).not.toBe(stepDirection(b, a));
     }
+  });
+});
+
+describe('splash minimum time', () => {
+  const min = motion.splashMinimum;
+  it('holds at least the minimum time even when loading is instant', () => {
+    expect(splashVisible(true, 0)).toBe(true);
+    expect(splashVisible(true, min - 1)).toBe(true);
+    expect(splashVisible(true, min)).toBe(false);
+    expect(splashVisible(true, min + 1)).toBe(false);
+  });
+  it('holds longer when loading takes longer than the minimum', () => {
+    expect(splashVisible(false, min + 5000)).toBe(true);
+    expect(splashVisible(true, min + 5000)).toBe(false);
+  });
+  it('never hides while still loading, whatever the elapsed time', () => {
+    expect(splashVisible(false, 0)).toBe(true);
+    expect(splashVisible(false, min * 10)).toBe(true);
   });
 });
 
