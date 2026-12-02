@@ -1,0 +1,19 @@
+import { describe, expect, it } from 'vitest';
+import { navKind } from './navHeaderLogic';
+
+describe('navKind', () => {
+  it('has no header on the tabs, the landing page and the generating screens', () => {
+    for (const p of ['/', '/plan', '/nutrition', '/progress', '/settings', '/landing', '/generating', '/onboarding/generating', '/plan/']) expect(navKind(p, true)).toBe('none');
+  });
+  it('goes home from every other signed-in screen', () => {
+    for (const p of ['/workout', '/workout-summary', '/recipe/oats', '/exercise/squat', '/history/3', '/shopping', '/checkin', '/update-plan', '/weekly-changes', '/profile', '/profile/goal', '/memory', '/paywall', '/preview'])
+      expect(navKind(p, true), p).toBe('home');
+  });
+  it('goes to the start page from the signed-out screens', () => {
+    for (const p of ['/onboarding', '/onboarding/goal', '/sign-in', '/auth', '/reset-password']) expect(navKind(p, false), p).toBe('start');
+  });
+  it('sends legal pages home when signed in and to the start page when not', () => {
+    expect(navKind('/legal/privacy', true)).toBe('home');
+    expect(navKind('/legal/privacy', false)).toBe('start');
+  });
+});
