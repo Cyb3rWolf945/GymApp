@@ -728,6 +728,11 @@ export const en = {
       loadError: "Couldn't load your list. Check your connection and try again.",
       saveError: "Couldn't save that. Check your connection and try again.",
       checkedCount: (done: number, total: number) => `${done} of ${total} checked`,
+      checkAll: 'Check all',
+      uncheckAll: 'Uncheck all',
+      checkedAll: 'All items checked.',
+      uncheckedAll: 'All items unchecked.',
+      undo: 'Undo',
       categories: {
         produce: 'Produce', meat: 'Meat', fish_seafood: 'Fish and seafood', dairy: 'Dairy', eggs: 'Eggs', grains: 'Grains',
         legumes: 'Legumes', plant_protein: 'Plant protein', nuts_seeds: 'Nuts and seeds', fats_oils: 'Fats and oils',
