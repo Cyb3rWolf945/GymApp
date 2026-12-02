@@ -140,16 +140,10 @@ function Nutrition({ data }: { data: PlanData }) {
                         title={m.name}
                         subtitle={`${r?.name ?? m.recipeSlug} · ${n.kcalMeal(Math.round((r?.kcal ?? 0) * m.portions))}`}
                         onPress={() => router.push({ pathname: '/recipe/[slug]', params: { slug: m.recipeSlug, portions: String(m.portions), meal: m.name } })}
-                        trailing={
-                          <Text
-                            variant="small"
-                            tone="accent"
-                            accessibilityRole="button"
-                            onPress={() => void openSwap({ dayIndex: di, mealIndex: j, slug: m.recipeSlug, name: r?.name ?? m.recipeSlug, slot: m.name, portions: m.portions })}
-                          >
-                            {n.swapMeal}
-                          </Text>
-                        }
+                        trailingAction={{
+                          label: n.swapMeal,
+                          onPress: () => void openSwap({ dayIndex: di, mealIndex: j, slug: m.recipeSlug, name: r?.name ?? m.recipeSlug, slot: m.name, portions: m.portions }),
+                        }}
                       />
                     );
                   })}
