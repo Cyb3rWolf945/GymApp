@@ -240,7 +240,7 @@ function ProgressTab() {
 
         {rows !== null && !failed ? (
           <Reveal first={first} index={4}>
-          <Card style={{ gap: spacing.sm }}>
+          <Card style={{ gap: spacing.sm }} testID="weekly-map">
             <Text variant="heading">{period === 7 ? p.mapTitle : p.mapTitle30}</Text>
             <Text tone="muted">{period === 7 ? p.mapBody : p.mapBody30}</Text>
             <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: spacing.sm }}>

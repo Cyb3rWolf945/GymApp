@@ -11,6 +11,8 @@ export interface Body3DProps {
   muscleBase: string;
   figure: string;
   background: string;
+  /** The glow of the selected muscle. */
+  highlight: string;
   selected: MuscleId | null;
   onSelect: (muscle: MuscleId) => void;
   /** Front / Back / Reset buttons; `n` changes with every press so the same command can repeat. */

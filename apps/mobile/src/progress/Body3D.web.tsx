@@ -135,7 +135,7 @@ function Figure({ props, state }: { props: Body3DProps; state: React.MutableRefO
     const score = props.scores.get(id as never) ?? 0;
     const base = score > 0 ? heatPaint(score, props.heat).fill : props.muscleBase;
     const color = new THREE.Color(base);
-    const emissive = selected ? new THREE.Color('#ffffff') : color.clone();
+    const emissive = selected ? new THREE.Color(props.highlight) : color.clone();
     return { color, emissive, emissiveIntensity: selected ? 0.5 : score * 0.35 };
   };
   const body = (key: string, pos: readonly [number, number, number], geometry: React.ReactNode, scale?: readonly [number, number, number]) => (
