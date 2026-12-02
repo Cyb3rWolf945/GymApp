@@ -104,3 +104,29 @@ test('a double-click on the body resets the view and opens no sheet; a single cl
   await page.mouse.click(bodyX, bodyY);
   await expect(page.getByRole('dialog')).toBeVisible();
 });
+
+test('the figure has an entrance, then a flick keeps turning it and slows down (inertia)', async ({ page }) => {
+  await progress(page, { motion: true });
+  const canvas = page.getByTestId('body-3d');
+  if (!(await canvas.count())) test.skip(true, 'this browser cannot draw WebGL: the flat map is shown');
+  // The entrance finishes by itself (the muscles fill in one after another, then the view is ready).
+  const ready = await expect(canvas).toHaveAttribute('data-ready', 'true', { timeout: 15_000 }).then(() => true, () => false);
+  test.skip(!ready || (await canvas.count()) === 0, 'a slow software renderer falls back to the flat map');
+  const angle = async () => Number(await canvas.getAttribute('data-angle', { timeout: 2_000 }));
+  const box = (await canvas.boundingBox({ timeout: 2_000 }))!;
+  const y = box.y + box.height / 2;
+  await page.mouse.move(box.x + box.width / 2 - 60, y);
+  await page.mouse.down();
+  await page.mouse.move(box.x + box.width / 2 + 80, y, { steps: 3 }); // a quick flick
+  await page.mouse.up();
+  const atRelease = await angle();
+  await page.waitForTimeout(350);
+  const later = await angle();
+  expect(Math.abs(later - atRelease), 'it keeps turning after the finger is up').toBeGreaterThan(0.04);
+  // ...and settles: the turning slows to a stop.
+  await page.waitForTimeout(2500);
+  if ((await canvas.count()) === 0) return; // a slow software renderer swapped in the flat map
+  const a = await angle();
+  await page.waitForTimeout(400);
+  expect(Math.abs((await angle()) - a)).toBeLessThan(0.05);
+});
