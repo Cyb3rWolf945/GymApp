@@ -5,7 +5,7 @@ import { signedInWithPlan } from '../support/app';
 // #193: the 3D body at the top of Progress, and the flat map it falls back to.
 const h = en.home.progress.hero;
 
-async function progress(page: Page, { history = true, motion = false, flat = false } = {}) {
+async function progress(page: Page, { history = true, motion = false, flat = false, profile = null as Record<string, unknown> | null } = {}) {
   if (motion) await page.emulateMedia({ reducedMotion: 'no-preference' });
   const errors: string[] = [];
   page.on('console', (m) => {
@@ -13,6 +13,7 @@ async function progress(page: Page, { history = true, motion = false, flat = fal
   });
   const backend = await signedInWithPlan(page, { fixedTime: false });
   if (history) backend.state.history = new Date();
+  if (profile) backend.state.profile = { user_id: '00000000-0000-4000-8000-0000000000e2', ...profile };
   await page.goto(flat ? '/progress?map=2d' : '/progress');
   await expect(page.getByTestId('body-hero').filter({ visible: true }).first()).toBeVisible();
   return errors;
@@ -134,4 +135,29 @@ test('the figure has an entrance, then a flick keeps turning it and slows down (
   const a = await angle();
   await page.waitForTimeout(400);
   expect(Math.abs((await angle()) - a)).toBeLessThan(0.05);
+});
+
+test('the 3D body follows the profile: height scales it, the same weight on a shorter body is wider, and sex shifts the shoulders and hips', async ({ page, context }) => {
+  await progress(page, { motion: true, profile: { sex: 'male', height_cm: 192 } });
+  const first = page.getByTestId('body-3d');
+  await expect(first.or(hero(page).locator('svg[aria-label^="Muscle map"]')).first()).toBeVisible({ timeout: 20_000 });
+  test.skip((await first.count()) === 0, 'this browser cannot draw the 3D body');
+  // The three numbers are read in one step, because the weight loads after the profile and changes them.
+  const read = async (p: Page, ready: (r: { height: number; upper: number; lower: number }) => boolean) => {
+    const snap = () => p.getByTestId('body-3d').evaluate((el) => ({ height: Number(el.getAttribute('data-height')), upper: Number(el.getAttribute('data-upper')), lower: Number(el.getAttribute('data-lower')) }));
+    await expect.poll(async () => ready(await snap()), { timeout: 10_000 }).toBe(true);
+    await p.waitForTimeout(800); // the weight arrives a moment later
+    return snap();
+  };
+  const tall = await read(page, (r) => r.height > 1.05);
+  const other = await context.newPage();
+  await other.emulateMedia({ reducedMotion: 'no-preference' });
+  await progress(other, { motion: true, profile: { sex: 'female', height_cm: 158 } });
+  const short = await read(other, (r) => r.height < 0.95);
+  expect(tall.height).toBeGreaterThan(short.height);
+  // The same logged weight on a shorter body is a higher BMI: the figure is wider.
+  expect(short.upper).toBeGreaterThan(tall.upper);
+  // Sex: the man is relatively broader at the shoulders, the woman at the hips.
+  expect(tall.lower / tall.upper).toBeLessThan(1);
+  expect(short.lower / short.upper).toBeGreaterThan(tall.lower / tall.upper);
 });
