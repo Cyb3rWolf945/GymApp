@@ -617,7 +617,7 @@ export const en = {
       pr: (exercise: string, e1rm: number) => `New PR! ${exercise}: ${e1rm} kg estimated max.`,
       prDelta: (delta: number) => `That's +${delta} kg since your last best 🔥`,
       share: 'Share workout',
-      shareCard: { brand: 'Fuelift', sets: 'Sets', minutes: 'Minutes', volume: 'kg lifted', recordsTitle: 'New records', record: (name: string, e1rm: number) => `${name}: ${e1rm} kg`, fallbackTitle: 'Workout done' },
+      shareCard: { brand: 'Fuelift', sets: 'Sets', minutes: 'Minutes', volume: 'kg lifted', recordsTitle: 'New records', record: (name: string, e1rm: number) => `${name}: ${e1rm} kg`, fallbackTitle: 'Workout done', topTitle: 'Top exercises', topLine: (name: string, kg: string) => `${name}: ${kg} kg`, badge: 'New record' },
       shareDownloaded: 'Image saved. Share it from your downloads.',
       shareError: "Couldn't make the image. Try again.",
       feedbackTitle: 'How did it feel?',
