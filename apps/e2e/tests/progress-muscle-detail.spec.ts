@@ -18,15 +18,13 @@ async function progress(page: Page) {
   return backend;
 }
 
-/** Tap a muscle on the map (its shape is named "Quadriceps, 3 sets this week"). */
+/** Tap a muscle in the list under the body (reduced motion gives the list, not the 3D body). */
 async function tapMuscle(page: Page, name: string) {
-  const shape = page.getByLabel(new RegExp(`^${name}, `)).filter({ visible: true }).first();
-  await shape.scrollIntoViewIfNeeded();
-  await shape.click();
+  const row = page.getByTestId('development-list').filter({ visible: true }).first().getByRole('button', { name: new RegExp(`^${name}`) }).first();
+  await row.scrollIntoViewIfNeeded();
+  await row.click();
 }
 
-/** The "Muscles this week" card (the hero above it has its own map). */
-const weekly = (page: Page) => page.getByTestId('weekly-map').filter({ visible: true }).first();
 const sheet = (page: Page, name: string) => page.getByRole('dialog', { name });
 
 test('tapping Quadriceps opens the sheet: heat level, tiles, 8-week chart, top exercises, train it next, about', async ({ page }) => {
@@ -35,8 +33,7 @@ test('tapping Quadriceps opens the sheet: heat level, tiles, 8-week chart, top e
   const dialog = sheet(page, 'Quadriceps');
   await expect(dialog).toBeVisible();
 
-  // Header: the muscle on a body, and its heat level in the map legend's words.
-  await expect(dialog.getByTestId('muscle-thumbnail')).toHaveAttribute('aria-label', d.thumbnail('Quadriceps'));
+  // Header: its heat level in the map legend's words.
   const chipText = await dialog.getByTestId('heat-chip').innerText();
   expect(chipText).toMatch(new RegExp(`^(${p.heatNames.join('|')}) · .+ sets$`));
   await expect(dialog.getByTestId('heat-chip')).toHaveAttribute('aria-label', /^Heat level: .+ sets a week$/);
@@ -144,23 +141,14 @@ test('closing the sheet leaves the map as it was', async ({ page }) => {
   await expect(page.getByText(p.weightTitle, { exact: true }).filter({ visible: true }).first()).toBeVisible();
 });
 
-test('a muscle drawn on both sides stays on the Back map, and the arrows step through the back muscles and return', async ({ page }) => {
+test('the arrows step through the muscles from one drawn on both sides, and return', async ({ page }) => {
   await progress(page);
-  await weekly(page).getByRole('checkbox', { name: p.back, exact: true }).click();
-  await page.waitForTimeout(600);
-  // Rhomboids' tap area covers the middle of Trapezius: click near the top of its shape (the neck).
-  const trap = weekly(page).getByLabel(/^Trapezius, /).filter({ visible: true }).first();
-  const box = (await trap.boundingBox())!;
-  await trap.click({ position: { x: box.width / 2, y: box.height * 0.1 } });
+  await tapMuscle(page, 'Trapezius');
   const dialog = sheet(page, 'Trapezius');
   await expect(dialog).toBeVisible();
-  // The map is still the back view, and the thumbnail is too.
-  await expect(weekly(page).locator('svg[aria-label="Muscle map, back view"]').filter({ visible: true }).first()).toBeVisible();
-  await expect(weekly(page).locator('svg[aria-label="Muscle map, front view"]').filter({ visible: true })).toHaveCount(0);
   const nextName = ((await dialog.getByTestId('muscle-next').getAttribute('aria-label')) ?? '').replace('Next muscle: ', '');
   await dialog.getByTestId('muscle-next').click();
   await expect(sheet(page, nextName)).toBeVisible();
-  await expect(weekly(page).locator('svg[aria-label="Muscle map, front view"]').filter({ visible: true })).toHaveCount(0);
   await sheet(page, nextName).getByTestId('muscle-prev').click();
   await expect(sheet(page, 'Trapezius')).toBeVisible();
 });
@@ -170,8 +158,6 @@ test('the words in the three tiles stay inside their tile at 340 and 390 px, for
     await page.setViewportSize({ width, height: 800 });
     for (const muscle of ['Trapezius', 'Deltoid anterior', 'Pectoralis major', 'Triceps brachii']) {
       await progress(page); // a fresh Progress each time: the previous sheet is gone
-      if (muscle === 'Trapezius' || muscle === 'Pectoralis major' || muscle === 'Deltoid anterior') await chip(page, p.front).filter({ visible: true }).first().click();
-      else await chip(page, p.back).filter({ visible: true }).first().click();
       await tapMuscle(page, muscle);
       const dialog = sheet(page, muscle);
       await expect(dialog).toBeVisible();

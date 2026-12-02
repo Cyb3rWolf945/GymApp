@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { MAX_TOASTS, dismissToast, fractionOf, progressFraction, pushToast, selectLoadState, snapToStep, valueFromPosition, type ToastItem } from './logic';
+import { MAX_TOASTS, TOAST_MS, dismissToast, remainingAfterPause, swipeDismisses, toastLifetime, toastPlacement, fractionOf, progressFraction, pushToast, selectLoadState, snapToStep, valueFromPosition, type ToastItem } from './logic';
 
 describe('slider math', () => {
   it('snaps to the step and clamps', () => {
@@ -50,5 +50,31 @@ describe('selectLoadState (loading, error, empty, ready)', () => {
   it('a failed refresh keeps the data that is already on screen', () => {
     expect(selectLoadState({ loaded: true, failed: true, count: 3, hadData: true })).toBe('ready');
     expect(selectLoadState({ loaded: true, failed: true, count: 0, hadData: true })).toBe('empty');
+  });
+});
+
+describe('toast timing and gestures', () => {
+  it('auto-hides after 4 s, except errors, which stay until closed', () => {
+    expect(toastLifetime('success')).toBe(TOAST_MS);
+    expect(toastLifetime('info')).toBe(4000);
+    expect(toastLifetime('warning')).toBe(4000);
+    expect(toastLifetime('error')).toBeNull();
+  });
+  it('sits at the top on a phone and bottom right from 600 px', () => {
+    expect(toastPlacement(390)).toBe('top');
+    expect(toastPlacement(599)).toBe('top');
+    expect(toastPlacement(600)).toBe('bottom-right');
+    expect(toastPlacement(1440)).toBe('bottom-right');
+  });
+  it('a pause keeps the time that was left', () => {
+    expect(remainingAfterPause(4000, 1000, 2500)).toBe(2500);
+    expect(remainingAfterPause(1000, 0, 5000)).toBe(0);
+    expect(remainingAfterPause(1000, 500, 100)).toBe(1000); // a clock that went back
+  });
+  it('a far drag or a flick dismisses, a small one does not', () => {
+    expect(swipeDismisses(100, 0)).toBe(true);
+    expect(swipeDismisses(-90, 0.1)).toBe(true);
+    expect(swipeDismisses(20, 1)).toBe(true);
+    expect(swipeDismisses(30, 0.2)).toBe(false);
   });
 });

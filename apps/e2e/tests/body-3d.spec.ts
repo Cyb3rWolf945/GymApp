@@ -2,7 +2,7 @@ import { expect, test, type Page } from '@playwright/test';
 import { en } from '../../mobile/src/copy/en';
 import { signedInWithPlan } from '../support/app';
 
-// #193: the 3D body at the top of Progress, and the flat map it falls back to.
+// #193: the 3D body at the top of Progress, and the muscle list it falls back to.
 const h = en.home.progress.hero;
 
 async function progress(page: Page, { history = true, motion = false, flat = false, profile = null as Record<string, unknown> | null } = {}) {
@@ -41,25 +41,25 @@ test('with no history there is an empty state, not a fake body', async ({ page }
   await expect(hero(page).getByTestId('development-top')).toHaveCount(0);
 });
 
-test('forced flat (?map=2d): the 2D map with the same colours, and tapping a muscle opens its sheet', async ({ page }) => {
+test('without 3D (?map=2d): a list of muscles with the same colours, and tapping one opens its sheet', async ({ page }) => {
   await progress(page, { flat: true, motion: true });
   await expect(page.getByTestId('body-3d')).toHaveCount(0);
-  const map = hero(page).locator('svg[aria-label^="Muscle map"]');
+  const map = hero(page).getByTestId('development-list');
   await expect(map).toBeVisible();
-  await hero(page).locator('svg path[aria-label^="Pectoralis major"]').first().click();
+  await map.getByRole('button', { name: /Pectoralis major/ }).first().click();
   await expect(page.getByRole('dialog', { name: 'Pectoralis major' })).toBeVisible();
 });
 
-test('reduced motion also gives the flat map (no auto-rotate)', async ({ page }) => {
+test('reduced motion also gives the muscle list (no auto-rotate)', async ({ page }) => {
   await progress(page); // the suite runs with reduced motion on
   await expect(page.getByTestId('body-3d')).toHaveCount(0);
-  await expect(hero(page).locator('svg[aria-label^="Muscle map"]')).toBeVisible();
+  await expect(hero(page).getByTestId('development-list')).toBeVisible();
 });
 
-test('the 3D body (or, where this browser cannot draw it, the flat map) shows with no console errors; Front and Back turn it, Reset brings it back', async ({ page }) => {
+test('the 3D body (or, where this browser cannot draw it, the muscle list) shows with no console errors; Front and Back turn it, Reset brings it back', async ({ page }) => {
   const errors = await progress(page, { motion: true });
   const canvas = page.getByTestId('body-3d');
-  const flat = hero(page).locator('svg[aria-label^="Muscle map"]');
+  const flat = hero(page).getByTestId('development-list');
   await expect(canvas.or(flat).first()).toBeVisible({ timeout: 20_000 });
   if (await canvas.count()) {
     try {
@@ -78,7 +78,7 @@ test('the 3D body (or, where this browser cannot draw it, the flat map) shows wi
     await page.mouse.up();
     expect(Math.abs((await angle()) - before)).toBeGreaterThan(0.3);
     } catch (e) {
-      // A slow software renderer swaps in the flat map mid-test: only that case is fine.
+      // A slow software renderer swaps in the list mid-test: only that case is fine.
       if ((await canvas.count()) !== 0) throw e;
     }
   }
@@ -88,7 +88,7 @@ test('the 3D body (or, where this browser cannot draw it, the flat map) shows wi
 test('a double-click on the body resets the view and opens no sheet; a single click still opens one', async ({ page }) => {
   await progress(page, { motion: true });
   const canvas = page.getByTestId('body-3d');
-  const flat = hero(page).locator('svg[aria-label^="Muscle map"]');
+  const flat = hero(page).getByTestId('development-list');
   await expect(canvas.or(flat).first()).toBeVisible({ timeout: 20_000 });
   test.skip((await canvas.count()) === 0, 'this browser cannot draw the 3D body');
   const angle = async () => Number(await canvas.getAttribute('data-angle'));
@@ -140,7 +140,7 @@ test('the figure has an entrance, then a flick keeps turning it and slows down (
 test('the 3D body follows the profile: height scales it, the same weight on a shorter body is wider, and sex shifts the shoulders and hips', async ({ page, context }) => {
   await progress(page, { motion: true, profile: { sex: 'male', height_cm: 192 } });
   const first = page.getByTestId('body-3d');
-  await expect(first.or(hero(page).locator('svg[aria-label^="Muscle map"]')).first()).toBeVisible({ timeout: 20_000 });
+  await expect(first.or(hero(page).getByTestId('development-list')).first()).toBeVisible({ timeout: 20_000 });
   test.skip((await first.count()) === 0, 'this browser cannot draw the 3D body');
   // The three numbers are read in one step, because the weight loads after the profile and changes them.
   const read = async (p: Page, ready: (r: { height: number; upper: number; lower: number }) => boolean) => {

@@ -7,7 +7,6 @@ import { en } from '../../../src/copy/en';
 import { type ExerciseDetail, fetchExerciseDetail, fetchExerciseSets } from '../../../src/exercise/api';
 import { type PlanData, PlanDataProvider, usePlanData } from '../../../src/home/usePlanData';
 import { SwapSheet } from '../../../src/plan/SwapSheet';
-import { MuscleMap } from '../../../src/progress/MuscleMap';
 import { useBreakpoint, useTheme } from '../../../src/theme';
 import { Button, Card, EmptyState, InlineSkeleton, LineChart, ListItem, Screen, ScreenSkeleton, Text } from '../../../src/ui';
 
@@ -55,14 +54,6 @@ function Muscles({ detail }: { detail: ExerciseDetail }) {
   return (
     <Card style={{ gap: spacing.sm }}>
       <Text variant="heading">{x.muscles}</Text>
-      <View accessible accessibilityLabel={x.musclesLabel(names(primary), names(secondary))} style={{ flexDirection: 'row', gap: spacing.md }}>
-        {(['front', 'back'] as const).map((view) => (
-          <View key={view} style={{ flex: 1, alignItems: 'center' }}>
-            <MuscleMap view={view} highlight={detail.roles} height={260} />
-            <Text variant="small" tone="muted">{x[view]}</Text>
-          </View>
-        ))}
-      </View>
       {primary.length ? <Text>{`${x.primary}: ${names(primary)}`}</Text> : null}
       {secondary.length ? <Text tone="muted">{`${x.secondary}: ${names(secondary)}`}</Text> : null}
     </Card>
