@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
-import { View } from 'react-native';
+import { View, useWindowDimensions } from 'react-native';
 import { useRouter } from 'expo-router';
 import { INLINE_OPTIONS, type MealOption, NutritionPlanSchema, WEEKDAY_LABELS, WorkoutPlanSchema, buildToday, clearEatenSlot, dateKey, mealKind, mealProgress, pickLine, seedOf, toggleEaten, usedStarterPlan } from '@gymapp/shared';
 import { trackEvent } from '../../../src/analytics/track';
@@ -24,11 +24,15 @@ import { Button, Card, FillBar, ListItem, Screen, StatTile, Text, useToast } fro
 import { FadeSlideIn, Reveal, useFirstVisit } from '../../../src/motion';
 
 const t = en.home;
+/** Workout and meals sit side by side only from this width; narrower, each column is too small and words break. */
+const TWO_COLUMN_MIN_WIDTH = 700;
 
 function Today({ data }: { data: PlanData }) {
   const { spacing } = useTheme();
   const router = useRouter();
-  const wide = useBreakpoint() !== 'compact';
+  // Two columns need room: below 700 px the cards would be squeezed until words break, so they stack.
+  const { width } = useWindowDimensions();
+  const wide = useBreakpoint() !== 'compact' && width >= TWO_COLUMN_MIN_WIDTH;
   const { active, start } = useWorkout();
   const { style } = useCoachStyle();
   const { user } = useAuth();
