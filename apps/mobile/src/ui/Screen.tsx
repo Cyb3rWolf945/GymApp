@@ -2,6 +2,7 @@ import type { ComponentRef, ReactNode, Ref } from 'react';
 import { ScrollView, View, type StyleProp, type ViewStyle, useWindowDimensions } from 'react-native';
 import { LinearGradient } from 'expo-linear-gradient';
 import { SafeAreaView } from 'react-native-safe-area-context';
+import { NavHeader, useNavKind } from './NavHeader';
 import { CONTENT_MAX_WIDTH, type ContentVariant, SCREEN_PADDING, useBreakpoint, useTheme } from '../theme';
 
 interface Props {
@@ -38,6 +39,7 @@ export function Screen({ variant = 'reading', scroll = true, center = false, fra
   const bp = useBreakpoint();
   // A short screen (a phone held sideways): a pinned footer would take most of the height, so it scrolls with the content instead.
   const short = useWindowDimensions().height < SHORT_SCREEN_HEIGHT;
+  const nav = useNavKind();
   const card = framed && bp !== 'compact';
   const width = { width: '100%', maxWidth: CONTENT_MAX_WIDTH[variant] } as const;
   const inner = (
@@ -62,7 +64,7 @@ export function Screen({ variant = 'reading', scroll = true, center = false, fra
     <SafeAreaView style={{ flex: 1, backgroundColor: colors.background }}>
       {/* A soft glow of the secondary accent behind the top of the screen: depth, not decoration you read. */}
       <LinearGradient pointerEvents="none" colors={[...colors.gradient.glow]} style={{ position: 'absolute', top: 0, left: 0, right: 0, height: 320 }} />
-      {edge(header, true)}
+      {edge(nav === 'none' ? header : <><NavHeader kind={nav} />{header}</>, true)}
       {scroll ? (
         <ScrollView
           ref={scrollRef}
