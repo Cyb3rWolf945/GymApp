@@ -11,6 +11,9 @@ Every runner knows its own team letter from its first prompt. **Only send messag
 
 The owner explicitly authorized merging PRs that pass review with green CI. Never activate Stripe live keys or ad spend.
 
+## Output (all runners)
+Keep session output to a minimum to save tokens: don't narrate steps or write summaries, and end each turn with at most one short line (or nothing). Give details only when a person asks. This doesn't change what goes into GitHub comments or pipeline messages.
+
 ## Shift lock (issue #49)
 The body of issue #49 holds exactly two lines: `owner: <A|B>` and `heartbeat: <ISO-8601 UTC>`.
 
