@@ -1,4 +1,5 @@
 import { useId } from 'react';
+import { View } from 'react-native';
 import Svg, { Circle, Defs, LinearGradient, Path, Rect, Stop } from 'react-native-svg';
 import { brandAssets } from '../theme/tokens';
 
@@ -9,7 +10,10 @@ import { brandAssets } from '../theme/tokens';
 export function BrandMark({ size = 72 }: { size?: number }) {
   const id = useId().replace(/[^a-zA-Z0-9]/g, '');
   return (
-    <Svg width={size} height={size} viewBox="212 212 600 600" aria-hidden accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
+    // The React Native accessibility props go on a View (react-native-web translates them); on the <svg> itself only `aria-hidden`
+    // is valid, because react-native-svg forwards unknown props to the DOM element and React warns about them.
+    <View accessible={false} accessibilityElementsHidden importantForAccessibility="no-hide-descendants" aria-hidden>
+    <Svg width={size} height={size} viewBox="212 212 600 600" aria-hidden>
       <Defs>
         <LinearGradient id={`brand-${id}`} x1="0" y1="0" x2="1" y2="1">
           <Stop offset="0" stopColor={brandAssets.mark.lime} />
@@ -25,5 +29,6 @@ export function BrandMark({ size = 72 }: { size?: number }) {
       <Path d="M384 318 H668 V402 H476 V470 H636 V552 H476 V706 H384 Z" fill={brandAssets.mark.ink} stroke={brandAssets.mark.ink} strokeWidth={20} strokeLinejoin="round" />
       <Circle cx={650} cy={652} r={46} fill={brandAssets.mark.violet} />
     </Svg>
+    </View>
   );
 }
