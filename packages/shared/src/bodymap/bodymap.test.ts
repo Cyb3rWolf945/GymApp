@@ -88,3 +88,24 @@ describe('feet', () => {
     }
   });
 });
+
+import { MANNEQUIN, MUSCLE_MESHES } from './model3d.ts';
+
+describe('3D model meshes', () => {
+  it('has one mesh for every muscle the 2D map draws, named with the muscle id, once each', () => {
+    const drawn = new Set([...bodyRegions('front'), ...bodyRegions('back')].map((r) => r.muscle));
+    const named = MUSCLE_MESHES.map((x) => x.muscle);
+    expect(new Set(named).size).toBe(named.length);
+    for (const id of drawn) expect(named, id).toContain(id);
+    for (const id of named) expect(MUSCLE_IDS as readonly string[]).toContain(id);
+  });
+  it('keeps every mesh in front or behind the body line, with positive sizes, and inside a human-sized box', () => {
+    for (const x of MUSCLE_MESHES) {
+      for (const r of x.radii) expect(r, x.muscle).toBeGreaterThan(0);
+      expect(x.pos[1], x.muscle).toBeGreaterThan(0.1);
+      expect(x.pos[1], x.muscle).toBeLessThan(1.8);
+      expect(Math.abs(x.pos[0]), x.muscle).toBeLessThan(0.4);
+    }
+    expect(MANNEQUIN.head.pos[1]).toBeLessThan(1.8);
+  });
+});

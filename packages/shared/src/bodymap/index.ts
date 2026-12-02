@@ -96,3 +96,4 @@ export function regionSets(region: MuscleId, setsOf: (m: MuscleId) => number): n
   for (const [deep, targets] of Object.entries(DEEP_MUSCLE_REGION)) if (targets?.includes(region)) best = Math.max(best, setsOf(deep as MuscleId));
   return best;
 }
+export * from './model3d.ts';
