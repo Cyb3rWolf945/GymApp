@@ -692,7 +692,7 @@ export const en = {
     best: (kg: number) => `Best estimated one-rep max: ${kg} kg`,
     sessionLine: (kg: number, reps: number) => `${kg > 0 ? `${kg} kg × ` : ''}${reps}`,
     trendChart: (name: string, n: number) => `Line chart of your estimated one-rep max for ${name} over ${n} workouts`,
-    swapHint: 'Swap it for another that works the same muscles. No AI involved.',
+    swapHint: 'Swap it for another that works the same muscles.',
   },
   nutrition: {
     title: 'Meals',
