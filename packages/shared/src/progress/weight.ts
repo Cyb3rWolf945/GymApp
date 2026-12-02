@@ -3,8 +3,9 @@
 /** "80", "80.5" or "80,5" -> kg with 1 decimal. Null when it is not a positive number. */
 export function parseWeightKg(text: string): number | null {
   const n = Number(text.trim().replace(',', '.'));
-  if (!Number.isFinite(n) || n <= 0) return null;
-  return Math.round(n * 10) / 10;
+  if (!Number.isFinite(n)) return null;
+  const rounded = Math.round(n * 10) / 10;
+  return rounded > 0 ? rounded : null;
 }
 
 export interface WeightPoint {

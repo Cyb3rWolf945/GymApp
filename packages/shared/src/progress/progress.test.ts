@@ -19,6 +19,11 @@ describe('parseWeightKg', () => {
   it('rejects empty, non-numeric and non-positive input', () => {
     for (const bad of ['', 'abc', '0', '-70', '8 0', 'NaN', 'Infinity']) expect(parseWeightKg(bad), bad).toBeNull();
   });
+  it('rejects values that round to zero', () => {
+    expect(parseWeightKg('0.04')).toBeNull();
+    expect(parseWeightKg('0.00')).toBeNull();
+    expect(parseWeightKg('0.1')).toBe(0.1);
+  });
 });
 
 describe('weightTrend', () => {
