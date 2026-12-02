@@ -15,7 +15,32 @@ export function pageThemeCss(): string {
     `@media (prefers-color-scheme: light){html:not([data-scheme]),html:not([data-scheme]) body,html:not([data-scheme]) #root{${paint(light, 'light')}}}`,
     `html[data-scheme="light"],html[data-scheme="light"] body,html[data-scheme="light"] #root{${paint(light, 'light')}}`,
     `html[data-scheme="dark"],html[data-scheme="dark"] body,html[data-scheme="dark"] #root{${paint(dark, 'dark')}}`,
+    ...autofillCss(),
   ].join('\n');
+}
+
+/**
+ * Browsers restyle autofilled fields (`:-webkit-autofill` in Chrome/Edge/Safari, `:autofill` in Firefox) with their own
+ * background and text colour, so an autofilled email field stopped looking like the password field next to it. Paint
+ * autofilled inputs in the theme's input colours instead, for both schemes. Each pseudo-class gets its own rules: a
+ * browser that doesn't know one of them would otherwise drop the whole rule.
+ */
+export function autofillCss(): string[] {
+  const fill = (scheme: 'dark' | 'light') => {
+    const p = palettes[scheme];
+    return `-webkit-box-shadow:0 0 0 1000px ${p.surfaceAlt} inset!important;box-shadow:0 0 0 1000px ${p.surfaceAlt} inset!important;-webkit-text-fill-color:${p.text}!important;caret-color:${p.text};transition:background-color 600000s 0s,color 600000s 0s`;
+  };
+  const fields = (pseudo: string, prefix = '') =>
+    ['input', 'textarea', 'select'].flatMap((el) => [`${prefix}${el}:${pseudo}`, `${prefix}${el}:${pseudo}:hover`, `${prefix}${el}:${pseudo}:focus`]).join(',');
+  return [':-webkit-autofill', ':autofill'].flatMap((pseudo) => {
+    const name = pseudo.slice(1);
+    return [
+      `${fields(name)}{${fill('dark')}}`,
+      `@media (prefers-color-scheme: light){${fields(name, 'html:not([data-scheme]) ')}{${fill('light')}}}`,
+      `${fields(name, 'html[data-scheme="light"] ')}{${fill('light')}}`,
+      `${fields(name, 'html[data-scheme="dark"] ')}{${fill('dark')}}`,
+    ];
+  });
 }
 
 /** Runs first in the head: puts the saved choice (Dark or Light) on `<html>` before the first paint. System needs nothing. */

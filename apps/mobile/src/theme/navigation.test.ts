@@ -1,7 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { SAVED_SCHEME_SCRIPT, indexHtml, pageThemeCss } from './html';
+import { SAVED_SCHEME_SCRIPT, autofillCss, indexHtml, pageThemeCss } from './html';
 import { navigationColors, navigationTheme } from './navigation';
 import { palettes } from './tokens';
 
@@ -71,3 +71,22 @@ describe('the web page template (single-page build)', () => {
     expect(html.indexOf('page-theme')).toBeLessThan(html.indexOf('<body>'));
   });
 });
+
+describe('autofill css', () => {
+  const rules = autofillCss();
+  it('repaints autofilled fields in the theme input colours, for both schemes', () => {
+    for (const scheme of ['dark', 'light'] as const) {
+      const p = palettes[scheme];
+      expect(rules.some((r) => r.includes(`0 0 0 1000px ${p.surfaceAlt} inset`) && r.includes(`-webkit-text-fill-color:${p.text}`))).toBe(true);
+    }
+  });
+  it('keeps the WebKit and the standard pseudo-class in separate rules', () => {
+    expect(rules.some((r) => r.includes(':-webkit-autofill') && r.includes(':autofill,'))).toBe(false);
+    expect(rules.filter((r) => r.includes('input:-webkit-autofill')).length).toBe(4);
+    expect(rules.filter((r) => r.includes('input:autofill')).length).toBe(4);
+  });
+  it('is part of the page css', () => {
+    for (const r of rules) expect(pageThemeCss()).toContain(r);
+  });
+});
+
