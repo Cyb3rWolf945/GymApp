@@ -74,6 +74,7 @@ export function BodyHero({ development, selected, onSelect }: { development: Dev
                   figure={mixColors(colors.surfaceAlt, colors.text, 0.5)}
                   background={colors.surface}
                   highlight={colors.text}
+                  glow={mixColors(colors.surface, colors.accentText, 0.16)}
                   selected={selected}
                   onSelect={onSelect}
                   command={command}

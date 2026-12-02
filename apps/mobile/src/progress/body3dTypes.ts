@@ -13,6 +13,8 @@ export interface Body3DProps {
   background: string;
   /** The glow of the selected muscle. */
   highlight: string;
+  /** A soft tint of the brand colour: the floor glow, the rim light and the middle of the background. */
+  glow: string;
   selected: MuscleId | null;
   onSelect: (muscle: MuscleId) => void;
   /** Front / Back / Reset buttons; `n` changes with every press so the same command can repeat. */
