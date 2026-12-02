@@ -30,6 +30,22 @@ test.describe('responsive main tabs', () => {
     }
   });
 
+  test('side bar: every tab item is the same full width', async ({ page }) => {
+    await signedInWithPlan(page);
+    for (const width of [600, 768, 1366]) {
+      await page.setViewportSize({ width, height: 900 });
+      await page.waitForTimeout(200);
+      const widths = await Promise.all(
+        TABS.map(async (tab) => {
+          const box = await page.getByRole('tab', { name: tab, exact: true }).boundingBox();
+          return box ? Math.round(box.width) : 0;
+        }),
+      );
+      expect(widths.every((w) => w > 0), `all tabs visible at ${width}px`).toBe(true);
+      expect(new Set(widths).size, `tab widths equal at ${width}px: ${widths}`).toBe(1);
+    }
+  });
+
   test('Today: workout and meals are side by side from 700 px, stacked below', async ({ page }) => {
     await signedInWithPlan(page);
     const workout = page.getByText(en.home.startWorkout, { exact: true }).filter({ visible: true }).first();

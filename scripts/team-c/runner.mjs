@@ -61,6 +61,7 @@ async function llm(system, user, { json = false, maxTokens = 4000 } = {}) {
       ...(json ? { response_format: { type: 'json_object' } } : {}),
     }),
   });
+  if (res.status === 402) { log('OpenRouter budget exhausted; exiting without refreshing the lock'); process.exit(0); }
   if (!res.ok) throw new Error(`OpenRouter ${res.status}: ${(await res.text()).slice(0, 300)}`);
   const data = await res.json();
   log(`llm tokens in=${data.usage?.prompt_tokens} out=${data.usage?.completion_tokens}`);
@@ -165,11 +166,11 @@ async function implementer() {
   aider(task);
   let checks = runChecks();
   if (!checks.ok) { aider(`The checks fail. Fix them without widening scope:\n${checks.out}`); checks = runChecks(); }
-  if (!stillMine()) return;
   const changed = sh('git', ['status', '--porcelain']);
+  if (!stillMine()) { if (changed) pushWip(n, branch, checks.ok); return; }
   if (!changed) { comment(n, 'Team C could not produce a change for this issue; leaving it for teams A/B.'); setLabels(n, ['status:ready'], ['status:in-progress']); return; }
   sh('git', ['add', '-A']);
-  sh('git', ['commit', '-m', `feat: ${issue.title.replace(/^\[[^\]]*\]\s*/, '')} (#${n})\n\nImplemented by team C (DeepSeek, ${MODEL}).`]);
+  sh('git', ['commit', '-m', `[team-c] feat: ${issue.title.replace(/^\[[^\]]*\]\s*/, '')} (#${n})\n\nImplemented by team C (DeepSeek, ${MODEL}).`]);
   if (DRY) { log('[dry-run] would push and open a PR'); return; }
   sh('git', ['push', '-u', 'origin', branch, '--force-with-lease']);
   if (!checks.ok) {
@@ -177,10 +178,20 @@ async function implementer() {
     setLabels(n, ['status:ready'], ['status:in-progress']);
     return;
   }
-  const pr = gh('POST', 'pulls', { title: `feat: ${issue.title.replace(/^\[[^\]]*\]\s*/, '')}`, head: branch, base: 'main', body: `Closes #${n}\n\nImplemented by: team C (DeepSeek, \`${MODEL}\`). Local checks (lint, typecheck, test) pass.${SIGN}` });
+  const pr = gh('POST', 'pulls', { title: `[team-c] feat: ${issue.title.replace(/^\[[^\]]*\]\s*/, '')}`, head: branch, base: 'main', body: `Closes #${n}\n\nImplemented by: team C (DeepSeek, \`${MODEL}\`). Local checks (lint, typecheck, test) pass.${SIGN}` });
   setLabels(pr.number, ['needs-review']);
   setLabels(n, ['status:review'], ['status:in-progress']);
   log(`opened PR #${pr.number}`);
+}
+
+// Lock lost mid-job: keep the work on its branch (no PR) so the other team can continue it.
+function pushWip(n, branch, ok) {
+  sh('git', ['add', '-A']);
+  tryRun('git', ['commit', '-m', `[team-c] wip: team C stopped on #${n} (lock taken)`]);
+  if (DRY) { log('[dry-run] would push WIP'); return; }
+  tryRun('git', ['push', '-u', 'origin', branch, '--force-with-lease']);
+  const { owner } = readLock();
+  comment(n, `Team C stopped: lock taken by team ${owner}. WIP on \`${branch}\`, checks ${ok ? 'pass' : 'fail'}.`);
 }
 
 async function fixPr(pr) {
@@ -192,9 +203,9 @@ async function fixPr(pr) {
   const last = [...comments].reverse().find((c) => c.body.includes('Required changes'));
   aider(`Address every point of this review on the current branch. Keep scope minimal.\n\n${last?.body ?? 'See the PR comments.'}`);
   const checks = runChecks();
-  if (!stillMine()) return;
   sh('git', ['add', '-A']);
-  tryRun('git', ['commit', '-m', `fix: address review on #${pr.number}`]);
+  tryRun('git', ['commit', '-m', `[team-c] fix: address review on #${pr.number}`]);
+  if (!stillMine()) { if (!DRY) tryRun('git', ['push', 'origin', pr.head.ref]); return; }
   if (DRY) { log('[dry-run] would push fix'); return; }
   sh('git', ['push', 'origin', pr.head.ref]);
   if (!checks.ok) { comment(pr.number, `Checks still fail after the fix attempt:\n\n\`\`\`\n${checks.out.slice(-3000)}\n\`\`\``); return; }
@@ -222,6 +233,10 @@ async function reviewer() {
   );
   let verdict;
   try { verdict = JSON.parse(verdictRaw); } catch { verdict = { verdict: 'fail', required_changes: ['Reviewer output was not valid JSON; re-run review.'] }; }
+  // CI gate: no failing check run on the head commit (missing CI is fine while Actions is down).
+  const runs = gh('GET', `commits/${pr.head.sha}/check-runs?per_page=100`).check_runs ?? [];
+  const ciFailed = runs.filter((r) => r.status === 'completed' && ['failure', 'timed_out', 'cancelled'].includes(r.conclusion)).map((r) => r.name);
+  if (ciFailed.length) verdict = { verdict: 'fail', required_changes: [...(verdict.required_changes ?? []), `CI failing: ${ciFailed.join(', ')}`] };
   if (!stillMine()) return;
   if (verdict.verdict === 'pass' && checks.ok) {
     gh('PUT', `pulls/${pr.number}/merge`, { merge_method: 'squash', sha: pr.head.sha, commit_title: `${pr.title} (#${pr.number})`, commit_message: `Implemented and reviewed by team C (DeepSeek).\n\n${n ? `Closes #${n}` : ''}` });
