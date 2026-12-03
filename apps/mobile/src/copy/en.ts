@@ -387,6 +387,8 @@ export const en = {
         budget: 'Budget and cooking time',
         consents: '',
       } as Record<string, string>,
+      tastes: 'Foods you like and avoid',
+      tastesHint: 'Add them on the Nutrition tab. Your meal ideas follow them.',
       save: 'Save changes',
       saving: 'Saving…',
       saved: 'Saved.',

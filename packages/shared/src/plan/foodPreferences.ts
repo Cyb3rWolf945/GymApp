@@ -108,3 +108,21 @@ export function likeScore(r: Searchable, likes: readonly string[]): number {
 /** Whether a recipe contains a food to avoid. */
 export const hitsAvoid = (r: Searchable, avoids: readonly string[]): boolean =>
   avoids.some((a) => terms(a).some((t) => haystack(r).includes(t)));
+
+/** Fewest recipes that must stay in the library after dropping foods to avoid (a planner needs a few to choose from). */
+export const MIN_LIBRARY_AFTER_AVOID = 12;
+
+/**
+ * The recipe library a plan is built from, shaped by the person's tastes: recipes with a food they avoid are dropped (unless that would
+ * leave fewer than `MIN_LIBRARY_AFTER_AVOID`; then they stay and only the ranking changes), and recipes with liked foods and favourite
+ * meals come first, the best match first. It only removes and reorders: allergens and diet were already applied when the library was
+ * built, and nothing here adds a recipe back. The text never goes to a model, only which recipes are listed and in what order.
+ */
+export function applyFoodPreferences<T extends Searchable>(library: readonly T[], prefs: readonly FoodPreference[]): { library: T[]; avoided: number } {
+  const avoids = namesOf(prefs, 'avoid');
+  const likes = [...namesOf(prefs, 'like'), ...namesOf(prefs, 'favourite')];
+  const kept = avoids.length > 0 ? library.filter((r) => !hitsAvoid(r, avoids)) : [...library];
+  const base = kept.length >= MIN_LIBRARY_AFTER_AVOID || kept.length === library.length ? kept : [...library];
+  const ordered = likes.length > 0 ? base.map((r, i) => ({ r, i, s: likeScore(r, likes) })).sort((a, b) => b.s - a.s || a.i - b.i).map((x) => x.r) : base;
+  return { library: ordered, avoided: library.length - base.length };
+}

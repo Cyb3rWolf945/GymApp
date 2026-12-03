@@ -1,4 +1,5 @@
 import { factsDislikeRecipe, recipeDislikes } from './dislikes.ts';
+import { likeScore } from '../plan/foodPreferences.ts';
 import type { PlanInputs, RecipeCandidate } from './prompts.ts';
 import type { NutritionPlan } from './schemas.ts';
 import { MACRO_TOLERANCE, recipeProblems } from './validator.ts';
@@ -217,7 +218,8 @@ export function buildNutritionTemplate(inputs: PlanInputs, library: readonly Rec
     const ranked = pool.map((p, i) => {
       const target = shares[i] * want.kcal;
       return p
-        .map((r) => ({ r, k: Math.abs(Math.log(target / r.kcal!)) + rng() * 0.15 }))
+        // Liked foods and favourite meals pull a recipe up the ranking a little; the calories still decide most.
+        .map((r) => ({ r, k: Math.abs(Math.log(target / r.kcal!)) + rng() * 0.15 - likeScore({ name: r.name, ingredients: r.ingredients }, inputs.likes ?? []) * 0.2 }))
         .sort((a, b) => a.k - b.k || a.r.slug.localeCompare(b.r.slug))
         .slice(0, Math.max(TOP_PER_SLOT, slots.length + 2))
         .map((x) => x.r);

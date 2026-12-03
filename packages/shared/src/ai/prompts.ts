@@ -53,6 +53,8 @@ export interface PlanInputs {
   /** Meal habits (E-66): used by the template meal plan. Not sent to the models. */
   mealsPerDay?: number;
   dislikes?: string[];
+  /** Foods and favourite meals the person likes: the template ranks recipes with them higher. Not sent to the models. */
+  likes?: string[];
   budget?: 'low' | 'medium' | 'high';
   cookingMinutes?: number;
 }

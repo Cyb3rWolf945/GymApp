@@ -26,9 +26,11 @@ import {
   missingProfileFields,
   sweepStaleJobs,
   type PlanKind,
+  type RecipeCandidate,
 } from '../../../packages/shared/src/ai/index.ts';
 import { decideGeneration, startOfMonthUtc } from '../../../packages/shared/src/payments/gating.ts';
 import { knownSwapSignals } from '../../../packages/shared/src/plan/swaps.ts';
+import { PREFERENCE_KINDS, type FoodPreference, applyFoodPreferences, namesOf } from '../../../packages/shared/src/plan/foodPreferences.ts';
 import { adaptWeek } from '../../../packages/shared/src/plan/weeklyAdapt.ts';
 import { buildUpdateSummary } from '../../../packages/shared/src/plan/diff.ts';
 import { EXPO_PUSH_URL, EXPO_TOKEN_PATTERN, pushMessage } from '../../../packages/shared/src/notifications/index.ts';
@@ -228,6 +230,19 @@ async function generate(admin: ReturnType<typeof createClient>, userId: string, 
         : await admin.rpc('candidate_recipes', { p_allergens: inputs.allergens, p_diet: inputs.diet });
     if (cErr || !candidates?.length) return await fail('No suitable options found.');
 
+    // Tastes (foods liked and avoided, favourite meals): they only reorder and trim the recipe list the plan is built from. The
+    // text never goes to a model, and allergens and diet were applied above, in SQL, and are not touched here.
+    let library = candidates;
+    if (kind === 'nutrition_plan') {
+      const { data: prefs } = await admin.from('food_preferences').select('kind,name').eq('user_id', userId).limit(100);
+      const tastes = ((prefs ?? []) as { kind: string; name: string }[]).filter((p): p is FoodPreference => (PREFERENCE_KINDS as readonly string[]).includes(p.kind));
+      if (tastes.length > 0) {
+        library = applyFoodPreferences(candidates as RecipeCandidate[], tastes).library;
+        inputs.likes = [...namesOf(tastes, 'like'), ...namesOf(tastes, 'favourite')];
+        inputs.dislikes = [...new Set([...(inputs.dislikes ?? []), ...namesOf(tastes, 'avoid')])];
+      }
+    }
+
     // Swap signal: exercises the user keeps swapping out (catalog names only, never free text).
     const { data: swaps } = await admin.from('plan_swaps').select('from_slug').eq('user_id', userId);
     const { data: known } = swaps?.length
@@ -260,7 +275,7 @@ async function generate(admin: ReturnType<typeof createClient>, userId: string, 
 
     const result = await runPipeline({
       kind, userId, jobId, inputs, userText: { notes: guard.notes, memory: memorySummary, history },
-      library: candidates, // already filtered in SQL; the validator re-checks every item
+      library, // filtered in SQL (allergens, diet) and shaped by tastes; the validator re-checks every item
       templateContext,
       canEscalate: profile.escalation !== null,
       maxRetries: profile.maxRetries,

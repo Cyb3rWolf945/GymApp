@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import type { RecipeCandidate } from '../ai/prompts.ts';
 import {
   MAX_PREFERENCES_PER_KIND,
+  applyFoodPreferences,
   checkAddPreference,
   cleanPreference,
   hitsAvoid,
@@ -131,5 +132,32 @@ describe('options follow the preferences, never over allergens or diet', () => {
         profile: { diet: 'omnivore', allergens: ['nuts'] },
       }),
     ).toEqual([]);
+  });
+});
+
+describe('applyFoodPreferences', () => {
+  const r = (name: string, ingredients: string[]) => ({ name, ingredients });
+  const many = Array.from({ length: 14 }, (_, i) => r(`Plain dish ${i}`, ['Rice']));
+  it('drops recipes with a food to avoid and puts liked foods and favourite meals first', () => {
+    const lib = [...many, r('Tofu bowl', ['Tofu', 'Rice']), r('Salmon plate', ['Salmon']), r('Oat bowl', ['Oats'])];
+    const out = applyFoodPreferences(lib, [
+      { kind: 'avoid', name: 'salmon' },
+      { kind: 'like', name: 'tofu' },
+      { kind: 'favourite', name: 'oat bowl' },
+    ]);
+    expect(out.library.map((x) => x.name)).not.toContain('Salmon plate');
+    expect(out.avoided).toBe(1);
+    expect(out.library.slice(0, 2).map((x) => x.name).sort()).toEqual(['Oat bowl', 'Tofu bowl']);
+  });
+  it('keeps the original order among equals and never adds anything', () => {
+    const out = applyFoodPreferences(many, [{ kind: 'like', name: 'quinoa' }]);
+    expect(out.library).toEqual(many);
+    expect(applyFoodPreferences(many, [])).toEqual({ library: many, avoided: 0 });
+  });
+  it('does not strip the library below a workable size: then avoids only stop ranking up', () => {
+    const lib = [r('Salmon a', ['Salmon']), r('Salmon b', ['Salmon']), r('Rice', ['Rice'])];
+    const out = applyFoodPreferences(lib, [{ kind: 'avoid', name: 'salmon' }]);
+    expect(out.library).toHaveLength(3);
+    expect(out.avoided).toBe(0);
   });
 });
