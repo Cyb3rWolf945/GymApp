@@ -41,6 +41,12 @@ export async function startPlanUpdate(kind: PlanKind): Promise<UpdateStart> {
   return jobId ? { result: 'started', jobId } : { result: 'error' };
 }
 
+/** "Go back" after an update: the new plan jobs are set aside and the previous plan is the current one again (RPC `revert_plan_update`). */
+export async function revertPlanUpdate(jobIds: readonly string[]): Promise<boolean> {
+  const { error } = await supabase.rpc('revert_plan_update', { p_job_ids: [...jobIds] } as never);
+  return !error;
+}
+
 export interface MemoryFact {
   id: string;
   fact: string;
