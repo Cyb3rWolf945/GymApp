@@ -105,3 +105,8 @@ export function bodyShape({ heightCm, weightKg, sex }: BodyShapeInput): BodyShap
   const [shoulders, hips] = sex === 'male' ? [1.04, 0.98] : sex === 'female' ? [0.94, 1.08] : [1, 1];
   return { height, upper: build * shoulders, lower: build * hips, depth: clamp(build, 0.9, 1.25), bmi };
 }
+
+/** The most developed muscles (a score of at least half of the best), up to `count`: they get the glow pulse on the 3D body. */
+export function topDeveloped(scores: ReadonlyMap<string, number>, count = 3): Set<string> {
+  return new Set([...scores].filter(([, v]) => v >= 0.5).sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0])).slice(0, count).map(([id]) => id));
+}

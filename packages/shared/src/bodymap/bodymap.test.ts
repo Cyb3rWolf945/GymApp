@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { MUSCLE_IDS } from '../catalog/catalog.ts';
-import { MUSCLES_BY_VIEW, SHAPE_LIMITS, bodyShape, DEEP_MUSCLE_REGION, drawnMuscles, regionSets, unmappedMuscles } from './index.ts';
+import { MUSCLES_BY_VIEW, SHAPE_LIMITS, topDeveloped, bodyShape, DEEP_MUSCLE_REGION, drawnMuscles, regionSets, unmappedMuscles } from './index.ts';
 
 describe('body map', () => {
   it('every muscle in the catalog has a region on the front or the back, or a rule that heats a visible one', () => {
@@ -93,5 +93,16 @@ describe('bodyShape (the 3D body follows the person)', () => {
     const extreme = bodyShape({ heightCm: 121, weightKg: 249, sex: 'female' });
     expect(extreme.upper).toBeLessThanOrEqual(SHAPE_LIMITS.build.max * 1.08);
     expect(extreme.bmi).toBeGreaterThan(SHAPE_LIMITS.bmi.max);
+  });
+});
+
+describe('topDeveloped (the muscles that pulse)', () => {
+  it('takes the three highest scores of at least half, ties by name', () => {
+    const scores = new Map([['quadriceps', 1], ['hamstrings', 0.8], ['pectoralis_major', 0.8], ['biceps_brachii', 0.6], ['soleus', 0.4]]);
+    expect([...topDeveloped(scores)]).toEqual(['quadriceps', 'hamstrings', 'pectoralis_major']);
+  });
+  it('is empty when nothing is developed enough', () => {
+    expect(topDeveloped(new Map([['soleus', 0.3]])).size).toBe(0);
+    expect(topDeveloped(new Map()).size).toBe(0);
   });
 });

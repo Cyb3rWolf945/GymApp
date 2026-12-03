@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef } from 'react';
 import { Canvas, useFrame, useThree } from '@react-three/fiber';
 import * as THREE from 'three';
-import { MANNEQUIN, MUSCLE_MESHES } from '@gymapp/shared';
+import { MANNEQUIN, MUSCLE_MESHES, topDeveloped } from '@gymapp/shared';
 import { heatPaint } from './heat';
 import type { Body3DProps } from './body3dTypes';
 
@@ -40,8 +40,9 @@ function cancelPendingTap() {
 }
 
 /** Drag to turn, pinch or wheel to zoom, double-click to reset; slow idle turn until the first touch. */
-function Rig({ state, command, onSlow, dom }: { state: React.MutableRefObject<RotationState>; command: Body3DProps['command']; onSlow: () => void; dom: React.MutableRefObject<HTMLDivElement | null> }) {
-  const { gl, camera } = useThree();
+function Rig({ state, command, onSlow, dom, selected, label }: { state: React.MutableRefObject<RotationState>; command: Body3DProps['command']; onSlow: () => void; dom: React.MutableRefObject<HTMLDivElement | null>; selected: React.MutableRefObject<string | null>; label: React.MutableRefObject<HTMLDivElement | null> }) {
+  const { gl, camera, scene } = useThree();
+  const point = useMemo(() => new THREE.Vector3(), []);
   const frames = useRef({ n: 0, t: 0, slow: false });
 
   useEffect(() => {
@@ -157,6 +158,21 @@ function Rig({ state, command, onSlow, dom }: { state: React.MutableRefObject<Ro
       dom.current.setAttribute('data-angle', s.angle.toFixed(2));
       if (clock.elapsedTime > ENTRANCE_DONE) dom.current.setAttribute('data-ready', 'true');
     }
+    // The label floats over the selected muscle (anchored in 3D) and hides while that muscle faces away from the camera.
+    const tag = label.current;
+    if (tag) {
+      const m = selected.current ? scene.getObjectByName(selected.current) : null;
+      if (!m) tag.style.opacity = '0';
+      else {
+        m.getWorldPosition(point);
+        const facing = point.x * (camera.position.x - point.x) + point.z * (camera.position.z - point.z) > 0;
+        point.project(camera);
+        const w = gl.domElement.clientWidth;
+        const h = gl.domElement.clientHeight;
+        tag.style.transform = `translate(${((point.x * 0.5 + 0.5) * w).toFixed(1)}px, ${((-point.y * 0.5 + 0.5) * h).toFixed(1)}px) translate(-50%, -150%)`;
+        tag.style.opacity = facing ? '1' : '0';
+      }
+    }
     // A scene that cannot keep up gives way to the flat map.
     const f = frames.current;
     f.n += 1;
@@ -170,7 +186,7 @@ function Rig({ state, command, onSlow, dom }: { state: React.MutableRefObject<Ro
 }
 
 /** One muscle: fills in from the base colour to its heat colour (staggered from the head down), glows with its score, dims when another one is selected. */
-function Muscle({ mesh, sx, index, props, state }: { mesh: (typeof MUSCLE_MESHES)[number]; sx: number; index: number; props: Body3DProps; state: React.MutableRefObject<RotationState> }) {
+function Muscle({ mesh, sx, index, props, state, pulse }: { mesh: (typeof MUSCLE_MESHES)[number]; sx: number; index: number; props: Body3DProps; state: React.MutableRefObject<RotationState>; pulse: boolean }) {
   const ref = useRef<THREE.Mesh>(null);
   const shown = useRef(0);
   const target = props.scores.get(mesh.muscle) ?? 0;
@@ -186,7 +202,7 @@ function Muscle({ mesh, sx, index, props, state }: { mesh: (typeof MUSCLE_MESHES
     if (!mat) return;
     const goal = clock.elapsedTime < FILL_DELAY + index * FILL_STAGGER ? 0 : target;
     const moving = Math.abs(goal - shown.current) > 0.002;
-    if (!moving && !dirty.current) return;
+    if (!moving && !dirty.current && !pulse) return;
     shown.current = moving ? shown.current + (goal - shown.current) * Math.min(1, dt * 3.2) : goal;
     dirty.current = moving;
     const v = shown.current;
@@ -205,6 +221,8 @@ function Muscle({ mesh, sx, index, props, state }: { mesh: (typeof MUSCLE_MESHES
     }
     mat.color.copy(scratch.color);
     mat.emissive.copy(scratch.emissive);
+    // The top three muscles breathe: a slow, gentle pulse of their glow once they have filled in.
+    if (pulse && !moving) glow *= 1 + 0.22 * Math.sin(clock.elapsedTime * 2.1 + index * 0.7);
     mat.emissiveIntensity = glow;
   });
   const k = selected ? 1.14 : 1;
@@ -257,11 +275,12 @@ function Figure({ props, state }: { props: Body3DProps; state: React.MutableRefO
   const side = (key: string, p: { pos: readonly [number, number, number]; radius: number; length: number }) => [1, -1].map((sx) => body(`${key}${sx}`, [p.pos[0] * sx, p.pos[1], p.pos[2]], <capsuleGeometry args={[p.radius, p.length, 10, 24]} />));
   let index = 0;
   const { shape } = props;
+  const top = useMemo(() => topDeveloped(props.scores), [props.scores]);
   // Upper body (shoulders, chest, arms) and lower body (hips, legs) scale in width separately, so sex and build change the silhouette, not just its size.
   const isUpper = (m: (typeof MUSCLE_MESHES)[number]) => m.pos[1] >= 1 && m.muscle !== 'gluteus_medius';
   const muscles = [...MUSCLE_MESHES].sort((a, b) => b.pos[1] - a.pos[1]);
   const renderMuscles = (upper: boolean) =>
-    muscles.filter((m) => isUpper(m) === upper).flatMap((m) => (m.mirror ? [1, -1] : [1]).map((sx) => <Muscle key={`${m.muscle}${sx}`} mesh={m} sx={sx} index={index++} props={props} state={state} />));
+    muscles.filter((m) => isUpper(m) === upper).flatMap((m) => (m.mirror ? [1, -1] : [1]).map((sx) => <Muscle key={`${m.muscle}${sx}`} mesh={m} sx={sx} index={index++} props={props} state={state} pulse={top.has(m.muscle)} />));
   return (
     <group ref={group}>
       <group scale={[1, shape.height, 1]}>
@@ -312,6 +331,9 @@ function FloorGlow({ color }: { color: string }) {
 export default function Body3D(props: Body3DProps) {
   const state = useRef<RotationState>({ angle: 0.5, target: 0.5, zoom: DEFAULT_Z, zoomTarget: DEFAULT_Z, velocity: 0, dragging: false, interacted: false });
   const dom = useRef<HTMLDivElement | null>(null);
+  const label = useRef<HTMLDivElement | null>(null);
+  const selected = useRef<string | null>(null);
+  selected.current = props.selected;
   return (
     <div
       ref={dom}
@@ -320,16 +342,23 @@ export default function Body3D(props: Body3DProps) {
       data-height={props.shape.height.toFixed(3)}
       data-upper={props.shape.upper.toFixed(3)}
       data-lower={props.shape.lower.toFixed(3)}
-      style={{ width: '100%', height: props.height, background: `radial-gradient(ellipse at 50% 62%, ${props.glow} 0%, ${props.background} 72%)`, borderRadius: 12, overflow: 'hidden' }}
+      style={{ width: '100%', height: props.height, background: `radial-gradient(ellipse at 50% 62%, ${props.glow} 0%, ${props.background} 72%)`, borderRadius: 12, overflow: 'hidden', position: 'relative' }}
       aria-hidden
     >
+      <div
+        ref={label}
+        data-testid="body-3d-label"
+        style={{ position: 'absolute', left: 0, top: 0, opacity: 0, pointerEvents: 'none', whiteSpace: 'nowrap', padding: '4px 10px', borderRadius: 999, fontSize: 13, fontWeight: 600, background: props.background, color: props.highlight, border: `1px solid ${props.glow}`, transition: 'opacity 160ms' }}
+      >
+        {props.label ?? ''}
+      </div>
       <Canvas dpr={[1, 2]} camera={{ fov: 35, position: [0, 0.95, DEFAULT_Z] }} gl={{ antialias: true, powerPreference: 'low-power' }}>
         {/* Three-point light plus a soft sky/ground fill: the muscles read as volumes, not flat shapes. */}
         <hemisphereLight args={[props.highlight, props.figure, 0.85]} />
         <directionalLight position={[2.2, 3, 3]} intensity={1.5} />
         <directionalLight position={[-2.5, 1.2, 2]} intensity={0.55} />
         <directionalLight position={[0, 2.2, -3.2]} intensity={1.1} color={props.glow} />
-        <Rig state={state} command={props.command} onSlow={props.onSlow} dom={dom} />
+        <Rig state={state} command={props.command} onSlow={props.onSlow} dom={dom} selected={selected} label={label} />
         <FloorGlow color={props.glow} />
         <Figure props={props} state={state} />
       </Canvas>
