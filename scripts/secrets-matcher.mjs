@@ -27,7 +27,7 @@ export function hasServiceRole(jwt) {
 export const SECRET_PATTERNS = [
   { name: 'stripe live secret', re: /sk_live_[0-9a-zA-Z]+/ },
   { name: 'stripe restricted live secret', re: /rk_live_[0-9a-zA-Z]+/ },
-  { name: 'stripe v1 secret key', re: /sk-or-v1-[0-9a-zA-Z]+/ },
+  { name: 'OpenRouter key', re: /sk-or-v1-[0-9a-zA-Z]+/ },
   { name: 'Supabase secret', re: /sb_secret_[0-9a-zA-Z]+/ },
   { name: 'Supabase service key (sbp_)', re: /sbp_[0-9a-f]{40}/i },
 ];

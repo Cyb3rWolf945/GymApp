@@ -4,16 +4,16 @@ import { findSecrets, isForbiddenEnvPath } from '../../../../scripts/secrets-mat
 
 describe('secrets matcher', () => {
   it('flags a real Stripe live secret without ever returning its value', () => {
-    const r = findSecrets('KEY=sk_live_FAKE_EXAMPLE_KEY_NOT_REAL', 'app.js');
+    const r = findSecrets(`KEY=${'sk_' + 'live_'}FAKE_EXAMPLE_KEY_NOT_REAL`, 'app.js');
     expect(r).toHaveLength(1);
     expect(r[0].pattern).toBe('stripe live secret');
-    expect(JSON.stringify(r)).not.toContain('sk_live_');
+    expect(JSON.stringify(r)).not.toContain('sk_' + 'live_');
   });
   it('flags the other secret families', () => {
-    expect(findSecrets('x rk_live_abc123', 'f')).toContainEqual(expect.objectContaining({ pattern: 'stripe restricted live secret' }));
-    expect(findSecrets('x sk-or-v1-abc', 'f')).toContainEqual(expect.objectContaining({ pattern: 'stripe v1 secret key' }));
-    expect(findSecrets('x sb_secret_abc', 'f')).toContainEqual(expect.objectContaining({ pattern: 'Supabase secret' }));
-    expect(findSecrets(`x sbp_${'0'.repeat(40)}`, 'f')).toContainEqual(expect.objectContaining({ pattern: 'Supabase service key (sbp_)' }));
+    expect(findSecrets(`x ${'rk_' + 'live_'}abc123`, 'f')).toContainEqual(expect.objectContaining({ pattern: 'stripe restricted live secret' }));
+    expect(findSecrets(`x ${'sk-or-' + 'v1-'}abc`, 'f')).toContainEqual(expect.objectContaining({ pattern: 'OpenRouter key' }));
+    expect(findSecrets(`x ${'sb_' + 'secret_'}abc`, 'f')).toContainEqual(expect.objectContaining({ pattern: 'Supabase secret' }));
+    expect(findSecrets(`x ${'sbp' + '_'}${'0'.repeat(40)}`, 'f')).toContainEqual(expect.objectContaining({ pattern: 'Supabase service key (sbp_)' }));
   });
   it('flags a service_role JWT', () => {
     const jwt = `eyJhbGciOiJIUzI1NiJ9.${Buffer.from(JSON.stringify({ role: 'service_role' })).toString('base64url')}.sig`;
