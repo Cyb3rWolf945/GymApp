@@ -57,7 +57,7 @@ describe('app.json', () => {
   });
   it('has icon sources that draw the brand colours, and no transparency in the store icon', () => {
     const icon = read('assets/src/icon.svg');
-    expect(icon).toMatch(/#C6FF3D/i); // the brand accent
+    expect(icon).toMatch(/#BFF24A/i); // the brand accent
     expect(icon).toMatch(new RegExp(`<rect width="1024" height="1024" fill="${palettes.dark.background}"`, 'i')); // opaque background
   });
   it('has PNGs of the sizes the stores need', () => {

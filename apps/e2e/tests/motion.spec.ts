@@ -137,9 +137,9 @@ test('a chosen card is outlined in the brand colour', async ({ page }) => {
   await atGoalStep(page);
   const card = chip(page, o.goal.options.recomp);
   const border = () => card.locator('div').first().evaluate((e) => getComputedStyle(e).borderTopColor);
-  expect(await border()).not.toBe('rgb(198, 255, 61)');
+  expect(await border()).not.toBe('rgb(191, 242, 74)');
   await card.click();
-  await expect.poll(border).toBe('rgb(198, 255, 61)');
+  await expect.poll(border).toBe('rgb(191, 242, 74)');
 });
 
 test('switching tabs cross-fades the new screen in', async ({ page }) => {
@@ -277,7 +277,7 @@ test.describe('reduced motion', () => {
     expect(await opacity(o.goal.options.recomp)).toBe(1);
     // The card is already in its chosen colours (no fade between states).
     const border = await chip(page, o.goal.options.recomp).locator('div').first().evaluate((e) => getComputedStyle(e).borderTopColor);
-    expect(border).toBe('rgb(198, 255, 61)');
+    expect(border).toBe('rgb(191, 242, 74)');
     await button(page, en.common.continue).click();
     await expect(page).toHaveURL(/\/onboarding\/basics/); // no pulse delay, no slide
     expect(await opacity(o.basics.title)).toBe(1);

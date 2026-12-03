@@ -6,7 +6,7 @@
     "version": "0.0.1",
     "orientation": "portrait",
     "userInterfaceStyle": "automatic",
-    "backgroundColor": "#0A0B10",
+    "backgroundColor": "#0F1117",
     "web": {
       "bundler": "metro",
       "output": "single",
@@ -20,7 +20,7 @@
         "expo-splash-screen",
         {
           "image": "./assets/splash-icon.png",
-          "backgroundColor": "#0A0B10",
+          "backgroundColor": "#0F1117",
           "imageWidth": 240
         }
       ]
@@ -40,7 +40,7 @@
       "package": "app.fuelift.mobile",
       "adaptiveIcon": {
         "foregroundImage": "./assets/adaptive-icon.png",
-        "backgroundColor": "#0A0B10"
+        "backgroundColor": "#0F1117"
       },
       "permissions": []
     },
