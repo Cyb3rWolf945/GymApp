@@ -526,6 +526,7 @@ export const en = {
         trendNow: (n: number) => `${n} sets this week`,
         guideline: 'A common guideline for muscle growth is 10 to 20 sets a week. It is general, not advice for you.',
         guidelineShort: '10–20 sets a week',
+        guidelineStatus: { none: 'No sets yet this week.', below: 'Below the 10–20 sets guideline so far.', in_range: 'Within the 10–20 sets guideline.', above: 'Above the 10–20 sets guideline.' },
         top: 'Top exercises',
         topNone: 'No exercises in this period.',
         primary: 'Main muscle',

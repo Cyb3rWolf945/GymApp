@@ -1,7 +1,8 @@
+import { WEEKLY_SETS_GUIDE } from './weeklySets.ts';
 import { describe, expect, it } from 'vitest';
 import { MUSCLE_IDS } from '../catalog/catalog.ts';
 import {
-  GROWTH_SETS_PER_WEEK, type LibraryExercise, READY_MAX_DAYS, RECOVERING_MAX_DAYS, TOP_EXERCISES, TREND_WEEKS,
+  GROWTH_SETS_PER_WEEK, swipeStep, type LibraryExercise, READY_MAX_DAYS, RECOVERING_MAX_DAYS, TOP_EXERCISES, TREND_WEEKS,
   daysSinceTrained, muscleDetail, muscleSequence, muscleStatus, muscleView, trainNextCandidates,
 } from './muscleDetail.ts';
 import { type MuscleSet, muscleStats } from './muscles.ts';
@@ -192,5 +193,20 @@ describe('muscleSequence and muscleView', () => {
         expect(muscleView(m, view)).toBe(view);
       });
     }
+  });
+});
+
+describe('swipeStep', () => {
+  it('drag left steps forward, drag right steps back', () => {
+    expect(swipeStep(-120, 10)).toBe(1);
+    expect(swipeStep(120, -10)).toBe(-1);
+  });
+  it('ignores short drags and drags that are mostly vertical (scrolling)', () => {
+    expect(swipeStep(-40, 0)).toBe(0);
+    expect(swipeStep(-100, 90)).toBe(0);
+    expect(swipeStep(0, 0)).toBe(0);
+  });
+  it('shares the guideline with the weekly-sets status', () => {
+    expect(GROWTH_SETS_PER_WEEK).toBe(WEEKLY_SETS_GUIDE);
   });
 });
