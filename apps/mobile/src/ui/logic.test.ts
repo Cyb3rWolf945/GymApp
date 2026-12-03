@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { MAX_TOASTS, sheetHeights, settleSheet, toggleSnap, TOAST_MS, dismissToast, remainingAfterPause, swipeDismisses, toastLifetime, toastPlacement, fractionOf, progressFraction, pushToast, selectLoadState, snapToStep, valueFromPosition, type ToastItem } from './logic';
+import { MAX_TOASTS, escapeClosesSheet, sheetHeights, settleSheet, toggleSnap, TOAST_MS, dismissToast, remainingAfterPause, swipeDismisses, toastLifetime, toastPlacement, fractionOf, progressFraction, pushToast, selectLoadState, snapToStep, valueFromPosition, type ToastItem } from './logic';
 
 describe('slider math', () => {
   it('snaps to the step and clamps', () => {
@@ -98,5 +98,13 @@ describe('phone sheet snap points', () => {
     expect(settleSheet('half', 20, 0.1)).toBe('half');
     expect(settleSheet('full', -20, -0.1)).toBe('full');
     expect(settleSheet('full', 0, 0)).toBe('full');
+  });
+});
+
+describe('Esc on a sheet', () => {
+  it('closes an ordinary sheet, not one that must be answered, and ignores other keys', () => {
+    expect(escapeClosesSheet('Escape', true)).toBe(true);
+    expect(escapeClosesSheet('Escape', false)).toBe(false);
+    expect(escapeClosesSheet('Enter', true)).toBe(false);
   });
 });

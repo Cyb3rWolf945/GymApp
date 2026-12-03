@@ -87,3 +87,6 @@ export function settleSheet(current: SheetSnap, dy: number, vy: number): SheetSn
   if (dy >= 60 || vy >= 0.8) return current === 'full' ? 'half' : 'close';
   return current;
 }
+
+/** Esc closes a sheet, except one that must be answered (no tapping outside): that one has its own way out, if any. */
+export const escapeClosesSheet = (key: string, canClose: boolean): boolean => key === 'Escape' && canClose;

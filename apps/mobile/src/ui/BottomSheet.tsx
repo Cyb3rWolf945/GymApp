@@ -3,7 +3,7 @@ import { AccessibilityInfo, Animated, Modal, PanResponder, Platform, Pressable, 
 import { en } from '../copy/en';
 import { useReducedMotion } from '../motion';
 import { useBreakpoint, useTheme } from '../theme';
-import { type SheetSnap, settleSheet, sheetHeights, toggleSnap } from './logic';
+import { type SheetSnap, escapeClosesSheet, settleSheet, sheetHeights, toggleSnap } from './logic';
 import { Text } from './Text';
 
 interface Props {
@@ -84,10 +84,10 @@ export function BottomSheet({ visible, onClose, title, closeLabel = 'Close', dis
     [drag, reduced],
   );
   const heights = sheetHeights(windowHeight);
-  // Esc closes the sheet on the web (the modal does not do it by itself).
+  // Esc closes the sheet on the web (the modal does not do it by itself), unless the sheet must be answered.
   useEffect(() => {
     if (!visible || Platform.OS !== 'web') return;
-    const onKey = (e: KeyboardEvent) => e.key === 'Escape' && latest.current.onClose();
+    const onKey = (e: KeyboardEvent) => escapeClosesSheet(e.key, latest.current.canClose) && latest.current.onClose();
     document.addEventListener('keydown', onKey);
     return () => document.removeEventListener('keydown', onKey);
   }, [visible]);
