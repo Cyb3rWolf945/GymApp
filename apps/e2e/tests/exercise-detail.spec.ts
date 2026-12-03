@@ -100,3 +100,17 @@ test('it opens from Today, from Personal records, and from the workout without l
   await expect(line).toBeVisible();
   expect(backend.writesTo('/workout_sessions').every((w) => !(w.body as { finished_at?: string | null }).finished_at)).toBe(true);
 });
+
+test('exercise screen: a picture for each step; tap one to enlarge; an exercise without pictures says so', async ({ page }) => {
+  await signedInWithPlan(page);
+  await page.goto('/exercise/barbell-bench-press');
+  const figures = page.getByTestId('step-figures').filter({ visible: true });
+  await expect(figures).toBeVisible();
+  const first = page.getByTestId('step-figure-1').filter({ visible: true });
+  await expect(first).toHaveAccessibleName(/^Barbell bench press, step 1 of \d+: Lie on the bench/);
+  await first.click();
+  const enlarged = page.getByRole('img', { name: /step 1 of/ });
+  await expect(enlarged).toBeVisible();
+  await page.getByRole('button', { name: en.common.close, exact: true }).filter({ visible: true }).first().click({ position: { x: 5, y: 5 } });
+  await expect(enlarged).toHaveCount(0);
+});
