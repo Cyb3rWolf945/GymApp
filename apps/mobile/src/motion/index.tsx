@@ -1,13 +1,15 @@
 import { type ReactNode, useCallback, useEffect, useRef, useState } from 'react';
 import { Animated, Easing, Platform, type StyleProp, type ViewStyle } from 'react-native';
 import * as Haptics from 'expo-haptics';
-import { useFocusEffect } from 'expo-router';
+import { useFocusEffect, usePathname } from 'expo-router';
 import { type MotionEasing, motion } from '../theme/tokens';
 import { type FeedbackEvent, type StepDirection, countUpValue, createCelebrationLedger, createVisitTracker, durationFor, hapticFor, pressScale, revealDelay, revealsIn, slideOffset } from './logic';
+import { transitionDuration, transitionFor, transitionOffset } from './navigation';
 import { useReducedMotion } from './useReducedMotion';
 
 export { useReducedMotion } from './useReducedMotion';
 export * from './logic';
+export * from './navigation';
 
 /** A motion token easing as an Animated easing function. */
 export const easing = (name: MotionEasing) => {
@@ -84,6 +86,48 @@ export function useConfirmPulse() {
  * Cross-fades a screen in each time it comes into focus (switching tabs). Works the same on the web and on phones, so
  * it does not rely on the navigator's own animation. Reduced motion: no fade, the screen is simply there.
  */
+/**
+ * A screen arriving: on the web it fades in and slides a little (from the right for a push, up for a detail sheet) each
+ * time it comes into focus, so every page change moves, push and pop alike. On phones the navigator already slides, so
+ * this does nothing there. Reduced motion: a short fade. Tabs have `FocusFade`; screens with their own entrance are skipped.
+ */
+export function ScreenTransition({ children }: { children: ReactNode }) {
+  const reduced = useReducedMotion();
+  const kind = transitionFor(usePathname());
+  // Like `FocusFade`: with reduced motion the screen is simply there (no animation timer runs, so nothing waits on a clock).
+  const active = Platform.OS === 'web' && !reduced && (kind === 'push' || kind === 'sheet');
+  const progress = useRef(new Animated.Value(active ? 0 : 1)).current;
+  useFocusEffect(
+    useCallback(() => {
+      if (!active) {
+        progress.setValue(1);
+        return;
+      }
+      progress.setValue(0);
+      const run = Animated.timing(progress, { toValue: 1, duration: transitionDuration(false), easing: easing('enter'), useNativeDriver: true });
+      run.start();
+      return () => run.stop();
+    }, [active, progress]),
+  );
+  if (!active) return <>{children}</>;
+  const { x, y } = transitionOffset(kind, false);
+  return (
+    <Animated.View
+      testID="screen-transition"
+      style={{
+        flex: 1,
+        opacity: progress,
+        transform: [
+          { translateX: progress.interpolate({ inputRange: [0, 1], outputRange: [x, 0] }) },
+          { translateY: progress.interpolate({ inputRange: [0, 1], outputRange: [y, 0] }) },
+        ],
+      }}
+    >
+      {children}
+    </Animated.View>
+  );
+}
+
 export function FocusFade({ children }: { children: ReactNode }) {
   const reduced = useReducedMotion();
   const opacity = useRef(new Animated.Value(1)).current;
