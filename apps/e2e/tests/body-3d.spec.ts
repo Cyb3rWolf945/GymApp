@@ -61,16 +61,19 @@ test('the 3D body (or, where this browser cannot draw it, the muscle list) shows
   const canvas = page.getByTestId('body-3d');
   const flat = hero(page).getByTestId('development-list');
   await expect(canvas.or(flat).first()).toBeVisible({ timeout: 20_000 });
+  // Each step gives up after a few seconds (not the whole test's 90): if a slow renderer swaps in the list mid-test the
+  // controls are gone, which the catch below accepts, instead of one step waiting out the test.
+  const T = { timeout: 8_000 };
   if (await canvas.count()) {
     try {
-    const angle = async () => Number(await canvas.getAttribute('data-angle'));
-    await hero(page).getByRole('button', { name: h.reset, exact: true }).click();
-    await hero(page).getByRole('checkbox', { name: h.back, exact: true }).click();
+    const angle = async () => Number(await canvas.getAttribute('data-angle', T));
+    await hero(page).getByRole('button', { name: h.reset, exact: true }).click(T);
+    await hero(page).getByRole('checkbox', { name: h.back, exact: true }).click(T);
     await expect.poll(async () => Math.abs(((await angle()) % (Math.PI * 2)) - Math.PI) < 0.1 || Math.abs(((await angle()) % (Math.PI * 2)) + Math.PI) < 0.1, { timeout: 5_000 }).toBe(true);
-    await hero(page).getByRole('checkbox', { name: h.front, exact: true }).click();
+    await hero(page).getByRole('checkbox', { name: h.front, exact: true }).click(T);
     await expect.poll(async () => Math.abs((await angle()) % (Math.PI * 2)) < 0.1, { timeout: 5_000 }).toBe(true);
     // Dragging turns it.
-    const box = (await canvas.boundingBox())!;
+    const box = (await canvas.boundingBox(T))!;
     const before = await angle();
     await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
     await page.mouse.down();
