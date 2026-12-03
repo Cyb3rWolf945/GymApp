@@ -11,7 +11,8 @@
     "test": "vitest run",
     "format": "prettier --write .",
     "gen:types": "tsx scripts/gen-types.ts",
-    "eval:redteam": "tsx scripts/record-eval.ts"
+    "eval:redteam": "tsx scripts/record-eval.ts",
+    "check:secrets": "node scripts/check-secrets.mjs"
   },
   "devDependencies": {
     "@electric-sql/pglite": "^0.6.0",
