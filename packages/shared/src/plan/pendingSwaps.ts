@@ -65,3 +65,6 @@ export function overlayPending(
   const mine = pending.filter((p) => p.jobId === jobId);
   return mine.length === 0 ? plan : applyMealSwaps(plan, mine.map(pendingRow));
 }
+
+/** The swaps of one person. Another person's swaps on the same device stay in the queue untouched: not shown, not sent, not dropped. */
+export const pendingForUser = (list: readonly PendingMealSwap[], userId: string | undefined): PendingMealSwap[] => (userId ? list.filter((p) => p.userId === userId) : []);

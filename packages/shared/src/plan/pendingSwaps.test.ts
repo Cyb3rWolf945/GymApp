@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { NutritionPlanSchema } from '../ai/schemas.ts';
 import {
+  pendingForUser,
   type PendingMealSwap,
   dropPending,
   isNetworkFailure,
@@ -77,5 +78,22 @@ describe('the waiting swaps', () => {
     const once = overlayPending(plan, [p('1')], 'job');
     expect(overlayPending(once, [p('1')], 'job')).toEqual(once);
     expect(pendingRow(p('1')).to_slug).toBe('b');
+  });
+});
+
+describe('two people on one device', () => {
+  const list = [p('1', { userId: 'a' }), p('2', { userId: 'b' }), p('3', { userId: 'a' })];
+  it('shows and sends only the signed-in person\'s swaps', () => {
+    expect(pendingForUser(list, 'a').map((x) => x.id)).toEqual(['1', '3']);
+    expect(pendingForUser(list, 'b').map((x) => x.id)).toEqual(['2']);
+  });
+  it('nobody signed in means nothing, and the list itself is not changed', () => {
+    expect(pendingForUser(list, undefined)).toEqual([]);
+    expect(pendingForUser(list, 'c')).toEqual([]);
+    expect(list).toHaveLength(3);
+  });
+  it('sending one person\'s swaps (dropping them from the queue) leaves the other\'s', () => {
+    const after = pendingForUser(list, 'a').reduce((acc, x) => dropPending(acc, x.id).list, list);
+    expect(after.map((x) => x.id)).toEqual(['2']);
   });
 });
