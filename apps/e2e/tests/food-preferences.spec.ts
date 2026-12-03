@@ -102,3 +102,11 @@ test('a bigger portion changes the meal in the plan and the totals', async ({ pa
       .first(),
   ).toBeVisible();
 });
+
+test('Profile has an entry that leads to the food preferences', async ({ page }) => {
+  await nutrition(page);
+  await page.goto('/profile');
+  await page.getByRole('button', { name: en.home.profile.tastes }).filter({ visible: true }).first().click();
+  await expect(page).toHaveURL(/\/nutrition/);
+  await expect(card(page).getByLabel(f.fieldLabel)).toBeVisible();
+});

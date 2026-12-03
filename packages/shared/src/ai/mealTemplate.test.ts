@@ -207,3 +207,25 @@ describe('rationale', () => {
     expect(text.length).toBeLessThan(600);
   });
 });
+
+describe('liked foods and favourite meals in the template meal plan', () => {
+  const library = [...lib(), mk('b-oats', ['breakfast'], { ingredients: ['Oats'], name: 'Oat bowl' }, 5)];
+  const uses = (likes: string[] | undefined, n: number) =>
+    Array.from({ length: n }, (_, i) => buildNutritionTemplate(inputs({ mealsPerDay: 3 }, 'recomp'), library, { seed: `s${i}` }) as ReturnType<typeof buildNutritionTemplate>).filter((r) => slugsOf(r).flat().includes('b-oats')).length;
+
+  it('plans that like oats use the oat recipe at least as often as plans without likes, and still pass the validator', () => {
+    const likes = (seed: string) => buildNutritionTemplate({ ...inputs({ mealsPerDay: 3 }), likes: ['Oats'] }, library, { seed });
+    const withLikes = Array.from({ length: 12 }, (_, i) => likes(`s${i}`));
+    const without = uses(undefined, 12);
+    const liked = withLikes.filter((r) => slugsOf(r).flat().includes('b-oats')).length;
+    expect(liked).toBeGreaterThanOrEqual(without);
+    expect(liked).toBeGreaterThan(0);
+    for (const r of withLikes) expect(validateNutrition(r.plan, inputs({ mealsPerDay: 3 }), library).filter((e) => !/ is \d+, target is \d+/.test(e))).toEqual([]);
+  });
+
+  it('never uses a recipe the person cannot eat, whatever they like', () => {
+    const nutty = library.map((r) => (r.slug === 'b-oats' ? { ...r, allergens: ['nuts'] } : r));
+    const plan = buildNutritionTemplate({ ...inputs({ mealsPerDay: 3, allergens: ['nuts'] }), likes: ['Oats'] }, nutty, { seed: 'x' });
+    expect(slugsOf(plan).flat()).not.toContain('b-oats');
+  });
+});

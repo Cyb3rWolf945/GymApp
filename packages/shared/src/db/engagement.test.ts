@@ -92,6 +92,15 @@ describe('top_swaps', () => {
     expect(rows.filter((r) => r.kind === 'meal')).toEqual([expect.objectContaining({ swaps: 1 })]);
     expect(Object.keys(rows[0]).sort()).toEqual(['kind', 'name', 'swaps']);
   });
+
+  it('does not count a portions change (a meal swapped for itself) as a swap', async () => {
+    const rc = await q<{ slug: string }>(`select slug from public.recipes order by slug limit 3`);
+    await db.exec(`insert into public.meal_swaps(user_id, job_id, day_index, meal_index, from_slug, to_slug, portions) values
+      ('${A}', '${id(201)}', 0, 1, '${rc[2].slug}', '${rc[2].slug}', 1.5), ('${B}', '${id(201)}', 0, 1, '${rc[2].slug}', '${rc[2].slug}', 2)`);
+    const meals = (await q<{ kind: string; name: string; swaps: number }>(`select * from public.top_swaps(10)`)).filter((r) => r.kind === 'meal');
+    expect(meals).toHaveLength(1); // only the real swap of the test above
+    expect(meals[0].swaps).toBe(1);
+  });
 });
 
 describe('prompt versions', () => {
