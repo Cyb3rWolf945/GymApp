@@ -20,5 +20,6 @@ export * from './store/listing.ts';
 export * from './notifications/index.ts';
 export * from './exercise/index.ts';
 export * from './checkin/index.ts';
+export * from './nutrition/index.ts';
 export * from './bodymap/index.ts';
 export * from './tour/index.ts';
