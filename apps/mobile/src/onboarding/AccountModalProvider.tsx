@@ -101,7 +101,7 @@ function PlanStep({ initial, onSkip, onDismiss, onCheckoutStart }: { initial: Pl
     secondary: <Button label={web ? t.seePlan : en.common.continue} variant="secondary" onPress={onSkip} />,
   });
   return (
-    <BottomSheet visible onClose={onDismiss} title={t.planTitle} closeLabel={en.common.close} dismissOnBackdrop={false} dialogFrom="medium" dialogMaxWidth={960} tall footer={picker.footer} focusKey="plan">
+    <BottomSheet visible onClose={onDismiss} title={t.planTitle} closeLabel={en.common.close} dismissOnBackdrop={false} openFull dialogFrom="medium" dialogMaxWidth={960} tall footer={picker.footer} focusKey="plan">
       <FadeSlideIn direction="forward">
         <View style={{ gap: 16 }}>
           <Text variant="small" tone="muted" accessibilityLiveRegion="polite">{t.stepIndicator(2)}</Text>

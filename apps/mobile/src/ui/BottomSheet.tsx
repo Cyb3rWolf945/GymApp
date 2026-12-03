@@ -1,7 +1,9 @@
-import { type ComponentRef, type ReactNode, useEffect, useRef } from 'react';
-import { AccessibilityInfo, Modal, Platform, Pressable, ScrollView, View, findNodeHandle } from 'react-native';
+import { type ComponentRef, type ReactNode, useEffect, useMemo, useRef, useState } from 'react';
+import { AccessibilityInfo, Animated, Modal, PanResponder, Platform, Pressable, ScrollView, View, findNodeHandle, useWindowDimensions } from 'react-native';
+import { en } from '../copy/en';
 import { useReducedMotion } from '../motion';
 import { useBreakpoint, useTheme } from '../theme';
+import { type SheetSnap, escapeClosesSheet, settleSheet, sheetHeights, toggleSnap } from './logic';
 import { Text } from './Text';
 
 interface Props {
@@ -20,6 +22,8 @@ interface Props {
   footer?: ReactNode;
   /** The sheet takes almost the full height (long content such as plan cards) instead of fitting its content. */
   tall?: boolean;
+  /** Phone: open at almost full height instead of half (a sheet with a lot to read and a pinned button). */
+  openFull?: boolean;
   /** When this changes while open, focus moves back to the dialog (a new step has a new title to announce). */
   focusKey?: string;
   children: ReactNode;
@@ -44,10 +48,49 @@ function useFocusOnOpen(visible: boolean, focusKey?: string) {
   return ref;
 }
 
-export function BottomSheet({ visible, onClose, title, closeLabel = 'Close', dismissOnBackdrop = true, dialogFrom = 'expanded', dialogMaxWidth = 520, footer, tall = false, focusKey, children }: Props) {
+export function BottomSheet({ visible, onClose, title, closeLabel = 'Close', dismissOnBackdrop = true, dialogFrom = 'expanded', dialogMaxWidth = 520, footer, tall = false, openFull = false, focusKey, children }: Props) {
   const { colors, radius, spacing } = useTheme();
   const bp = useBreakpoint();
   const focusRef = useFocusOnOpen(visible, focusKey);
+  const reduced = useReducedMotion();
+  const { height: windowHeight } = useWindowDimensions();
+  // Phone sheets: a handle to drag (or press), two heights, and a drag down past the lower one closes the sheet.
+  const [snap, setSnap] = useState<SheetSnap>(openFull ? 'full' : 'half');
+  const drag = useRef(new Animated.Value(0)).current;
+  const latest = useRef({ snap, onClose, canClose: dismissOnBackdrop });
+  latest.current = { snap, onClose, canClose: dismissOnBackdrop };
+  useEffect(() => {
+    if (visible) setSnap(openFull ? 'full' : 'half');
+    drag.setValue(0);
+  }, [visible, drag, openFull]);
+  const handle = useMemo(
+    () =>
+      PanResponder.create({
+        onStartShouldSetPanResponder: () => true,
+        onMoveShouldSetPanResponder: (_e, g) => Math.abs(g.dy) > 6 && Math.abs(g.dy) > Math.abs(g.dx),
+        onPanResponderMove: (_e, g) => drag.setValue(Math.max(0, g.dy)),
+        onPanResponderRelease: (_e, g) => {
+          // A press without a drag switches the height; a drag settles where it was let go.
+          const to = Math.abs(g.dy) < 6 && Math.abs(g.dx) < 6 ? toggleSnap(latest.current.snap) : settleSheet(latest.current.snap, g.dy, g.vy);
+          // A sheet that must be answered (no tapping outside) is not closed by a drag either.
+          if (to === 'close') {
+            if (latest.current.canClose) latest.current.onClose();
+          } else setSnap(to);
+          if (reduced) drag.setValue(0);
+          else Animated.spring(drag, { toValue: 0, useNativeDriver: true }).start();
+        },
+        onPanResponderTerminate: () => drag.setValue(0),
+      }),
+    [drag, reduced],
+  );
+  const heights = sheetHeights(windowHeight);
+  // Esc closes the sheet on the web (the modal does not do it by itself), unless the sheet must be answered.
+  useEffect(() => {
+    if (!visible || Platform.OS !== 'web') return;
+    const onKey = (e: KeyboardEvent) => escapeClosesSheet(e.key, latest.current.canClose) && latest.current.onClose();
+    document.addEventListener('keydown', onKey);
+    return () => document.removeEventListener('keydown', onKey);
+  }, [visible]);
   // Slides up from the bottom, or only fades with reduced motion.
   const sheetAnimation = useReducedMotion() ? 'fade' : 'slide';
   /** The dimmed area behind the sheet: a close button, or just a dim layer when tapping outside must do nothing. */
@@ -79,11 +122,13 @@ export function BottomSheet({ visible, onClose, title, closeLabel = 'Close', dis
       </Modal>
     );
   }
+  // "half" of a sheet that is not `tall` is the height of its content (as before); `tall` sheets open at about half the window.
+  const sheetHeight = snap === 'full' ? heights.full : tall ? heights.half : undefined;
   return (
     <Modal visible={visible} transparent animationType={sheetAnimation} onRequestClose={onClose}>
       {backdrop('fill')}
-      <View
-        ref={focusRef}
+      <Animated.View
+        ref={focusRef as never}
         tabIndex={-1}
         accessibilityViewIsModal
         role="dialog"
@@ -91,7 +136,8 @@ export function BottomSheet({ visible, onClose, title, closeLabel = 'Close', dis
         aria-label={title}
         style={{
           maxHeight: '90%',
-          ...(tall ? { height: '90%' } : null),
+          ...(sheetHeight ? { height: sheetHeight } : null),
+          transform: [{ translateY: drag }],
           backgroundColor: colors.surface,
           borderTopLeftRadius: radius.lg,
           borderTopRightRadius: radius.lg,
@@ -100,11 +146,31 @@ export function BottomSheet({ visible, onClose, title, closeLabel = 'Close', dis
           gap: spacing.lg,
         }}
       >
-        <View style={{ alignSelf: 'center', width: 40, height: 4, borderRadius: 2, backgroundColor: colors.divider }} />
+        {/* The handle: drag it, or press it (or Enter/Space) to switch between the two heights. */}
+        <View
+          {...handle.panHandlers}
+          testID="sheet-handle"
+          accessible
+          accessibilityRole="button"
+          accessibilityLabel={snap === 'half' ? en.common.sheetMore : en.common.sheetLess}
+          tabIndex={0}
+          {...({
+            // Web only: Enter or Space on the focused handle switches the height.
+            onKeyDown: (e: { key: string; preventDefault: () => void }) => {
+              if (e.key === 'Enter' || e.key === ' ') {
+                e.preventDefault();
+                setSnap(toggleSnap(snap));
+              }
+            },
+          } as object)}
+          style={{ alignSelf: 'center', minWidth: 72, minHeight: 28, alignItems: 'center', justifyContent: 'center', marginTop: -spacing.md, marginBottom: -spacing.xs }}
+        >
+          <View style={{ width: 40, height: 4, borderRadius: 2, backgroundColor: colors.divider }} />
+        </View>
         {title ? <Text variant="heading" accessibilityRole="header">{title}</Text> : null}
-        <ScrollView style={tall ? { flex: 1 } : undefined} keyboardShouldPersistTaps="handled" contentContainerStyle={{ gap: spacing.lg }}>{children}</ScrollView>
+        <ScrollView style={sheetHeight ? { flex: 1 } : undefined} keyboardShouldPersistTaps="handled" contentContainerStyle={{ gap: spacing.lg }}>{children}</ScrollView>
         {footer ? <View style={{ gap: spacing.sm }}>{footer}</View> : null}
-      </View>
+      </Animated.View>
     </Modal>
   );
 }

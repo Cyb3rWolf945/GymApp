@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { MAX_TOASTS, TOAST_MS, dismissToast, remainingAfterPause, swipeDismisses, toastLifetime, toastPlacement, fractionOf, progressFraction, pushToast, selectLoadState, snapToStep, valueFromPosition, type ToastItem } from './logic';
+import { MAX_TOASTS, escapeClosesSheet, sheetHeights, settleSheet, toggleSnap, TOAST_MS, dismissToast, remainingAfterPause, swipeDismisses, toastLifetime, toastPlacement, fractionOf, progressFraction, pushToast, selectLoadState, snapToStep, valueFromPosition, type ToastItem } from './logic';
 
 describe('slider math', () => {
   it('snaps to the step and clamps', () => {
@@ -76,5 +76,35 @@ describe('toast timing and gestures', () => {
     expect(swipeDismisses(-90, 0.1)).toBe(true);
     expect(swipeDismisses(20, 1)).toBe(true);
     expect(swipeDismisses(30, 0.2)).toBe(false);
+  });
+});
+
+describe('phone sheet snap points', () => {
+  it('has a half and an almost full height', () => {
+    expect(sheetHeights(800)).toEqual({ half: 440, full: 720 });
+  });
+  it('the handle button toggles the two heights', () => {
+    expect(toggleSnap('half')).toBe('full');
+    expect(toggleSnap('full')).toBe('half');
+  });
+  it('a drag up opens fully, a drag down steps down and then closes', () => {
+    expect(settleSheet('half', -80, 0)).toBe('full');
+    expect(settleSheet('half', -10, -1)).toBe('full');
+    expect(settleSheet('full', 80, 0)).toBe('half');
+    expect(settleSheet('half', 80, 0)).toBe('close');
+    expect(settleSheet('half', 10, 1.2)).toBe('close');
+  });
+  it('a small drag changes nothing', () => {
+    expect(settleSheet('half', 20, 0.1)).toBe('half');
+    expect(settleSheet('full', -20, -0.1)).toBe('full');
+    expect(settleSheet('full', 0, 0)).toBe('full');
+  });
+});
+
+describe('Esc on a sheet', () => {
+  it('closes an ordinary sheet, not one that must be answered, and ignores other keys', () => {
+    expect(escapeClosesSheet('Escape', true)).toBe(true);
+    expect(escapeClosesSheet('Escape', false)).toBe(false);
+    expect(escapeClosesSheet('Enter', true)).toBe(false);
   });
 });
