@@ -20,6 +20,7 @@ export { ResponsiveGrid } from './ResponsiveGrid';
 export { Screen } from './Screen';
 export { Select, type SelectOption } from './Select';
 export { InlineSkeleton, Skeleton, ScreenSkeleton } from './Skeleton';
+export { SkeletonSwap } from './SkeletonSwap';
 export { Slider } from './Slider';
 export { StatTile } from './StatTile';
 export { Text } from './Text';
