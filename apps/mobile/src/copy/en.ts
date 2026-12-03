@@ -596,6 +596,7 @@ export const en = {
       settingsHint: 'Change your bar and plates in Settings.',
     },
     logSet: 'Log set',
+    setWeightHint: 'Set a weight to start',
     finish: 'Finish workout',
     resume: 'Resume workout',
     swap: 'Swap exercise',

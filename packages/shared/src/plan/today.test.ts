@@ -36,7 +36,7 @@ const recipes: RecipeCandidate[] = [
   { slug: 'big', name: 'Big bowl', diet: 'omnivore', kcal: 900, protein_g: 60, carbs_g: 90, fat_g: 25, allergens: [] },
   { slug: 'small', name: 'Small bowl', diet: 'omnivore', kcal: 400, protein_g: 30, carbs_g: 40, fat_g: 10, allergens: [] },
 ];
-const build = (date: Date, over: object = {}) => buildToday({ workoutResult, nutritionResult, date, exerciseNames: new Map([['squat', 'Back squat']]), recipes, ...over });
+const build = (date: Date, over: object = {}) => buildToday({ workoutResult, nutritionResult, date, exerciseNames: new Map([['squat', 'Back squat']]), exerciseBodyweight: new Map<string, boolean>(), recipes, ...over });
 
 describe('buildToday', () => {
   it('shows the right plan day on a training day, with names and estimated minutes', () => {

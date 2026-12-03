@@ -11,6 +11,8 @@ export interface PlanData {
   workoutResult: unknown;
   nutritionResult: unknown;
   exerciseNames: Map<string, string>;
+  /** True when the catalog says the exercise needs no equipment (bodyweight). */
+  exerciseBodyweight: Map<string, boolean>;
   recipes: RecipeCandidate[];
   preferredDays: Weekday[];
   /** Calorie/macro targets from the calc lib, when the profile is complete. */
@@ -79,7 +81,7 @@ export function PlanDataProvider({ children }: { children: ReactNode }) {
           ((p.days as { exercises?: { exerciseSlug: string }[] }[]) ?? []).flatMap((d) => (d.exercises ?? []).map((e) => e.exerciseSlug)));
         const recipeSlugs = slugsOf(nutritionResult, (p) =>
           ((p.days as { meals?: { recipeSlug: string }[] }[]) ?? []).flatMap((d) => (d.meals ?? []).map((m) => m.recipeSlug)));
-        const [{ exerciseNames, recipes }, profile] = await Promise.all([
+        const [{ exerciseNames, exerciseBodyweight, recipes }, profile] = await Promise.all([
           fetchCatalogNames([...new Set(exerciseSlugs)], [...new Set(recipeSlugs)]),
           supabase.from('profiles').select('sex,birth_date,height_cm,weight_kg,experience,onboarding').eq('user_id', user.id).maybeSingle(),
         ]);
@@ -105,7 +107,7 @@ export function PlanDataProvider({ children }: { children: ReactNode }) {
           if (ob.budget === 'low' || ob.budget === 'medium' || ob.budget === 'high') mealProfile.budget = ob.budget;
           if (profile.data.experience) swapProfile.level = profile.data.experience as string;
         }
-        if (active) setState({ status: 'ready', data: { workoutResult, nutritionResult, exerciseNames, recipes, preferredDays, targets, workoutJobId: jobs.workout_plan.id, swapProfile, nutritionJobId: jobs.nutrition_plan.id, mealProfile } });
+        if (active) setState({ status: 'ready', data: { workoutResult, nutritionResult, exerciseNames, exerciseBodyweight, recipes, preferredDays, targets, workoutJobId: jobs.workout_plan.id, swapProfile, nutritionJobId: jobs.nutrition_plan.id, mealProfile } });
       } catch {
         if (active) setState({ status: 'error' });
       }

@@ -9,6 +9,8 @@ export interface PlannedExercise {
   repsMin: number;
   repsMax: number;
   restSeconds: number;
+  /** Bodyweight exercise: no equipment, logged at 0 kg. */
+  bodyweight: boolean;
 }
 
 export interface Position {
@@ -50,6 +52,14 @@ export function prefillSet(
 }
 
 const trim = (n: number) => String(Math.round(n * 100) / 100);
+
+/**
+ * Whether a set can be logged. A loaded exercise needs a weight before you start; bodyweight (weightless) exercises
+ * are logged at 0 kg and are always allowed.
+ */
+export function canLogSet(weightKg: number, bodyweight: boolean): boolean {
+  return bodyweight || weightKg > 0;
+}
 
 /** "1:30" */
 export function formatRest(seconds: number): string {

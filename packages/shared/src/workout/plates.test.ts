@@ -135,7 +135,7 @@ describe('warm-up sets are not part of the work', () => {
     expect(detectPRs([heavyWarm, work], new Map([['barbell-back-squat', 100]]))).toHaveLength(1);
   });
   it('do not use up the planned sets, and do not set the next prefill', () => {
-    const planned = [{ slug: 'barbell-back-squat', name: 'Squat', sets: 3, repsMin: 5, repsMax: 5, restSeconds: 120 }];
+    const planned = [{ slug: 'barbell-back-squat', name: 'Squat', sets: 3, repsMin: 5, repsMax: 5, restSeconds: 120, bodyweight: false }];
     expect(nextPosition(planned, [warm, warm, warm])).toEqual({ exercise: 0, set: 0 });
     expect(nextPosition(planned, [warm, work])).toEqual({ exercise: 0, set: 1 });
     expect(prefillSet(planned[0], [warm], { weightKg: 100, reps: 5 })).toEqual({ weightKg: 100, reps: 5 });

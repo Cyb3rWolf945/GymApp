@@ -113,6 +113,7 @@ test.describe('responsive flows', () => {
     await signedInWithPlan(page);
     await button(page, en.home.startWorkout).click();
     await expect(page).toHaveURL(/\/workout/);
+    await button(page, 'Increase Weight').click(); // a set needs a weight first
     await button(page, en.workout.logSet).click();
     for (const width of [390, 1440]) {
       await page.setViewportSize({ width, height: 900 });
