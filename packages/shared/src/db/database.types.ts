@@ -239,6 +239,31 @@ export type Database = {
         };
         Update: Partial<Database['public']['Tables']['eval_runs']['Insert']>;
       };
+      exercise_edits: {
+        Row: {
+          id: string;
+          user_id: string;
+          job_id: string;
+          day_index: number;
+          exercise_slug: string;
+          sets: number;
+          reps_min: number;
+          reps_max: number;
+          created_at: string;
+        };
+        Insert: {
+          id?: string;
+          user_id?: string;
+          job_id: string;
+          day_index: number;
+          exercise_slug: string;
+          sets: number;
+          reps_min: number;
+          reps_max: number;
+          created_at?: string;
+        };
+        Update: Partial<Database['public']['Tables']['exercise_edits']['Insert']>;
+      };
       exercise_muscles: {
         Row: {
           exercise_id: string;

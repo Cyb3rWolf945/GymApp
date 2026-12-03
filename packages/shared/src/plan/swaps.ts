@@ -47,3 +47,41 @@ export function knownSwapSignals(
   const known = catalogSlugs instanceof Set ? catalogSlugs : new Set(catalogSlugs);
   return swapSignals(swaps, threshold).filter((slug) => known.has(slug));
 }
+
+export interface ExerciseEditRow {
+  day_index: number;
+  exercise_slug: string;
+  sets: number;
+  reps_min: number;
+  reps_max: number;
+  created_at: string;
+}
+
+/** The plan schema's own limits: an edited plan passes the same validation as a generated one. */
+export const EDIT_LIMITS = { sets: { min: 1, max: 8 }, reps: { min: 1, max: 50 } } as const;
+
+const inRange = (v: number, r: { min: number; max: number }) => Number.isInteger(v) && v >= r.min && v <= r.max;
+
+/** Whether these sets and reps are inside the safe bounds (and the reps range is not backwards). */
+export const validExerciseEdit = (sets: number, repsMin: number, repsMax: number): boolean =>
+  inRange(sets, EDIT_LIMITS.sets) && inRange(repsMin, EDIT_LIMITS.reps) && inRange(repsMax, EDIT_LIMITS.reps) && repsMin <= repsMax;
+
+/**
+ * Apply the user's sets and reps edits on top of the plan (after the swaps), newest edit of an exercise first. An edit applies
+ * only to the exercise that is in that day now, so an edit of an exercise that was swapped out is ignored; an edit outside
+ * the bounds is ignored too.
+ */
+export function applyExerciseEdits(plan: WorkoutPlan, edits: readonly ExerciseEditRow[]): WorkoutPlan {
+  const days = plan.days.map((d) => ({ ...d, exercises: d.exercises.map((e) => ({ ...e })) }));
+  const ordered = [...edits].sort((a, b) => a.created_at.localeCompare(b.created_at));
+  for (const e of ordered) {
+    if (!validExerciseEdit(e.sets, e.reps_min, e.reps_max)) continue;
+    const ex = days[e.day_index]?.exercises.find((x) => x.exerciseSlug === e.exercise_slug);
+    if (ex) {
+      ex.sets = e.sets;
+      ex.repsMin = e.reps_min;
+      ex.repsMax = e.reps_max;
+    }
+  }
+  return { ...plan, days };
+}

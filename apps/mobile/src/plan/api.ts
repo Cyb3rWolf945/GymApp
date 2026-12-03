@@ -299,3 +299,19 @@ export async function saveWorkoutSchedule(userId: string, schedule: readonly str
   const { error: e } = await supabase.from('profiles').update({ onboarding } as never).eq('user_id', userId);
   return !e;
 }
+
+/** Save new sets and reps for an exercise of the plan (own row, RLS). The plan view applies the newest one; returns its id (for Undo) or null. */
+export async function saveExerciseEdit(userId: string, jobId: string, dayIndex: number, slug: string, sets: number, repsMin: number, repsMax: number): Promise<string | null> {
+  const { data, error } = await supabase
+    .from('exercise_edits')
+    .insert({ user_id: userId, job_id: jobId, day_index: dayIndex, exercise_slug: slug, sets, reps_min: repsMin, reps_max: repsMax } as never)
+    .select('id')
+    .single();
+  return error || !data ? null : String((data as { id: string }).id);
+}
+
+/** Undo an edit: delete that row, so the exercise is back to what it was. */
+export async function deleteExerciseEdit(id: string): Promise<boolean> {
+  const { error } = await supabase.from('exercise_edits').delete().eq('id', id);
+  return !error;
+}
