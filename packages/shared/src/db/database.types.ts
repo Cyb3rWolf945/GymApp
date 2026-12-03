@@ -406,6 +406,31 @@ export type Database = {
         };
         Update: Partial<Database['public']['Tables']['ingredients']['Insert']>;
       };
+      meal_ingredient_edits: {
+        Row: {
+          id: string;
+          user_id: string;
+          job_id: string;
+          day_index: number;
+          meal_index: number;
+          recipe_slug: string;
+          from_ingredient: string;
+          to_ingredient: string;
+          created_at: string;
+        };
+        Insert: {
+          id?: string;
+          user_id?: string;
+          job_id: string;
+          day_index: number;
+          meal_index: number;
+          recipe_slug: string;
+          from_ingredient: string;
+          to_ingredient: string;
+          created_at?: string;
+        };
+        Update: Partial<Database['public']['Tables']['meal_ingredient_edits']['Insert']>;
+      };
       meal_swaps: {
         Row: {
           id: string;

@@ -25,7 +25,7 @@ beforeAll(async () => {
 afterAll(() => db.close());
 
 const userTables = ['workout_plans','workout_days','planned_exercises','workout_sessions','set_logs',
-  'nutrition_plans','meals','shopping_list_items','body_metrics','profiles','entitlements','generation_jobs','memory_facts','plan_swaps','exercise_edits','meal_swaps','food_preferences','consent_records','push_tokens','weekly_checkins'];
+  'nutrition_plans','meals','shopping_list_items','body_metrics','profiles','entitlements','generation_jobs','memory_facts','plan_swaps','exercise_edits','meal_swaps','meal_ingredient_edits','food_preferences','consent_records','push_tokens','weekly_checkins'];
 const adminTables = ['ai_call_logs','guardrail_events','analytics_events','admins','admin_audit_log',
   'prompt_versions','eval_runs','ad_creatives','ad_insights_daily','cost_entries','revenue_daily','stripe_events'];
 const catalog = ['exercises','exercise_muscles','recipes','ingredients','recipe_ingredients','plan_prices'];
@@ -509,5 +509,33 @@ describe('exercise_edits (#220)', () => {
   it('the edits go when the plan job or the account goes', async () => {
     await db.exec(`delete from public.generation_jobs where id = '${J1}'`);
     expect((await db.query(`select 1 from public.exercise_edits where user_id = '${U1}'`)).rows).toHaveLength(0);
+  });
+});
+
+describe('meal_ingredient_edits (#215)', () => {
+  const U1 = '00000000-0000-0000-0000-0000000000fd';
+  const U2 = '00000000-0000-0000-0000-0000000000fe';
+  const J1 = '00000000-0000-0000-0000-0000000000a1';
+  const J2 = '00000000-0000-0000-0000-0000000000a2';
+  const add = (u: string, job: string, from: string, to: string) =>
+    `insert into public.meal_ingredient_edits(user_id, job_id, day_index, meal_index, recipe_slug, from_ingredient, to_ingredient) values ('${u}', '${job}', 0, 0, 'bowl', '${from}', '${to}')`;
+  it('each user reads, adds and deletes only their own edits', async () => {
+    await db.exec(`insert into auth.users(id) values ('${U1}'), ('${U2}') on conflict do nothing`);
+    await db.exec(`insert into public.generation_jobs(id, user_id, kind) values ('${J1}', '${U1}', 'nutrition_plan'), ('${J2}', '${U2}', 'nutrition_plan')`);
+    await asUser(db, U1, () => db.query(add(U1, J1, 'Chicken', 'Tofu')));
+    await asUser(db, U2, () => db.query(add(U2, J2, 'Chicken', 'Lentils')));
+    const mine = await asUser(db, U1, async () => (await db.query<{ to_ingredient: string }>('select to_ingredient from public.meal_ingredient_edits')).rows);
+    expect(mine).toEqual([{ to_ingredient: 'Tofu' }]);
+    await expect(asUser(db, U1, () => db.query(add(U2, J2, 'Rice', 'Quinoa')))).rejects.toThrow(/row-level security/);
+    await asUser(db, U1, () => db.query(`delete from public.meal_ingredient_edits where user_id = '${U2}'`));
+    expect((await db.query(`select 1 from public.meal_ingredient_edits where user_id = '${U2}'`)).rows).toHaveLength(1);
+    await asUser(db, U1, () => db.query(`delete from public.meal_ingredient_edits where user_id = '${U1}'`)); // Undo
+    expect((await db.query(`select 1 from public.meal_ingredient_edits where user_id = '${U1}'`)).rows).toHaveLength(0);
+  });
+  it('refuses a swap of an ingredient for itself, and goes with the plan job', async () => {
+    await expect(asUser(db, U1, () => db.query(add(U1, J1, 'Tofu', 'Tofu')))).rejects.toThrow(/check constraint/);
+    await asUser(db, U1, () => db.query(add(U1, J1, 'Chicken', 'Tofu')));
+    await db.exec(`delete from public.generation_jobs where id = '${J1}'`);
+    expect((await db.query(`select 1 from public.meal_ingredient_edits where user_id = '${U1}'`)).rows).toHaveLength(0);
   });
 });

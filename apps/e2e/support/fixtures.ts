@@ -23,6 +23,14 @@ export const WORKOUT_PLAN = {
 
 const ingredient = (name: string, category: string, grams: number) => ({ grams, ingredients: { name, category, allergens: [] as string[] } });
 
+/** Ingredients with their macros per 100 g and allergens (the catalog the ingredient editor reads). */
+export const INGREDIENT_FACTS = [
+  ['Rolled oats', 'grains', 380, 13, 66, 7, []], ['Blueberries', 'produce', 57, 0.7, 14, 0.3, []], ['Chicken breast', 'meat', 165, 31, 0, 3.6, []],
+  ['Cooked rice', 'grains', 130, 2.7, 28, 0.3, []], ['Red lentils', 'legumes', 116, 9, 20, 0.4, []], ['Coconut milk', 'fats_oils', 197, 2, 3, 21, []],
+  ['Tofu', 'plant_protein', 76, 8, 2, 4.8, ['soy']], ['Salmon', 'fish_seafood', 208, 20, 0, 13, ['fish']], ['Avocado', 'produce', 160, 2, 9, 15, []],
+  ['Chickpeas', 'legumes', 164, 9, 27, 2.6, []],
+].map(([name, category, kcal, p, c, f, allergens]) => ({ name, category, allergens, kcal_per_100g: kcal, protein_per_100g: p, carbs_per_100g: c, fat_per_100g: f }));
+
 export const RECIPES = [
   { slug: 'oats-and-berries', name: 'Oats and berries', diet: 'vegetarian', kcal: 520, protein_g: 28, carbs_g: 70, fat_g: 14, servings: 1, instructions: 'Mix.\nServe.', recipe_ingredients: [ingredient('Rolled oats', 'grains', 80), ingredient('Blueberries', 'produce', 100)] },
   { slug: 'chicken-rice-bowl', name: 'Chicken rice bowl', diet: 'omnivore', kcal: 680, protein_g: 52, carbs_g: 75, fat_g: 16, servings: 1, instructions: 'Cook.\nServe.', recipe_ingredients: [ingredient('Chicken breast', 'meat', 180), ingredient('Cooked rice', 'grains', 200)] },

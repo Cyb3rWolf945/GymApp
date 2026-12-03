@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { ScrollView, View } from 'react-native';
 import { useLocalSearchParams, useRouter } from 'expo-router';
-import { NutritionPlanSchema, WorkoutPlanSchema, activeChecked, buildShoppingList, shoppingMealOptions, trainingWeekdays, validMealKey, type ShoppingRecipe } from '@gymapp/shared';
+import { NutritionPlanSchema, WorkoutPlanSchema, activeChecked, isVirtualSlug, buildShoppingList, shoppingMealOptions, trainingWeekdays, validMealKey, type ShoppingRecipe } from '@gymapp/shared';
 import { useAuth } from '../../src/auth/AuthProvider';
 import { en } from '../../src/copy/en';
 import { PlanGate } from '../../src/home/PlanGate';
@@ -55,14 +55,15 @@ function Shopping({ data }: { data: PlanData }) {
     setError(null);
     setRecipes(null);
     try {
-      const slugs = [...new Set(plan?.days.flatMap((d) => d.meals.map((m) => m.recipeSlug)) ?? [])];
+      // Meals with a swapped ingredient have their own recipe (already worked out in the plan data); the rest come from the library.
+      const slugs = [...new Set(plan?.days.flatMap((d) => d.meals.map((m) => m.recipeSlug)).filter((slug) => !isVirtualSlug(slug)) ?? [])];
       const [r, c] = await Promise.all([fetchShoppingRecipes(slugs), fetchCheckedItems(data.nutritionJobId)]);
-      setRecipes(r);
+      setRecipes(new Map([...r, ...data.shoppingOverrides]));
       setChecked(new Set(c));
     } catch {
       setError(t.loadError);
     }
-  }, [plan, data.nutritionJobId]);
+  }, [plan, data.nutritionJobId, data.shoppingOverrides]);
   useEffect(() => {
     void load();
   }, [load]);

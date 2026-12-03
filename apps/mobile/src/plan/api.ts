@@ -1,4 +1,4 @@
-import { type Allergen, type FoodPreference, type PreferenceKind, type JobRow, type PlanPriceRow, resolvePrices, type ShoppingRecipe, type PlanKind, type RecipeCandidate, PLAN_KINDS, deriveAllergens, expandEquipment, trainingSet } from '@gymapp/shared';
+import { type Allergen, type FoodPreference, type PreferenceKind, type JobRow, type PlanPriceRow, resolvePrices, type ShoppingRecipe, type PlanKind, type RecipeCandidate, PLAN_KINDS, deriveAllergens, expandEquipment, trainingSet, type EditableRecipe, type IngredientEditRow, type IngredientFacts } from '@gymapp/shared';
 import { supabase } from '../supabase';
 
 export async function fetchJobs(userId: string): Promise<JobRow[]> {
@@ -313,5 +313,66 @@ export async function saveExerciseEdit(userId: string, jobId: string, dayIndex: 
 /** Undo an edit: delete that row, so the exercise is back to what it was. */
 export async function deleteExerciseEdit(id: string): Promise<boolean> {
   const { error } = await supabase.from('exercise_edits').delete().eq('id', id);
+  return !error;
+}
+
+/** Every ingredient with its category, allergens and macros per 100 g: the catalog for "Edit ingredients". */
+export async function fetchIngredientFacts(): Promise<IngredientFacts[]> {
+  const { data, error } = await supabase.from('ingredients').select('name,category,allergens,kcal_per_100g,protein_per_100g,carbs_per_100g,fat_per_100g').order('name');
+  if (error) throw error;
+  return ((data ?? []) as unknown as (Omit<IngredientFacts, 'allergens'> & { allergens: string[] | null })[]).map((r) => ({
+    ...r,
+    allergens: r.allergens ?? [],
+    kcal_per_100g: r.kcal_per_100g === null ? null : Number(r.kcal_per_100g),
+    protein_per_100g: r.protein_per_100g === null ? null : Number(r.protein_per_100g),
+    carbs_per_100g: r.carbs_per_100g === null ? null : Number(r.carbs_per_100g),
+    fat_per_100g: r.fat_per_100g === null ? null : Number(r.fat_per_100g),
+  }));
+}
+
+/** Library recipes with their macros and ingredient rows, to apply ingredient swaps to. */
+export async function fetchEditableRecipes(slugs: string[]): Promise<Map<string, EditableRecipe>> {
+  if (!slugs.length) return new Map();
+  const { data, error } = await supabase
+    .from('recipes')
+    .select('slug,name,servings,kcal,protein_g,carbs_g,fat_g,recipe_ingredients(grams,ingredients(name,category))')
+    .in('slug', slugs);
+  if (error) throw error;
+  type Row = { slug: string; name: string; servings: number; kcal: number | null; protein_g: number | null; carbs_g: number | null; fat_g: number | null; recipe_ingredients: { grams: number; ingredients: { name: string; category: string | null } | null }[] };
+  return new Map(
+    ((data ?? []) as unknown as Row[]).map((r) => [
+      r.slug,
+      {
+        slug: r.slug,
+        name: r.name,
+        servings: Math.max(1, Number(r.servings) || 1),
+        kcal: Number(r.kcal ?? 0),
+        protein_g: Number(r.protein_g ?? 0),
+        carbs_g: Number(r.carbs_g ?? 0),
+        fat_g: Number(r.fat_g ?? 0),
+        ingredients: (r.recipe_ingredients ?? []).filter((i) => i.ingredients).map((i) => ({ name: i.ingredients!.name, category: i.ingredients!.category, grams: Number(i.grams) })),
+      },
+    ]),
+  );
+}
+
+/** The user's ingredient swaps for a nutrition plan job (own rows, RLS). */
+export async function fetchIngredientEdits(jobId: string): Promise<IngredientEditRow[]> {
+  const { data } = await supabase.from('meal_ingredient_edits').select('day_index,meal_index,recipe_slug,from_ingredient,to_ingredient,created_at').eq('job_id', jobId);
+  return (data ?? []) as IngredientEditRow[];
+}
+
+/** Save an ingredient swap for a meal; returns the row id (for Undo) or null. */
+export async function saveIngredientEdit(userId: string, jobId: string, dayIndex: number, mealIndex: number, recipeSlug: string, from: string, to: string): Promise<string | null> {
+  const { data, error } = await supabase
+    .from('meal_ingredient_edits')
+    .insert({ user_id: userId, job_id: jobId, day_index: dayIndex, meal_index: mealIndex, recipe_slug: recipeSlug, from_ingredient: from, to_ingredient: to } as never)
+    .select('id')
+    .single();
+  return error || !data ? null : String((data as { id: string }).id);
+}
+
+export async function deleteIngredientEdit(id: string): Promise<boolean> {
+  const { error } = await supabase.from('meal_ingredient_edits').delete().eq('id', id);
   return !error;
 }
