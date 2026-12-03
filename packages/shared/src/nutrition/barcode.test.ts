@@ -6,7 +6,7 @@ describe('isValidBarcode', () => {
     expect(isValidBarcode('6291041500213')).toBe(true);
   });
   it('accepts a real UPC-A (12 digits)', () => {
-    expect(isValidBarcode('036000291458')).toBe(true);
+    expect(isValidBarcode('036000291452')).toBe(true);
   });
   it('accepts a real EAN-8', () => {
     expect(isValidBarcode('96385074')).toBe(true);
@@ -16,7 +16,7 @@ describe('isValidBarcode', () => {
   });
   it('rejects a wrong check digit', () => {
     expect(isValidBarcode('6291041500214')).toBe(false); // correct ends in 3
-    expect(isValidBarcode('036000291452')).toBe(false); // correct ends in 8
+    expect(isValidBarcode('036000291458')).toBe(false); // correct ends in 2
   });
   it('rejects letters, wrong length and empty strings', () => {
     expect(isValidBarcode('400638133393A')).toBe(false);

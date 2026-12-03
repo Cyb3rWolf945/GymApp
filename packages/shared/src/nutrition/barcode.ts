@@ -4,12 +4,10 @@
 function gs1CheckDigit(digits: string): number {
   let sum = 0;
   for (let i = 0; i < digits.length; i++) {
-    const d = Number(digits[i]);
-    // Positions count from the RIGHT. The check digit we append is position 1 (weight 3); the rightmost input digit
-    // is then position 2 (weight 1), and so on. Odd positions → weight 3, even → weight 1.
-    const posFromRight = digits.length - i + 1;
-    const weight = posFromRight % 2 === 1 ? 3 : 1;
-    sum += d * weight;
+    // GS1: counting from the right of the data digits (the check digit itself is left out), the first digit has weight 3,
+    // the next 1, and so on, whatever the length.
+    const weight = (digits.length - i) % 2 === 1 ? 3 : 1;
+    sum += Number(digits[i]) * weight;
   }
   return (10 - (sum % 10)) % 10;
 }
