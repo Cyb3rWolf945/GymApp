@@ -44,7 +44,7 @@ export const LEGAL_DOCS: Record<LegalKind, LegalDoc> = {
     { heading: 'How we use it', body: 'To build your plans, track your progress, run subscriptions and keep the service safe. Plans are generated with AI providers. We send them only the information needed for your plan and never your name or email.' },
     { heading: 'Who receives it', body: 'Our hosting and database provider (Supabase), our payment provider (Stripe) and our AI providers (through OpenRouter). [Full list of processors and transfer safeguards goes here.]' },
     { heading: 'How long we keep it', body: 'Until you delete your account. Free-text safety logs are removed after 30 days. Payment records are kept as long as the law requires.' },
-    { heading: 'Your rights', body: 'You can access and download your data (Settings, Export my data), correct it, and delete your account and all your data (Settings, Delete account). You can also complain to your data protection authority. [Controller contact and DPO details go here.]' },
+    { heading: 'Your rights', body: 'You can access and download your data (Settings, Export my data) as a ZIP of CSV files, a structured and machine-readable format, or as a readable PDF summary, correct it, and delete your account and all your data (Settings, Delete account). You can also complain to your data protection authority. [Controller contact and DPO details go here.]' },
   ]),
   health: doc('health', 'Health disclaimer', [
     { heading: 'Not medical advice', body: "Fuelift gives general fitness and nutrition guidance. It isn't medical advice and it doesn't replace a doctor, physiotherapist or registered dietitian." },
