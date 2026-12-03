@@ -5,7 +5,7 @@ import { useAuth } from '../../src/auth/AuthProvider';
 import { en } from '../../src/copy/en';
 import { type MemoryFact, deleteMemoryFact, fetchMemoryFacts } from '../../src/plan/api';
 import { useTheme } from '../../src/theme';
-import { Button, Card, EmptyState, Screen, ScreenSkeleton, Text, useToast } from '../../src/ui';
+import { Button, Card, EmptyState, Screen, ScreenSkeleton, SkeletonSwap, Text, useToast } from '../../src/ui';
 
 const t = en.home.memory;
 
@@ -47,26 +47,26 @@ export default function Memory() {
         <Text variant="display">{t.title}</Text>
         <Text tone="muted">{t.body}</Text>
         {error && facts && facts.length > 0 ? <Text tone="danger" accessibilityRole="alert">{error}</Text> : null}
-        {facts === null ? (
-          <ScreenSkeleton title={false} cards={1} label={en.common.loading} />
-        ) : error && facts.length === 0 ? (
-          <EmptyState kind="error" title={error} actionLabel={en.common.retry} onAction={() => { setFacts(null); void load(); }} />
-        ) : facts.length === 0 ? (
-          <View style={{ flex: 1, justifyContent: 'center' }}>
-            <EmptyState title={t.empty} />
-          </View>
-        ) : (
-          <Card style={{ gap: spacing.xs }}>
-            {facts.map((f) => (
-              <View key={f.id} style={{ flexDirection: 'row', alignItems: 'center', gap: spacing.md, minHeight: 56, borderBottomWidth: 1, borderBottomColor: colors.divider }}>
-                <View style={{ flex: 1 }}>
-                  <Text variant="bodyStrong">{f.fact}</Text>
+        <SkeletonSwap loading={facts === null} skeleton={<ScreenSkeleton title={false} cards={1} label={en.common.loading} />}>
+          {error && facts && facts.length === 0 ? (
+            <EmptyState kind="error" title={error} actionLabel={en.common.retry} onAction={() => { setFacts(null); void load(); }} />
+          ) : facts && facts.length === 0 ? (
+            <View style={{ flex: 1, justifyContent: 'center' }}>
+              <EmptyState title={t.empty} />
+            </View>
+          ) : facts ? (
+            <Card style={{ gap: spacing.xs }}>
+              {facts.map((f) => (
+                <View key={f.id} style={{ flexDirection: 'row', alignItems: 'center', gap: spacing.md, minHeight: 56, borderBottomWidth: 1, borderBottomColor: colors.divider }}>
+                  <View style={{ flex: 1 }}>
+                    <Text variant="bodyStrong">{f.fact}</Text>
+                  </View>
+                  <Button label={t.delete} variant="ghost" onPress={() => void remove(f.id)} />
                 </View>
-                <Button label={t.delete} variant="ghost" onPress={() => void remove(f.id)} />
-              </View>
-            ))}
-          </Card>
-        )}
+              ))}
+            </Card>
+          ) : null}
+        </SkeletonSwap>
     </Screen>
   );
 }
