@@ -69,3 +69,21 @@ export function selectLoadState({ loaded, failed, count, hadData = false }: { lo
   if (!loaded) return 'loading';
   return count === 0 ? 'empty' : 'ready';
 }
+
+export type SheetSnap = 'half' | 'full';
+
+/** Heights of a phone sheet: about half the window, and almost all of it. */
+export const sheetHeights = (windowHeight: number): { half: number; full: number } => ({ half: Math.round(windowHeight * 0.55), full: Math.round(windowHeight * 0.9) });
+
+/** The other height: what the handle button does. */
+export const toggleSnap = (snap: SheetSnap): SheetSnap => (snap === 'half' ? 'full' : 'half');
+
+/**
+ * Where a drag of the handle leaves the sheet: `dy` is how far down it went (negative = up), `vy` its speed (px/ms, down is
+ * positive). Far enough or fast enough up opens it fully; down goes to the lower height, and past the lowest one closes it.
+ */
+export function settleSheet(current: SheetSnap, dy: number, vy: number): SheetSnap | 'close' {
+  if (dy <= -60 || vy <= -0.8) return 'full';
+  if (dy >= 60 || vy >= 0.8) return current === 'full' ? 'half' : 'close';
+  return current;
+}
