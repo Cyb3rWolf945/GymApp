@@ -1,14 +1,14 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { ScrollView, View } from 'react-native';
-import { useRouter } from 'expo-router';
-import { NutritionPlanSchema, WorkoutPlanSchema, activeChecked, buildShoppingList, trainingWeekdays, type ShoppingRecipe } from '@gymapp/shared';
+import { useLocalSearchParams, useRouter } from 'expo-router';
+import { NutritionPlanSchema, WorkoutPlanSchema, activeChecked, buildShoppingList, shoppingMealOptions, trainingWeekdays, validMealKey, type ShoppingRecipe } from '@gymapp/shared';
 import { useAuth } from '../../src/auth/AuthProvider';
 import { en } from '../../src/copy/en';
 import { PlanGate } from '../../src/home/PlanGate';
 import { type PlanData, PlanDataProvider } from '../../src/home/usePlanData';
 import { clearCheckedItems, fetchCheckedItems, fetchShoppingRecipes, setItemChecked } from '../../src/plan/api';
 import { useBreakpoint, useTheme } from '../../src/theme';
-import { Button, Card, EmptyState, Icon, type IconName, ListItem, ProgressBar, ResponsiveGrid, Screen, ScreenSkeleton, Text, useToast } from '../../src/ui';
+import { Button, Card, EmptyState, Icon, type IconName, ListItem, ProgressBar, ResponsiveGrid, Screen, ScreenSkeleton, Select, Text, useToast } from '../../src/ui';
 import { PageTour } from '../../src/tour/PageTour';
 
 const t = en.nutrition.shopping;
@@ -34,6 +34,7 @@ function Shopping({ data }: { data: PlanData }) {
   const bp = useBreakpoint();
   const { user } = useAuth();
   const router = useRouter();
+  const params = useLocalSearchParams<{ meal?: string }>();
   const toast = useToast();
   const [recipes, setRecipes] = useState<Map<string, ShoppingRecipe> | null>(null);
   const [checked, setChecked] = useState<Set<string>>(new Set());
@@ -66,7 +67,16 @@ function Shopping({ data }: { data: PlanData }) {
     void load();
   }, [load]);
 
-  const groups = useMemo(() => (plan && recipes ? buildShoppingList(plan, weekdays, recipes) : []), [plan, recipes, weekdays]);
+  // The chosen meal lives in the URL (`/shopping?meal=0-1`), so it survives a reload and can be shared; anything else is "All meals".
+  const meal = validMealKey(plan, Array.isArray(params.meal) ? params.meal[0] : params.meal);
+  const mealOptions = useMemo(() => {
+    const names = new Map(data.recipes.map((r) => [r.slug, r.name]));
+    return [
+      { value: '', label: t.allMeals },
+      ...(plan ? shoppingMealOptions(plan) : []).map((o) => ({ value: o.key, label: t.mealOption(en.home.dayType[o.dayType], o.slot, names.get(o.recipeSlug) ?? o.recipeSlug) })),
+    ];
+  }, [plan, data.recipes]);
+  const groups = useMemo(() => (plan && recipes ? buildShoppingList(plan, weekdays, recipes, meal) : []), [plan, recipes, weekdays, meal]);
   const done = useMemo(() => activeChecked(groups, checked), [groups, checked]);
   const total = groups.reduce((n, g) => n + g.items.length, 0);
 
@@ -127,6 +137,9 @@ function Shopping({ data }: { data: PlanData }) {
         {error && recipes ? <Text tone="danger" accessibilityRole="alert">{error}</Text> : null}
         {!recipes && !error ? <ScreenSkeleton title={false} cards={3} label={en.common.loading} /> : null}
         {recipes && total === 0 ? <EmptyState kind="list" title={t.empty} actionLabel={en.home.tabs.nutrition} onAction={() => router.replace('/nutrition')} /> : null}
+        {plan && plan.days.length > 0 ? (
+          <Select testID="shopping-meal" label={t.filter} options={mealOptions} value={meal ?? ''} onChange={(v) => router.setParams({ meal: v || undefined })} />
+        ) : null}
         {total > 0 ? <ProgressBar step={done.size} total={total} label={t.checkedCount(done.size, total)} /> : null}
         <ResponsiveGrid gap={spacing.lg}>
         {groups.map((g) => (

@@ -30,6 +30,27 @@ const categoryRank = (c: string) => {
 };
 export const OTHER_CATEGORY = 'other';
 
+/** Which meal of the plan: `dayIndex-mealIndex`, the same on every device while the plan stays the same. */
+export const shoppingMealKey = (dayIndex: number, mealIndex: number): string => `${dayIndex}-${mealIndex}`;
+
+export interface ShoppingMealOption {
+  key: string;
+  dayType: 'training' | 'rest';
+  /** The slot as the Nutrition screen names it ("Breakfast"). */
+  slot: string;
+  recipeSlug: string;
+}
+
+/** Every meal of the plan, in plan order, for the "filter by meal" list. */
+export function shoppingMealOptions(plan: NutritionPlan): ShoppingMealOption[] {
+  return plan.days.flatMap((d, i) => d.meals.map((m, j) => ({ key: shoppingMealKey(i, j), dayType: d.dayType, slot: m.name, recipeSlug: m.recipeSlug })));
+}
+
+/** The meal from the URL, or null (all meals) when it is missing or not in this plan. */
+export function validMealKey(plan: NutritionPlan | null, key: string | null | undefined): string | null {
+  return plan && key && shoppingMealOptions(plan).some((o) => o.key === key) ? key : null;
+}
+
 /**
  * Week's ingredients: each nutrition day counts once per weekday of its type, each meal is scaled by its
  * portions, quantities of the same ingredient are summed, and items are grouped by category.
@@ -38,12 +59,15 @@ export function buildShoppingList(
   plan: NutritionPlan,
   weekdays: { training: number; rest: number },
   recipes: ReadonlyMap<string, ShoppingRecipe>,
+  /** Only this meal's ingredients (a `shoppingMealKey`), with the same weekly amounts. Unknown key: an empty list. */
+  onlyMeal?: string | null,
 ): ShoppingGroup[] {
   const totals = new Map<string, { category: string; grams: number }>();
-  for (const day of plan.days) {
+  for (const [dayIndex, day] of plan.days.entries()) {
     const times = weekdays[day.dayType];
     if (times <= 0) continue;
-    for (const meal of day.meals) {
+    for (const [mealIndex, meal] of day.meals.entries()) {
+      if (onlyMeal && onlyMeal !== shoppingMealKey(dayIndex, mealIndex)) continue;
       const recipe = recipes.get(meal.recipeSlug);
       if (!recipe) continue;
       const factor = (meal.portions / Math.max(1, recipe.servings)) * times;
