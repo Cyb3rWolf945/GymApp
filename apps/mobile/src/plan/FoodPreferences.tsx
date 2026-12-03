@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { View } from 'react-native';
 import {
   type AddCheck,
@@ -37,7 +37,8 @@ export function FoodPreferences({ onChange }: { onChange: () => void }) {
   const [kind, setKind] = useState<PreferenceKind>('like');
   const [text, setText] = useState('');
   const [message, setMessage] = useState<string | null>(null);
-  const [busy, setBusy] = useState(false);
+  // Foods being saved right now: a second add of the same food must say "already on your list" even before the first save is back.
+  const pending = useRef<FoodPreference[]>([]);
 
   useEffect(() => {
     if (!user) return;
@@ -51,16 +52,18 @@ export function FoodPreferences({ onChange }: { onChange: () => void }) {
 
   const add = async (raw: string) => {
     if (!user) return;
-    const check = checkAddPreference(list, kind, raw);
+    const check = checkAddPreference([...list, ...pending.current], kind, raw);
     if (check !== 'ok') return setMessage(MESSAGES[check]);
     const name = cleanPreference(raw)!;
-    setBusy(true);
+    const saving: FoodPreference = { kind, name };
+    pending.current = [...pending.current, saving];
     setMessage(null);
     const row = await addFoodPreference(user.id, kind, name);
-    setBusy(false);
+    pending.current = pending.current.filter((p) => p !== saving);
     if (!row) return setMessage(f.saveError);
     setList((l) => [...l, row]);
-    setText('');
+    // Keep what was typed in the meantime.
+    setText((t) => (t === raw ? '' : t));
     toast.show(f.added(name), 'success');
     onChange();
   };
@@ -101,7 +104,7 @@ export function FoodPreferences({ onChange }: { onChange: () => void }) {
           {message}
         </Text>
       ) : null}
-      <Button label={f.add} loading={busy} onPress={() => void add(text)} />
+      <Button label={f.add} onPress={() => void add(text)} />
       {PREFERENCE_KINDS.map((k) => {
         const rows = list.filter((p) => p.kind === k);
         return rows.length > 0 ? (
