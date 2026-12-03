@@ -1,11 +1,11 @@
 import { Suspense, lazy, useEffect, useMemo, useState } from 'react';
 import { Platform, View } from 'react-native';
-import { type Development, type MuscleId, type MuscleStat, bodyShape, muscleLabel } from '@gymapp/shared';
+import { type Development, type MuscleId, bodyShape, drawnMuscles, muscleLabel } from '@gymapp/shared';
 import { en } from '../copy/en';
 import { useReducedMotion } from '../motion';
 import { mixColors, useTheme } from '../theme';
-import { Button, Card, Chip, Skeleton, Text } from '../ui';
-import { MuscleMap, heatPaint } from './MuscleMap';
+import { Button, Card, Chip, ListItem, Skeleton, Text } from '../ui';
+import { heatPaint } from './heat';
 import type { ViewCommand } from './body3dTypes';
 import { useBodyProfile } from './useBodyProfile';
 
@@ -49,9 +49,9 @@ export function BodyHero({ development, selected, onSelect, weightKg }: { develo
   useEffect(() => setCanGl(webglAvailable()), []);
   const use3D = canGl && !reduced && !slow && !forcedFlat();
 
-  // The flat map reads sets; map the relative score onto the same bands so it shows the same ramp (1.0 = the top band).
-  const flatStats = useMemo(
-    () => new Map([...development.scores].map(([id, s]) => [id, { muscle: id, sets: Math.round(s * 22 * 10) / 10, lastTrained: null, topExercises: [] } satisfies MuscleStat])),
+  // Without 3D: every muscle as a list, most developed first, with the same ramp colour as a dot. Untrained ones open too.
+  const flatList = useMemo(
+    () => drawnMuscles().map((id) => [id, development.scores.get(id) ?? 0] as const).sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0])),
     [development.scores],
   );
   const send = (kind: ViewCommand['kind']) => {
@@ -94,14 +94,17 @@ export function BodyHero({ development, selected, onSelect, weightKg }: { develo
               </View>
             </>
           ) : (
-            <MuscleMap view={view} stats={flatStats} onSelect={onSelect} selected={selected} />
-          )}
-          {!use3D ? (
-            <View style={{ flexDirection: 'row', gap: spacing.sm }}>
-              <Chip label={p.front} selected={view === 'front'} onPress={() => setView('front')} />
-              <Chip label={p.back} selected={view === 'back'} onPress={() => setView('back')} />
+            <View testID="development-list">
+              {flatList.map(([id, score]) => (
+                <ListItem
+                  key={id}
+                  title={muscleLabel(id)}
+                  leading={<View style={{ width: 12, height: 12, borderRadius: 6, backgroundColor: heatPaint(score, colors.heat).fill }} />}
+                  onPress={() => onSelect(id)}
+                />
+              ))}
             </View>
-          ) : null}
+          )}
           {/* The key: the ramp from least to most developed. */}
           <View testID="development-legend" accessible={false} style={{ gap: spacing.xs }}>
             <View style={{ flexDirection: 'row', gap: spacing.xs }}>

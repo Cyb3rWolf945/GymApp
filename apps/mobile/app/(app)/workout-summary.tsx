@@ -1,7 +1,7 @@
 import { type ReactNode, useEffect, useMemo, useState } from 'react';
 import { View } from 'react-native';
 import { Redirect, useRouter } from 'expo-router';
-import { buildShareCard, detectPRs, pickLine, seedOf, shareCardText, volumeKg } from '@gymapp/shared';
+import { buildShareCard, detectPRs, pickLine, seedOf, shareCardText, volumeByExercise, volumeKg } from '@gymapp/shared';
 import { PopIn, useCelebrateOnce } from '../../src/motion';
 import { useCoachStyle } from '../../src/coach/useCoachStyle';
 import { en } from '../../src/copy/en';
@@ -65,11 +65,19 @@ export default function WorkoutSummary() {
   const share = async () => {
     const k = t.shareCard;
     const card = buildShareCard(
-      { title: active.dayName, sets: stats.sets, minutes: stats.minutes, volumeKg: stats.volume, prs: stats.prs.map((p) => ({ name: nameOf(p.slug), e1rm: p.e1rm, previous: p.previous })) },
+      {
+        title: active.dayName,
+        sets: stats.sets,
+        minutes: stats.minutes,
+        volumeKg: stats.volume,
+        prs: stats.prs.map((p) => ({ name: nameOf(p.slug), e1rm: p.e1rm, previous: p.previous })),
+        dateText: new Date(active.finishedAt ?? Date.now()).toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric', month: 'short' }),
+        exercises: volumeByExercise(active.logged, nameOf),
+      },
       { sets: k.sets, minutes: k.minutes, volume: k.volume, fallbackTitle: k.fallbackTitle },
     );
     setSharing(true);
-    const outcome = await shareSummary(card, { brand: k.brand, recordsTitle: k.recordsTitle, recordLine: k.record }, shareCardText(card, k.record, k.brand));
+    const outcome = await shareSummary(card, { brand: k.brand, recordsTitle: k.recordsTitle, recordLine: k.record, topTitle: k.topTitle, topLine: k.topLine, badge: k.badge, headline: k.fallbackTitle }, shareCardText(card, k.record, k.brand));
     setSharing(false);
     if (outcome === 'downloaded') toast.show(t.shareDownloaded, 'success');
     else if (outcome === 'failed') toast.show(t.shareError, 'error');

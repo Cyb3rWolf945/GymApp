@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import { View } from 'react-native';
+import { ScrollView, View } from 'react-native';
 import { useRouter } from 'expo-router';
 import { NutritionPlanSchema, WorkoutPlanSchema, activeChecked, buildShoppingList, trainingWeekdays, type ShoppingRecipe } from '@gymapp/shared';
 import { useAuth } from '../../src/auth/AuthProvider';
@@ -7,8 +7,8 @@ import { en } from '../../src/copy/en';
 import { PlanGate } from '../../src/home/PlanGate';
 import { type PlanData, PlanDataProvider } from '../../src/home/usePlanData';
 import { clearCheckedItems, fetchCheckedItems, fetchShoppingRecipes, setItemChecked } from '../../src/plan/api';
-import { useTheme } from '../../src/theme';
-import { Button, Card, EmptyState, Icon, type IconName, ListItem, ProgressBar, ResponsiveGrid, Screen, ScreenSkeleton, Text } from '../../src/ui';
+import { useBreakpoint, useTheme } from '../../src/theme';
+import { Button, Card, EmptyState, Icon, type IconName, ListItem, ProgressBar, ResponsiveGrid, Screen, ScreenSkeleton, Text, useToast } from '../../src/ui';
 
 const t = en.nutrition.shopping;
 
@@ -30,8 +30,10 @@ const CATEGORY_ICONS: Record<string, IconName> = {
 
 function Shopping({ data }: { data: PlanData }) {
   const { spacing } = useTheme();
+  const bp = useBreakpoint();
   const { user } = useAuth();
   const router = useRouter();
+  const toast = useToast();
   const [recipes, setRecipes] = useState<Map<string, ShoppingRecipe> | null>(null);
   const [checked, setChecked] = useState<Set<string>>(new Set());
   const [error, setError] = useState<string | null>(null);
@@ -85,6 +87,36 @@ function Shopping({ data }: { data: PlanData }) {
     }
   };
 
+  /** Tick/untick every item in a group; each item persists like a single toggle (offline-safe). Undo restores the previous state. */
+  const toggleAll = async (group: (typeof groups)[number], target: boolean) => {
+    if (!user) return;
+    const before = checked;
+    const next = new Set(checked);
+    for (const i of group.items) {
+      if (target) next.add(i.label);
+      else next.delete(i.label);
+    }
+    setChecked(next);
+    let ok = true;
+    for (const i of group.items) {
+      ok = (await setItemChecked(user.id, data.nutritionJobId, i.label, i.grams, target)) && ok;
+    }
+    if (!ok) {
+      setChecked(before);
+      setError(t.saveError);
+      return;
+    }
+    toast.show(target ? t.checkedAll : t.uncheckedAll, 'success', {
+      action: {
+        label: t.undo,
+        onPress: () => {
+          setChecked(before);
+          void Promise.all(group.items.map((i) => setItemChecked(user.id, data.nutritionJobId, i.label, i.grams, before.has(i.label))));
+        },
+      },
+    });
+  };
+
   return (
     <Screen variant="dashboard">
         <Text variant="display">{t.title}</Text>
@@ -96,21 +128,37 @@ function Shopping({ data }: { data: PlanData }) {
         {total > 0 ? <ProgressBar step={done.size} total={total} label={t.checkedCount(done.size, total)} /> : null}
         <ResponsiveGrid gap={spacing.lg}>
         {groups.map((g) => (
-          <Card key={g.category} style={{ gap: spacing.xs }}>
+          <Card key={g.category} style={{ gap: spacing.xs, height: bp === 'compact' ? 320 : 360 }}>
             <View style={{ flexDirection: 'row', alignItems: 'center', gap: spacing.sm }}>
               <Icon name={CATEGORY_ICONS[g.category] ?? 'cart'} size={22} tone="accent" />
               <Text variant="heading">{t.categories[g.category] ?? g.category}</Text>
             </View>
-            {g.items.map((i) => (
-              <ListItem
-                key={i.label}
-                title={i.label}
-                checked={done.has(i.label)}
-                leading={<Icon name={done.has(i.label) ? 'checkmark-circle' : 'ellipse-outline'} size={26} tone={done.has(i.label) ? 'accent' : 'muted'} />}
-                onPress={() => void toggle(i.label, i.grams)}
-                trailing={<Text tone="muted">{i.quantity}</Text>}
-              />
-            ))}
+            {(() => {
+              const checkedCount = g.items.filter((i) => done.has(i.label)).length;
+              const allChecked = checkedCount === g.items.length;
+              return (
+                <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: spacing.sm }}>
+                  <Text variant="small" tone="muted">{t.checkedCount(checkedCount, g.items.length)}</Text>
+                  <Button
+                    label={allChecked ? t.uncheckAll : t.checkAll}
+                    variant="ghost"
+                    onPress={() => void toggleAll(g, !allChecked)}
+                  />
+                </View>
+              );
+            })()}
+            <ScrollView style={{ flexGrow: 1, flexShrink: 1 }} showsVerticalScrollIndicator={bp !== 'compact'}>
+              {g.items.map((i) => (
+                <ListItem
+                  key={i.label}
+                  title={i.label}
+                  checked={done.has(i.label)}
+                  leading={<Icon name={done.has(i.label) ? 'checkmark-circle' : 'ellipse-outline'} size={26} tone={done.has(i.label) ? 'accent' : 'muted'} />}
+                  onPress={() => void toggle(i.label, i.grams)}
+                  trailing={<Text tone="muted">{i.quantity}</Text>}
+                />
+              ))}
+            </ScrollView>
           </Card>
         ))}
         </ResponsiveGrid>

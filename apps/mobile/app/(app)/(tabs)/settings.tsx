@@ -104,12 +104,16 @@ function SettingsTab() {
           <Text variant="heading">{en.plateSettings.title}</Text>
           <Text tone="muted">{en.plateSettings.body}</Text>
           <Text variant="bodyStrong">{en.plateSettings.bar(plates.config.unit)}</Text>
-          <TextField
-            value={barText ?? String(plates.config.bar)}
-            onChangeText={setBarText}
-            keyboardType="decimal-pad"
-            accessibilityLabel={en.plateSettings.bar(plates.config.unit)}
-          />
+          <View style={{ flexDirection: 'row', alignItems: 'center', gap: spacing.sm }}>
+            <TextField
+              value={barText ?? String(plates.config.bar)}
+              onChangeText={setBarText}
+              keyboardType="decimal-pad"
+              accessibilityLabel={en.plateSettings.bar(plates.config.unit)}
+              style={{ width: 96, minHeight: 44, textAlign: 'center', paddingHorizontal: spacing.sm, paddingVertical: spacing.xs }}
+            />
+            <Text variant="bodyStrong">{plates.config.unit}</Text>
+          </View>
           <Text variant="bodyStrong">{en.plateSettings.plates(plates.config.unit)}</Text>
           <ChipGroup
             multiple

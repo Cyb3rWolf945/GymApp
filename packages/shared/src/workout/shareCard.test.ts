@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { MAX_CARD_RECORDS, buildShareCard, groupThousands, shareCardText } from './shareCard';
+import { MAX_CARD_EXERCISES, MAX_CARD_RECORDS, buildShareCard, groupThousands, shareCardText, volumeByExercise } from './shareCard';
 
 const labels = { sets: 'Sets', minutes: 'Minutes', volume: 'kg lifted', fallbackTitle: 'Workout done' };
 const base = { title: 'Upper body', sets: 14, minutes: 52, volumeKg: 12840, prs: [] as { name: string; e1rm: number; previous: number }[] };
@@ -49,5 +49,30 @@ describe('groupThousands and the text version', () => {
   it('says the same in plain text', () => {
     const card = buildShareCard({ ...base, prs: [{ name: 'Squat', e1rm: 120, previous: 110 }] }, labels);
     expect(shareCardText(card, (n, e) => `PR: ${n} ${e} kg`, 'Fuelift')).toBe('Upper body\n14 sets · 52 minutes · 12,840 kg lifted\nPR: Squat 120 kg\nFuelift');
+  });
+});
+
+describe('the story card: date, sticker and top exercises', () => {
+  it('carries the date and shows the record sticker only with a record', () => {
+    expect(buildShareCard({ ...base, dateText: ' Tue 2 Dec ' }, labels).date).toBe('Tue 2 Dec');
+    expect(buildShareCard(base, labels).date).toBeNull();
+    expect(buildShareCard(base, labels).recordBadge).toBe(false);
+    expect(buildShareCard({ ...base, prs: [{ name: 'Squat', e1rm: 120, previous: 110 }] }, labels).recordBadge).toBe(true);
+  });
+  it('lists the three exercises with the most kg, grouped, ignoring empty ones', () => {
+    const exercises = [{ name: 'Row', volumeKg: 900 }, { name: 'Squat', volumeKg: 5200 }, { name: 'Curl', volumeKg: 300 }, { name: 'Bench press', volumeKg: 2500.4 }, { name: 'Rest', volumeKg: 0 }];
+    const c = buildShareCard({ ...base, exercises }, labels);
+    expect(c.topExercises).toHaveLength(MAX_CARD_EXERCISES);
+    expect(c.topExercises).toEqual([{ name: 'Squat', volume: '5,200' }, { name: 'Bench press', volume: '2,500' }, { name: 'Row', volume: '900' }]);
+    expect(buildShareCard(base, labels).topExercises).toEqual([]);
+  });
+  it('adds up the kg per exercise and leaves warm-ups out', () => {
+    const sets = [
+      { slug: 'squat', weightKg: 100, reps: 5 },
+      { slug: 'squat', weightKg: 100, reps: 5 },
+      { slug: 'squat', weightKg: 40, reps: 10, warmup: true },
+      { slug: 'row', weightKg: 50, reps: 10 },
+    ];
+    expect(volumeByExercise(sets, (s) => s.toUpperCase())).toEqual([{ name: 'SQUAT', volumeKg: 1000 }, { name: 'ROW', volumeKg: 500 }]);
   });
 });

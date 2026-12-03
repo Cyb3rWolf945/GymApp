@@ -11,7 +11,7 @@ import { FocusFade } from '../../../src/motion';
 import { en } from '../../../src/copy/en';
 import { fetchSets, fetchWeights, logWeight } from '../../../src/progress/api';
 import { BodyHero } from '../../../src/progress/BodyHero';
-import { MuscleMap, heatPaint } from '../../../src/progress/MuscleMap';
+import { heatPaint } from '../../../src/progress/heat';
 import { MuscleSheet } from '../../../src/progress/MuscleSheet';
 import { Reveal, useFirstVisit } from '../../../src/motion';
 import { supabase } from '../../../src/supabase';
@@ -244,12 +244,9 @@ function ProgressTab() {
             <Text variant="heading">{period === 7 ? p.mapTitle : p.mapTitle30}</Text>
             <Text tone="muted">{period === 7 ? p.mapBody : p.mapBody30}</Text>
             <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: spacing.sm }}>
-              <Chip label={p.front} selected={view === 'front'} onPress={() => setView('front')} />
-              <Chip label={p.back} selected={view === 'back'} onPress={() => setView('back')} />
               <Chip label={p.period7} selected={period === 7} onPress={() => setPeriod(7)} />
               <Chip label={p.period30} selected={period === 30} onPress={() => setPeriod(30)} />
             </View>
-            <MuscleMap view={view} stats={stats} onSelect={selectMuscle} selected={selected} />
             <View testID="heat-legend" accessible={false} importantForAccessibility="no-hide-descendants" style={{ gap: spacing.xs }}>
               <Text variant="small" tone="muted">{p.legendTitle}</Text>
               <View style={{ flexDirection: 'row', alignItems: 'flex-end', gap: spacing.xs }}>
