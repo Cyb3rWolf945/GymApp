@@ -88,3 +88,24 @@ describe('meal progress', () => {
     expect(dateKey(new Date(2026, 0, 5))).toBe('2026-01-05');
   });
 });
+
+describe('buildToday with an edited schedule', () => {
+  const plan = { plan: { split: 'upper_lower', rationale: 'x', days: [
+    { name: 'Upper', exercises: [{ exerciseSlug: 'push-up', sets: 3, repsMin: 8, repsMax: 10, rpe: 8, restSeconds: 60 }] },
+    { name: 'Lower', exercises: [{ exerciseSlug: 'bodyweight-squat', sets: 3, repsMin: 8, repsMax: 10, rpe: 8, restSeconds: 60 }] },
+  ] } };
+  const base = { workoutResult: plan, nutritionResult: null, exerciseNames: new Map(), exerciseBodyweight: new Map(), recipes: [] };
+  // 2026-11-23 is a Monday, 2026-11-24 a Tuesday, 2026-11-26 a Thursday.
+  // The app saves the new weekdays as the preferred days together with the order.
+  const on = (iso: string, workoutSchedule: ('mon' | 'tue' | 'thu')[]) =>
+    buildToday({ ...base, preferredDays: [...workoutSchedule], workoutSchedule, date: new Date(`${iso}T10:00:00`) }).workout;
+  it("moving Monday's workout to Tuesday puts it on Tuesday, and Monday is a rest day pointing at Tuesday", () => {
+    // The plan's days sit on Tuesday and Thursday now.
+    expect(on('2026-11-24', ['tue', 'thu'])).toMatchObject({ kind: 'workout', dayName: 'Upper' });
+    expect(on('2026-11-23', ['tue', 'thu'])).toMatchObject({ kind: 'rest', next: { weekday: 'tue', dayName: 'Upper' } });
+  });
+  it('a swapped order shows the other workout on each day, and the next day is the earliest one after today', () => {
+    expect(on('2026-11-23', ['thu', 'mon'])).toMatchObject({ kind: 'workout', dayName: 'Lower' });
+    expect(on('2026-11-24', ['thu', 'mon'])).toMatchObject({ kind: 'rest', next: { weekday: 'thu', dayName: 'Upper' } });
+  });
+});

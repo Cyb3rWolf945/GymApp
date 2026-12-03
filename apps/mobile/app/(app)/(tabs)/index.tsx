@@ -49,7 +49,7 @@ function Today({ data }: { data: PlanData }) {
   }, [day]);
 
   const view = useMemo(
-    () => buildToday({ workoutResult: data.workoutResult, nutritionResult: data.nutritionResult, preferredDays: data.preferredDays, date: now, exerciseNames: data.exerciseNames, exerciseBodyweight: data.exerciseBodyweight, recipes: data.recipes }),
+    () => buildToday({ workoutResult: data.workoutResult, nutritionResult: data.nutritionResult, preferredDays: data.preferredDays, workoutSchedule: data.workoutSchedule, date: now, exerciseNames: data.exerciseNames, exerciseBodyweight: data.exerciseBodyweight, recipes: data.recipes }),
     [data, now],
   );
   const { workout, meals } = view;

@@ -1,13 +1,14 @@
 import { Reveal, useFirstVisit } from '../../../src/motion';
-import { useMemo } from 'react';
+import { useMemo, useState } from 'react';
 import { useRouter } from 'expo-router';
 import { View } from 'react-native';
-import { WEEKDAY_LABELS, WorkoutPlanSchema, formatReps, trainingWeekdays } from '@gymapp/shared';
+import { WEEKDAY_LABELS, WorkoutPlanSchema, formatReps, scheduleFor } from '@gymapp/shared';
 import { FocusFade } from '../../../src/motion';
 import { en } from '../../../src/copy/en';
 import { PlanGate } from '../../../src/home/PlanGate';
+import { ScheduleSheet } from '../../../src/plan/ScheduleSheet';
 import { PlanOutdatedCard } from '../../../src/profile/PlanOutdatedCard';
-import type { PlanData } from '../../../src/home/usePlanData';
+import { usePlanData, type PlanData } from '../../../src/home/usePlanData';
 import { useTheme } from '../../../src/theme';
 import { Button, Card, ListItem, ResponsiveGrid, Screen, Text } from '../../../src/ui';
 
@@ -19,7 +20,9 @@ function Plan({ data }: { data: PlanData }) {
   const router = useRouter();
   const parsed = useMemo(() => WorkoutPlanSchema.safeParse((data.workoutResult as { plan?: unknown } | null)?.plan), [data]);
   const plan = parsed.success ? parsed.data : null;
-  const weekdays = plan ? trainingWeekdays(plan.days.length, data.preferredDays) : [];
+  const weekdays = plan ? scheduleFor(plan.days.length, data.preferredDays, data.workoutSchedule) : [];
+  const { reload } = usePlanData();
+  const [editing, setEditing] = useState(false);
   const nameOf = (slug: string) => data.exerciseNames.get(slug) ?? slug;
 
   return (
@@ -30,6 +33,13 @@ function Plan({ data }: { data: PlanData }) {
           <Text tone="muted">{t.update.hint}</Text>
           <Button label={t.update.action} variant="secondary" onPress={() => router.push('/update-plan')} />
         </Card>
+        {plan ? (
+          <Card style={{ gap: spacing.sm }}>
+            <Text tone="muted">{t.schedule.hint}</Text>
+            <Button label={t.schedule.action} variant="secondary" onPress={() => setEditing(true)} />
+            <ScheduleSheet visible={editing} onClose={() => setEditing(false)} data={data} dayNames={plan.days.map((d) => d.name)} onChanged={reload} />
+          </Card>
+        ) : null}
         <ResponsiveGrid gap={spacing.xl}>
         {plan?.days.map((d, i) => (
           <Reveal key={`${d.name}-${i}`} first={first} index={i}>

@@ -1,6 +1,7 @@
 import { WEEKDAYS } from '../onboarding/schema.ts';
 import { WorkoutPlanSchema } from '../ai/schemas.ts';
-import { trainingWeekdays, type Weekday } from '../plan/today.ts';
+import { scheduleFor } from '../plan/schedule.ts';
+import type { Weekday } from '../plan/today.ts';
 import { estimateSessionMinutes } from '../ai/validator.ts';
 
 // Workout-day reminders: who gets one, and what it says. Pure, so the Edge Function stays thin.
@@ -44,6 +45,7 @@ export interface ReminderDecision {
 export function decideReminder(args: {
   workoutResult: unknown;
   preferredDays?: readonly Weekday[];
+  workoutSchedule?: readonly Weekday[] | null;
   isoWeekday: number;
   trainedToday: boolean;
   name?: string | null;
@@ -51,7 +53,7 @@ export function decideReminder(args: {
   const plan = WorkoutPlanSchema.safeParse((args.workoutResult as { plan?: unknown } | null | undefined)?.plan);
   if (!plan.success) return { send: false, reason: 'no_plan' };
   const today = WEEKDAYS[Math.min(7, Math.max(1, args.isoWeekday)) - 1];
-  const schedule = trainingWeekdays(plan.data.days.length, args.preferredDays);
+  const schedule = scheduleFor(plan.data.days.length, args.preferredDays, args.workoutSchedule);
   const i = schedule.indexOf(today);
   if (i < 0) return { send: false, reason: 'rest_day' };
   if (args.trainedToday) return { send: false, reason: 'already_trained' };

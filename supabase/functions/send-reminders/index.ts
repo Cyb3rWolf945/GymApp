@@ -47,14 +47,15 @@ Deno.serve(async (req) => {
   ]);
   const planOf = new Map<string, unknown>();
   for (const j of (jobs ?? []) as { user_id: string; result: unknown }[]) if (!planOf.has(j.user_id)) planOf.set(j.user_id, j.result);
-  const preferredOf = new Map(((profiles ?? []) as { user_id: string; onboarding: { preferredDays?: Weekday[] } | null }[]).map((p) => [p.user_id, p.onboarding?.preferredDays]));
+  type OnboardingDays = { preferredDays?: Weekday[]; workoutSchedule?: Weekday[] } | null;
+  const onboardingOf = new Map(((profiles ?? []) as { user_id: string; onboarding: OnboardingDays }[]).map((p) => [p.user_id, p.onboarding]));
 
   const due: { c: Candidate; message: PushMessage }[] = [];
   let skipped = 0;
   for (const c of candidates) {
     // "Trained today" is judged in the device's own time zone.
     const trainedToday = ((sessions ?? []) as { user_id: string; started_at: string }[]).some((s) => s.user_id === c.user_id && localDateKey(s.started_at, c.tz) === c.local_date);
-    const d = decideReminder({ workoutResult: planOf.get(c.user_id), preferredDays: preferredOf.get(c.user_id) ?? [], isoWeekday: c.iso_weekday, trainedToday, name: c.display_name });
+    const d = decideReminder({ workoutResult: planOf.get(c.user_id), preferredDays: onboardingOf.get(c.user_id)?.preferredDays ?? [], workoutSchedule: onboardingOf.get(c.user_id)?.workoutSchedule ?? null, isoWeekday: c.iso_weekday, trainedToday, name: c.display_name });
     if (d.send && d.message) due.push({ c, message: pushMessage(c.token, d.message) });
     else skipped += 1;
   }

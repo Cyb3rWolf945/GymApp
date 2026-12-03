@@ -2,6 +2,7 @@ import { WEEKDAYS } from '../onboarding/schema.ts';
 import { NutritionPlanSchema, WorkoutPlanSchema, type NutritionPlan, type WorkoutPlan } from '../ai/schemas.ts';
 import { estimateSessionMinutes, nutritionDayTotals, type NutritionTotals } from '../ai/validator.ts';
 import type { RecipeCandidate } from '../ai/prompts.ts';
+import { scheduleFor } from './schedule.ts';
 
 // "Today" view model. The plan is a list of workout days, not dated sessions, so we map plan days
 // onto weekdays: the user's preferred days when they gave enough, otherwise an even default spread.
@@ -74,6 +75,8 @@ export function buildToday(args: {
   workoutResult: unknown;
   nutritionResult: unknown;
   preferredDays?: readonly Weekday[];
+  /** The user's own order of workouts over the week (plan day i on weekday i), when they edited it. */
+  workoutSchedule?: readonly Weekday[] | null;
   date: Date;
   exerciseNames: ReadonlyMap<string, string>;
   exerciseBodyweight: ReadonlyMap<string, boolean>;
@@ -87,7 +90,7 @@ export function buildToday(args: {
   let workout: TodayView['workout'] = null;
   if (wp.success) {
     const plan: WorkoutPlan = wp.data;
-    const schedule = trainingWeekdays(plan.days.length, args.preferredDays);
+    const schedule = scheduleFor(plan.days.length, args.preferredDays, args.workoutSchedule);
     const i = schedule.indexOf(today);
     isTraining = i >= 0;
     if (isTraining) {
@@ -110,8 +113,8 @@ export function buildToday(args: {
     } else {
       // Next training weekday after today (wrapping to next week).
       const order = WEEKDAYS.indexOf(today);
-      const nextIdx = schedule.findIndex((d) => WEEKDAYS.indexOf(d) > order);
-      const k = nextIdx >= 0 ? nextIdx : 0;
+      const byDay = schedule.map((d, i) => ({ i, at: WEEKDAYS.indexOf(d) })).sort((a, b) => a.at - b.at);
+      const k = (byDay.find((x) => x.at > order) ?? byDay[0])?.i ?? 0;
       workout = { kind: 'rest', next: schedule.length ? { weekday: schedule[k], dayName: plan.days[k].name } : null };
     }
   }

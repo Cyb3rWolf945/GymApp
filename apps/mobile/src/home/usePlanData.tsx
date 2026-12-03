@@ -15,6 +15,8 @@ export interface PlanData {
   exerciseBodyweight: Map<string, boolean>;
   recipes: RecipeCandidate[];
   preferredDays: Weekday[];
+  /** The user's own order of workouts over the week, when they edited it (plan day i on weekday i). */
+  workoutSchedule: Weekday[] | null;
   /** Calorie/macro targets from the calc lib, when the profile is complete. */
   targets: { training: Macros; rest: Macros } | null;
   /** The workout job the plan comes from (swaps are recorded against it). */
@@ -88,6 +90,7 @@ export function PlanDataProvider({ children }: { children: ReactNode }) {
 
         let targets: PlanData['targets'] = null;
         let preferredDays: Weekday[] = [];
+        let workoutSchedule: Weekday[] | null = null;
         const swapProfile: PlanData['swapProfile'] = { equipment: ['bodyweight'], contraindications: [], level: 'beginner' };
         const mealProfile: PlanData['mealProfile'] = { diet: 'omnivore', allergens: [], dislikes: [] };
         if (profile.data) {
@@ -96,8 +99,9 @@ export function PlanDataProvider({ children }: { children: ReactNode }) {
           } catch {
             targets = null;
           }
-          const ob = (profile.data.onboarding ?? {}) as { preferredDays?: Weekday[]; equipment?: string[]; contraindications?: string[]; diet?: Diet; allergens?: Allergen[]; dislikes?: string[]; cookingMinutes?: number; budget?: 'low' | 'medium' | 'high' };
+          const ob = (profile.data.onboarding ?? {}) as { preferredDays?: Weekday[]; workoutSchedule?: Weekday[]; equipment?: string[]; contraindications?: string[]; diet?: Diet; allergens?: Allergen[]; dislikes?: string[]; cookingMinutes?: number; budget?: 'low' | 'medium' | 'high' };
           if (Array.isArray(ob.preferredDays)) preferredDays = ob.preferredDays;
+          if (Array.isArray(ob.workoutSchedule)) workoutSchedule = ob.workoutSchedule;
           if (Array.isArray(ob.equipment) && ob.equipment.length) swapProfile.equipment = ob.equipment;
           if (Array.isArray(ob.contraindications)) swapProfile.contraindications = ob.contraindications;
           if (ob.diet) mealProfile.diet = ob.diet;
@@ -107,7 +111,7 @@ export function PlanDataProvider({ children }: { children: ReactNode }) {
           if (ob.budget === 'low' || ob.budget === 'medium' || ob.budget === 'high') mealProfile.budget = ob.budget;
           if (profile.data.experience) swapProfile.level = profile.data.experience as string;
         }
-        if (active) setState({ status: 'ready', data: { workoutResult, nutritionResult, exerciseNames, exerciseBodyweight, recipes, preferredDays, targets, workoutJobId: jobs.workout_plan.id, swapProfile, nutritionJobId: jobs.nutrition_plan.id, mealProfile } });
+        if (active) setState({ status: 'ready', data: { workoutResult, nutritionResult, exerciseNames, exerciseBodyweight, recipes, preferredDays, workoutSchedule, targets, workoutJobId: jobs.workout_plan.id, swapProfile, nutritionJobId: jobs.nutrition_plan.id, mealProfile } });
       } catch {
         if (active) setState({ status: 'error' });
       }

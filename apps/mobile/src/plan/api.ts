@@ -1,4 +1,4 @@
-import { type Allergen, type FoodPreference, type PreferenceKind, type JobRow, type PlanPriceRow, resolvePrices, type ShoppingRecipe, type PlanKind, type RecipeCandidate, PLAN_KINDS, deriveAllergens, expandEquipment } from '@gymapp/shared';
+import { type Allergen, type FoodPreference, type PreferenceKind, type JobRow, type PlanPriceRow, resolvePrices, type ShoppingRecipe, type PlanKind, type RecipeCandidate, PLAN_KINDS, deriveAllergens, expandEquipment, trainingSet } from '@gymapp/shared';
 import { supabase } from '../supabase';
 
 export async function fetchJobs(userId: string): Promise<JobRow[]> {
@@ -279,4 +279,17 @@ export async function fetchHasPaidPlan(userId: string): Promise<boolean> {
   if (error) return false;
   const status = (data as { status?: string } | null)?.status;
   return status === 'active' || status === 'trialing';
+}
+
+/**
+ * Save the user's own workout schedule on their own profile row (RLS: `user_id = auth.uid()`): the order of the workouts
+ * over the week, and the weekdays they train on (the preferred days, so the check-in and reminders follow it).
+ */
+export async function saveWorkoutSchedule(userId: string, schedule: readonly string[]): Promise<boolean> {
+  const { data, error } = await supabase.from('profiles').select('onboarding').eq('user_id', userId).maybeSingle();
+  if (error || !data) return false;
+  const stored = ((data as { onboarding?: unknown }).onboarding ?? {}) as Record<string, unknown>;
+  const onboarding = { ...stored, workoutSchedule: [...schedule], preferredDays: trainingSet(schedule as never) };
+  const { error: e } = await supabase.from('profiles').update({ onboarding } as never).eq('user_id', userId);
+  return !e;
 }
