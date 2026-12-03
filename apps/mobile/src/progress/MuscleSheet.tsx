@@ -1,8 +1,8 @@
-import { useEffect, useMemo, useState } from 'react';
-import { Pressable, View } from 'react-native';
+import { useEffect, useMemo, useRef, useState } from 'react';
+import { PanResponder, Pressable, View } from 'react-native';
 import { useRouter } from 'expo-router';
 import {
-  GROWTH_SETS_PER_WEEK, HEAT_INTENSITY, HEAT_LEVEL_LABELS, type LibraryExercise, type MuscleId, type MuscleSet, daysSinceTrained,
+  GROWTH_SETS_PER_WEEK, HEAT_INTENSITY, swipeStep, weeklySetsStatus, HEAT_LEVEL_LABELS, type LibraryExercise, type MuscleId, type MuscleSet, daysSinceTrained,
   muscleDetail, muscleLabel, muscleSequence, muscleView, trainNextCandidates,
 } from '@gymapp/shared';
 import { en } from '../copy/en';
@@ -80,6 +80,24 @@ export function MuscleSheet({ muscle, view, period, muscleSets, onSelect, onClos
   const previous = step(-1);
   const following = step(1);
 
+  // Swipe sideways to step through the muscles (phones); the arrows do the same. The handler reads the latest neighbours.
+  const stepTo = useRef<(by: 1 | -1) => void>(() => {});
+  stepTo.current = (by) => {
+    const to = by === 1 ? following : previous;
+    if (to) onSelect(to);
+  };
+  const swipe = useMemo(
+    () =>
+      PanResponder.create({
+        onMoveShouldSetPanResponder: (_e, g) => Math.abs(g.dx) > 12 && Math.abs(g.dx) > Math.abs(g.dy) * 1.5,
+        onPanResponderRelease: (_e, g) => {
+          const by = swipeStep(g.dx, g.dy);
+          if (by !== 0) stepTo.current(by);
+        },
+      }),
+    [],
+  );
+
   const openExercise = (slug: string) => {
     onClose();
     router.push({ pathname: '/exercise/[slug]', params: { slug } });
@@ -102,14 +120,13 @@ export function MuscleSheet({ muscle, view, period, muscleSets, onSelect, onClos
     const level = detail.heat;
     const bands = HEAT_LEVEL_LABELS[level];
     const heatName = p.heatNames[level];
-    const copy = p.muscles[muscle];
     const paint = heatPaint(HEAT_INTENSITY[level], colors.heat);
     const week = detail.weeks[detail.weeks.length - 1].sets;
     const values = detail.weeks.map((w) => w.sets);
     const days = daysSinceTrained(detail.lastTrained, now);
     return (
       <FadeSlideIn key={muscle}>
-        <View style={{ gap: spacing.lg }}>
+        <View testID="muscle-swipe" style={[{ gap: spacing.lg }, { userSelect: 'none' } as object]} {...swipe.panHandlers}>
           {/* Header: the muscle on a small body, its heat level, and the arrows. */}
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: spacing.lg }}>
             <View style={{ flex: 1, gap: spacing.md }}>
@@ -148,6 +165,7 @@ export function MuscleSheet({ muscle, view, period, muscleSets, onSelect, onClos
                   <Text variant="small" tone="muted">{d.guidelineShort}</Text>
                 </View>
                 <Text variant="small" tone="muted">{`${d.trendNow(week)}. ${d.guideline}`}</Text>
+                <Text testID="guideline-status" variant="bodyStrong">{d.guidelineStatus[weeklySetsStatus(week)]}</Text>
               </View>
 
               <View style={{ gap: spacing.xs }}>
@@ -193,7 +211,7 @@ export function MuscleSheet({ muscle, view, period, muscleSets, onSelect, onClos
 
           <View style={{ gap: spacing.xs }}>
             <Text variant="bodyStrong">{d.about}</Text>
-            <Text testID="muscle-about">{`${muscleLabel(muscle)}: ${copy.plain}. ${copy.about}`}</Text>
+            <Text testID="muscle-about">{p.muscleAbout[muscle]}</Text>
           </View>
         </View>
       </FadeSlideIn>

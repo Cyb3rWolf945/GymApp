@@ -1,3 +1,4 @@
+import { WEEKLY_SETS_GUIDE } from './weeklySets.ts';
 import { type MuscleId } from '../catalog/catalog.ts';
 import { EXERCISE_LEVELS } from '../catalog/catalog.ts';
 import { expandEquipment } from '../ai/generate.ts';
@@ -8,7 +9,7 @@ import { type HeatLevel, type MuscleSet, PRIMARY_WEIGHT, SECONDARY_WEIGHT, heatL
 
 export const TREND_WEEKS = 8;
 /** A general guideline for muscle growth, in effective sets a week. Shown as a reference band, never as advice for one person. */
-export const GROWTH_SETS_PER_WEEK = { min: 10, max: 20 } as const;
+export const GROWTH_SETS_PER_WEEK = WEEKLY_SETS_GUIDE;
 /** How many top exercises the sheet lists. */
 export const TOP_EXERCISES = 5;
 /** How many "train it next" suggestions the sheet shows. */
@@ -177,4 +178,10 @@ export function muscleView(muscle: MuscleId, prefer?: 'front' | 'back'): 'front'
   if (draws('front')) return 'front';
   if (draws('back')) return 'back';
   return null;
+}
+
+/** A sideways drag on the sheet steps to the next muscle (drag left) or the previous one (drag right): far enough, and more sideways than up or down. */
+export function swipeStep(dx: number, dy: number): -1 | 0 | 1 {
+  if (Math.abs(dx) < 60 || Math.abs(dx) < Math.abs(dy) * 1.5) return 0;
+  return dx < 0 ? 1 : -1;
 }
