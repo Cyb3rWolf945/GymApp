@@ -1,9 +1,11 @@
 import { createContext, type ReactNode, useCallback, useContext, useEffect, useMemo, useState } from 'react';
 import {
-  type Allergen, type Diet, type MealSwapRow, type Macros, NutritionPlanSchema, applyMealSwaps, type RecipeCandidate, type SwapRow, type Weekday, WorkoutPlanSchema, applySwaps, applyExerciseEdits, type ExerciseEditRow, applyIngredientEdits, baseSlug, type ShoppingRecipe, buildPlanInputs, latestJobs,
+  type Allergen, type Diet, type MealSwapRow, type Macros, NutritionPlanSchema, applyMealSwaps, overlayPending, type RecipeCandidate, type SwapRow, type Weekday, WorkoutPlanSchema, applySwaps, applyExerciseEdits, type ExerciseEditRow, applyIngredientEdits, baseSlug, type ShoppingRecipe, buildPlanInputs, latestJobs,
 } from '@gymapp/shared';
 import { useAuth } from '../auth/AuthProvider';
 import { onPlanChanged } from './planVersion';
+import { usePendingSwaps } from '../plan/mealSwapQueue';
+import { getRecipeLibrary } from './useMealOptions';
 import { fetchCatalogNames, fetchEditableRecipes, fetchIngredientEdits, fetchIngredientFacts, fetchJobs } from '../plan/api';
 import { supabase } from '../supabase';
 
@@ -131,7 +133,8 @@ export function PlanDataProvider({ children }: { children: ReactNode }) {
         }
         if (active) setState({ status: 'ready', data: { workoutResult, nutritionResult, exerciseNames, exerciseBodyweight, recipes, shoppingOverrides, preferredDays, workoutSchedule, targets, workoutJobId: jobs.workout_plan.id, swapProfile, nutritionJobId: jobs.nutrition_plan.id, mealProfile } });
       } catch {
-        if (active) setState({ status: 'error' });
+        // A refresh that fails (no connection) keeps the plan that is on screen.
+        if (active) setState((cur) => (cur.status === 'ready' ? cur : { status: 'error' }));
       }
     })();
     return () => {
@@ -139,6 +142,22 @@ export function PlanDataProvider({ children }: { children: ReactNode }) {
     };
   }, [user, version]);
 
-  const value = useMemo(() => ({ state, reload }), [state, reload]);
+  // Swaps chosen with no connection are laid over the plan until they are sent (then the plan is read again).
+  const pending = usePendingSwaps(reload);
+  const [library, setLibrary] = useState<RecipeCandidate[]>([]);
+  const waiting = state.status === 'ready' ? pending.filter((p) => p.jobId === state.data.nutritionJobId) : [];
+  useEffect(() => {
+    if (waiting.length > 0) void getRecipeLibrary().then(setLibrary, () => undefined);
+  }, [waiting.length]);
+  const shown = useMemo<PlanState>(() => {
+    if (state.status !== 'ready' || waiting.length === 0) return state;
+    const result = state.data.nutritionResult as { plan?: unknown } | null;
+    const parsed = NutritionPlanSchema.safeParse(result?.plan);
+    if (!parsed.success) return state;
+    const known = new Set(state.data.recipes.map((r) => r.slug));
+    const extra = library.filter((r) => waiting.some((w) => w.toSlug === r.slug) && !known.has(r.slug));
+    return { status: 'ready', data: { ...state.data, nutritionResult: { ...result, plan: overlayPending(parsed.data, waiting, state.data.nutritionJobId) }, recipes: [...state.data.recipes, ...extra] } };
+  }, [state, waiting, library]);
+  const value = useMemo(() => ({ state: shown, reload }), [shown, reload]);
   return <PlanContext.Provider value={value}>{children}</PlanContext.Provider>;
 }

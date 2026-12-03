@@ -269,7 +269,7 @@ export async function installFakeBackend(page: Page, opts: { checkoutUrl: string
         return json(route, applyFilters((tables[table] ?? (() => []))(), url.searchParams));
       }
       const body = parseBody(req);
-      if (state.offline && (table === 'set_logs' || table === 'workout_sessions')) return route.fulfill({ status: 503, headers: { ...CORS, 'content-type': 'application/json' }, body: '{"message":"offline"}' });
+      if (state.offline && (table === 'set_logs' || table === 'workout_sessions' || table === 'meal_swaps')) return route.fulfill({ status: 503, headers: { ...CORS, 'content-type': 'application/json' }, body: '{"message":"offline"}' });
       writes.push({ method, path, body });
       const ed = state.editable;
       if (ed && (table === 'set_logs' || table === 'workout_sessions')) {

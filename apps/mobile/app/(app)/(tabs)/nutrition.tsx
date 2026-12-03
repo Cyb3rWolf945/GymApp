@@ -9,7 +9,7 @@ import { FocusFade } from '../../../src/motion';
 import { en } from '../../../src/copy/en';
 import { PlanGate } from '../../../src/home/PlanGate';
 import { type PlanData, usePlanData } from '../../../src/home/usePlanData';
-import { fetchAccess, recordMealSwap } from '../../../src/plan/api';
+import { fetchAccess, recordMealSwapOrQueue } from '../../../src/plan/api';
 import { FoodPreferences } from '../../../src/plan/FoodPreferences';
 import { IngredientsSheet, type IngredientTarget } from '../../../src/plan/IngredientsSheet';
 import { newRowId, optionsForSlot, useOptionSources } from '../../../src/home/useMealOptions';
@@ -97,12 +97,12 @@ function Nutrition({ data }: { data: PlanData }) {
     const next = Math.round((target.portions + delta) * 2) / 2;
     if (next < 0.5 || next > 6) return;
     setSaving(true);
-    const ok = await recordMealSwap(user.id, data.nutritionJobId, target.dayIndex, target.mealIndex, baseSlug(target.slug), baseSlug(target.slug), next, newRowId());
+    const outcome = await recordMealSwapOrQueue(user.id, data.nutritionJobId, target.dayIndex, target.mealIndex, baseSlug(target.slug), baseSlug(target.slug), next, newRowId());
     setSaving(false);
-    if (!ok) return setError(n.swapSaveError);
+    if (outcome === 'failed') return setError(n.swapSaveError);
     setTarget(null);
     toast.show(n.portionsDone(next), 'success');
-    reload();
+    if (outcome === 'saved') reload();
   };
   const openSwap = async (tg: Target) => {
     setTarget(tg);
@@ -116,13 +116,14 @@ function Nutrition({ data }: { data: PlanData }) {
   const choose = async (o: MealOption) => {
     if (!user || !target) return;
     setSaving(true);
-    const ok = await recordMealSwap(user.id, data.nutritionJobId, target.dayIndex, target.mealIndex, baseSlug(target.slug), o.recipe.slug, o.portions, newRowId());
+    const outcome = await recordMealSwapOrQueue(user.id, data.nutritionJobId, target.dayIndex, target.mealIndex, baseSlug(target.slug), o.recipe.slug, o.portions, newRowId());
+    const ok = outcome !== 'failed';
     if (ok) trackEvent('meal_swapped', { placement: 'nutrition', slot: mealKind(target.slot), source: usedStarterPlan(data.nutritionResult) ? 'template' : 'planner' });
     setSaving(false);
     if (!ok) return setError(n.swapSaveError);
     setTarget(null);
     toast.show(n.swapDone(o.recipe.name), 'success');
-    reload();
+    if (outcome === 'saved') reload();
   };
 
   return (
