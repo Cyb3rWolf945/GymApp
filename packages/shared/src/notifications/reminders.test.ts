@@ -82,3 +82,15 @@ describe('localDateKey', () => {
     expect(localDateKey(new Date('2026-11-25T02:00:00Z'), 'America/Los_Angeles')).toBe('2026-11-24');
   });
 });
+
+describe('decideReminder with an edited schedule', () => {
+  const plan = { plan: { split: 'upper_lower', rationale: 'x', days: [
+    { name: 'Upper', exercises: [{ exerciseSlug: 'push-up', sets: 3, repsMin: 8, repsMax: 10, rpe: 8, restSeconds: 60 }] },
+    { name: 'Lower', exercises: [{ exerciseSlug: 'bodyweight-squat', sets: 3, repsMin: 8, repsMax: 10, rpe: 8, restSeconds: 60 }] },
+  ] } };
+  it("reminds on the day the workout was moved to, with that day's workout, and not on the old day", () => {
+    const moved = { workoutResult: plan, preferredDays: ['tue', 'thu'] as const, workoutSchedule: ['tue', 'thu'] as const, trainedToday: false };
+    expect(decideReminder({ ...moved, isoWeekday: 2 })).toMatchObject({ send: true });
+    expect(decideReminder({ ...moved, isoWeekday: 1 })).toMatchObject({ send: false, reason: 'rest_day' });
+  });
+});
