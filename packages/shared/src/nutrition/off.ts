@@ -9,6 +9,7 @@ const OffProductSchema = z.object({
     .object({
       product_name: z.string().optional(),
       generic_name: z.string().optional(),
+      brands: z.string().optional(),
       nutriments: z.object({
         'energy-kcal_100g': z.number().optional(),
         energy_100g: z.number().optional(),
@@ -41,13 +42,16 @@ export function parseOffProduct(json: unknown): OffProduct | null {
   const n = p.nutriments;
   const kcal =
     typeof n['energy-kcal_100g'] === 'number' ? n['energy-kcal_100g'] : typeof n.energy_100g === 'number' ? n.energy_100g / 4.184 : null;
-  if (kcal === null || !Number.isFinite(kcal)) return null;
+  if (kcal === null || !Number.isFinite(kcal) || kcal < 0) return null;
 
-  const name = (p.product_name ?? p.generic_name ?? '').trim();
+  // OFF often sends an empty `product_name`: fall back to `generic_name` for that too.
+  const name = p.product_name?.trim() || p.generic_name?.trim() || '';
   if (!name) return null;
 
+  const brand = p.brands?.split(',')[0]?.trim();
   return {
     name,
+    ...(brand ? { brand } : {}),
     kcal100: Math.round(kcal),
     proteinG100: Math.max(0, n.proteins_100g ?? 0),
     carbsG100: Math.max(0, n.carbohydrates_100g ?? 0),

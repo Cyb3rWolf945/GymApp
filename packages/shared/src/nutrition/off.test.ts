@@ -42,4 +42,11 @@ describe('parseOffProduct', () => {
   it('falls back to generic_name for the name', () => {
     expect(parseOffProduct({ status: 1, product: { generic_name: 'Generic oats', nutriments: { 'energy-kcal_100g': 100 } } })?.name).toBe('Generic oats');
   });
+  it('uses generic_name when product_name is empty, and the first brand', () => {
+    const r = parseOffProduct({ status: 1, product: { product_name: '  ', generic_name: 'Rolled oats', brands: 'Acme, Other', nutriments: { 'energy-kcal_100g': 380 } } });
+    expect(r).toEqual({ name: 'Rolled oats', brand: 'Acme', kcal100: 380, proteinG100: 0, carbsG100: 0, fatG100: 0 });
+  });
+  it('returns null for a negative energy value', () => {
+    expect(parseOffProduct({ status: 1, product: { product_name: 'X', nutriments: { 'energy-kcal_100g': -5 } } })).toBeNull();
+  });
 });
