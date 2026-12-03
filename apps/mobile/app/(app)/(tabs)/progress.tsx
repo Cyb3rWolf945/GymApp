@@ -3,7 +3,7 @@ import { useRouter } from 'expo-router';
 import { View } from 'react-native';
 import {
   HEAT_INTENSITY, HEAT_LEVEL_LABELS, type MapView, type MuscleId, type MuscleSet, type SetRecord, type WeightPoint,
-  developmentScores, e1rmTrend, muscleLabel, muscleStats, muscleView, parseWeightKg, personalRecords, recentVolumes, trendChange, trendLifts, weightTrend,
+  developmentScores, e1rmTrend, muscleLabel, muscleStats, muscleView, parseWeightKg, personalRecords, trendChange, trendLifts, weeklyVolumes, weightTrend,
 } from '@gymapp/shared';
 import { useFocusEffect } from 'expo-router';
 import { useAuth } from '../../../src/auth/AuthProvider';
@@ -13,11 +13,12 @@ import { fetchSets, fetchWeights, logWeight } from '../../../src/progress/api';
 import { BodyHero } from '../../../src/progress/BodyHero';
 import { heatPaint } from '../../../src/progress/heat';
 import { MuscleSheet } from '../../../src/progress/MuscleSheet';
+import { VolumeChart } from '../../../src/progress/VolumeChart';
 import { Reveal, useFirstVisit } from '../../../src/motion';
 import { supabase } from '../../../src/supabase';
 import { useTheme } from '../../../src/theme';
 import { useWorkout } from '../../../src/workout/WorkoutProvider';
-import { BarChart, Button, Card, Chip, EmptyState, LineChart, ListItem, ResponsiveGrid, Screen, ScreenSkeleton, Text, TextField, useToast } from '../../../src/ui';
+import { Button, Card, Chip, EmptyState, LineChart, ListItem, ResponsiveGrid, Screen, ScreenSkeleton, Text, TextField, useToast } from '../../../src/ui';
 
 const t = en.home;
 const p = t.progress;
@@ -27,6 +28,7 @@ interface Row {
   id: string;
   title: string;
   date: string;
+  startedAt: string;
   sets: number;
   volume: number;
 }
@@ -67,7 +69,7 @@ function ProgressTab() {
       const [w, s, sessions] = await Promise.all([
         fetchWeights(user.id),
         fetchSets(user.id),
-        supabase.from('workout_sessions').select('id,day_name,started_at').eq('user_id', user.id).not('finished_at', 'is', null).order('started_at', { ascending: false }).limit(30),
+        supabase.from('workout_sessions').select('id,day_name,started_at').eq('user_id', user.id).not('finished_at', 'is', null).gte('started_at', new Date(Date.now() - 71 * 86_400_000).toISOString()).order('started_at', { ascending: false }).limit(200),
       ]);
       const list = (sessions.data ?? []) as { id: string; day_name: string | null; started_at: string }[];
       const { data: logs } = list.length ? await supabase.from('set_logs').select('session_id,weight_kg,reps').eq('is_warmup', false).in('session_id', list.map((x) => x.id)) : { data: [] };
@@ -85,6 +87,7 @@ function ProgressTab() {
           id: x.id,
           title: x.day_name ?? t.tabs.today,
           date: new Date(x.started_at).toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric' }),
+          startedAt: x.started_at,
           sets: agg.get(x.id)?.sets ?? 0,
           volume: Math.round(agg.get(x.id)?.volume ?? 0),
         })),
@@ -108,7 +111,8 @@ function ProgressTab() {
   const activeLift = lift ?? lifts[0]?.slug ?? null;
   const liftTrend = useMemo(() => (activeLift ? e1rmTrend(sets.records, activeLift) : []), [sets.records, activeLift]);
   const liftName = lifts.find((l) => l.slug === activeLift)?.name ?? '';
-  const volumes = useMemo(() => recentVolumes(rows ?? []), [rows]);
+  const weeks = useMemo(() => weeklyVolumes(rows ?? [], new Date()), [rows]);
+  const hasVolume = weeks.some((w) => w.volume > 0);
   const development = useMemo(() => developmentScores(sets.muscleSets, sets.records), [sets.muscleSets, sets.records]);
   const stats = useMemo(() => muscleStats(sets.muscleSets, new Date(), period), [sets.muscleSets, period]);
   const trained = [...stats.values()].filter((s) => s.sets > 0).sort((a, b) => b.sets - a.sets);
@@ -226,14 +230,7 @@ function ProgressTab() {
           <Reveal first={first} index={3}>
           <Card style={{ gap: spacing.sm }}>
             <Text variant="heading">{p.volumeTitle}</Text>
-            {volumes.length === 0 ? (
-              <Text tone="muted">{p.volumeEmpty}</Text>
-            ) : (
-              <>
-                <Text tone="muted">{p.volumeNow(volumes[volumes.length - 1])}</Text>
-                <BarChart values={volumes} label={p.volumeChart(volumes.length)} />
-              </>
-            )}
+            {!hasVolume ? <Text tone="muted">{p.volumeEmpty}</Text> : <VolumeChart weeks={weeks} />}
           </Card>
           </Reveal>
         ) : null}
@@ -280,7 +277,7 @@ function ProgressTab() {
         {rows && !failed && rows.length > 0 ? (
           <Card style={{ gap: spacing.xs }}>
             <Text variant="heading">{h.title}</Text>
-            {rows.map((r) => (
+            {rows.slice(0, 30).map((r) => (
               <ListItem key={r.id} title={`${r.date} · ${r.title}`} subtitle={h.sessionLine(r.sets, r.volume)} onPress={() => router.push(`/history/${r.id}`)} />
             ))}
           </Card>
