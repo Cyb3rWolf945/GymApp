@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
-import { type MealOption, type MealOptionsInput, type RecipeCandidate, mealOptions } from '@gymapp/shared';
+import { type MealOption, type MealOptionsInput, type RecipeCandidate, mealOptions, namesOf } from '@gymapp/shared';
 import { useAuth } from '../auth/AuthProvider';
-import { fetchRecipeLibrary, fetchSwappedAway } from '../plan/api';
+import { fetchFoodPreferences, fetchRecipeLibrary, fetchSwappedAway } from '../plan/api';
 
 // One recipe library per app session, shared by Today and Nutrition (it changes with a data update, not with a swap).
 let library: Promise<RecipeCandidate[]> | null = null;
@@ -13,16 +13,25 @@ const loadLibrary = (): Promise<RecipeCandidate[]> => {
   return library;
 };
 
-/** What the options need besides the plan: the recipe library and the recipes the user swapped away from before. `null` while loading or when it failed. */
-export function useOptionSources(version: unknown): { library: RecipeCandidate[]; swappedAway: string[] } | null {
+export interface OptionSources {
+  library: RecipeCandidate[];
+  swappedAway: string[];
+  /** Liked foods and favourite meals. */
+  likes: string[];
+  /** Foods to avoid. */
+  avoids: string[];
+}
+
+/** What the options need besides the plan: the recipe library, the recipes the user swapped away from before and their food preferences. `null` while loading or when it failed. */
+export function useOptionSources(version: unknown): OptionSources | null {
   const { session } = useAuth();
   const userId = session?.user.id;
-  const [sources, setSources] = useState<{ library: RecipeCandidate[]; swappedAway: string[] } | null>(null);
+  const [sources, setSources] = useState<OptionSources | null>(null);
   useEffect(() => {
     if (!userId) return;
     let active = true;
-    void Promise.all([loadLibrary(), fetchSwappedAway(userId)]).then(
-      ([lib, away]) => active && setSources({ library: lib, swappedAway: away }),
+    void Promise.all([loadLibrary(), fetchSwappedAway(userId), fetchFoodPreferences(userId)]).then(
+      ([lib, away, prefs]) => active && setSources({ library: lib, swappedAway: away, likes: [...namesOf(prefs, 'like'), ...namesOf(prefs, 'favourite')], avoids: namesOf(prefs, 'avoid') }),
       () => active && setSources(null),
     );
     return () => {
@@ -32,12 +41,12 @@ export function useOptionSources(version: unknown): { library: RecipeCandidate[]
   return sources;
 }
 
-export type SlotOptionsInput = Omit<MealOptionsInput, 'library' | 'swappedAway' | 'seed'>;
+export type SlotOptionsInput = Omit<MealOptionsInput, 'library' | 'swappedAway' | 'seed' | 'likes' | 'avoids'>;
 
 /** The ranked options for one slot, the same function for Today and Nutrition. */
-export function optionsForSlot(sources: { library: RecipeCandidate[]; swappedAway: string[] } | null, userId: string | undefined, input: SlotOptionsInput, limit?: number): MealOption[] {
+export function optionsForSlot(sources: OptionSources | null, userId: string | undefined, input: SlotOptionsInput, limit?: number): MealOption[] {
   if (!sources) return [];
-  return mealOptions({ ...input, library: sources.library, swappedAway: sources.swappedAway, seed: userId, limit });
+  return mealOptions({ ...input, library: sources.library, swappedAway: sources.swappedAway, likes: sources.likes, avoids: sources.avoids, seed: userId, limit });
 }
 
 /** A random id for a row the app inserts itself (so "Undo" can delete it without reading it back). */

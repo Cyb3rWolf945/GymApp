@@ -279,6 +279,23 @@ export type Database = {
         };
         Update: Partial<Database['public']['Tables']['exercises']['Insert']>;
       };
+      food_preferences: {
+        Row: {
+          id: string;
+          user_id: string;
+          kind: string;
+          name: string;
+          created_at: string;
+        };
+        Insert: {
+          id?: string;
+          user_id?: string;
+          kind: string;
+          name: string;
+          created_at?: string;
+        };
+        Update: Partial<Database['public']['Tables']['food_preferences']['Insert']>;
+      };
       generation_jobs: {
         Row: {
           id: string;

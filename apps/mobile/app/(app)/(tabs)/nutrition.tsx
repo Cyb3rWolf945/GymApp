@@ -10,11 +10,12 @@ import { en } from '../../../src/copy/en';
 import { PlanGate } from '../../../src/home/PlanGate';
 import { type PlanData, usePlanData } from '../../../src/home/usePlanData';
 import { fetchAccess, recordMealSwap } from '../../../src/plan/api';
+import { FoodPreferences } from '../../../src/plan/FoodPreferences';
 import { newRowId, optionsForSlot, useOptionSources } from '../../../src/home/useMealOptions';
 import { trackEvent } from '../../../src/analytics/track';
 import { StarterPlanNote } from '../../../src/plan/StarterPlanNote';
 import { useTheme } from '../../../src/theme';
-import { BottomSheet, Button, Card, EmptyState, FoodArt, InlineSkeleton, ListItem, MacroKey, MacroRing, ResponsiveGrid, Screen, ScreenSkeleton, Text, useToast } from '../../../src/ui';
+import { BottomSheet, Button, Card, EmptyState, FoodArt, InlineSkeleton, ListItem, MacroKey, MacroRing, ResponsiveGrid, Screen, ScreenSkeleton, Text, TextField, useToast } from '../../../src/ui';
 
 const t = en.home;
 const n = en.nutrition;
@@ -54,7 +55,9 @@ function Nutrition({ data }: { data: PlanData }) {
 
   const [target, setTarget] = useState<Target | null>(null);
   const [options, setOptions] = useState<MealOption[] | null>(null);
-  const sources = useOptionSources(data.nutritionJobId);
+  const [prefsVersion, setPrefsVersion] = useState(0);
+  const sources = useOptionSources(`${String(data.nutritionJobId)}:${prefsVersion}`);
+  const [request, setRequest] = useState('');
   const [error, setError] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
 
@@ -77,14 +80,35 @@ function Nutrition({ data }: { data: PlanData }) {
     return i >= 0 ? i : 0;
   };
 
+  const compute = (tg: Target, wanted?: string) => {
+    const inDay = plan?.days[tg.dayIndex].meals.map((m) => m.recipeSlug) ?? [];
+    const cur = bySlug.get(tg.slug);
+    return optionsForSlot(sources, user?.id, { current: { slug: tg.slug, kcal: cur?.kcal ?? null, portions: tg.portions, proteinG: cur?.protein_g ?? null }, slotName: tg.slot, profile: data.mealProfile, usedInDay: inDay, request: wanted });
+  };
+  const findRequested = () => {
+    if (!target || !request.trim()) return;
+    setOptions(compute(target, request));
+  };
+  /** "Edit a meal": the same recipe with half a portion more or less. It is saved as a swap of the recipe for itself. */
+  const changePortions = async (delta: number) => {
+    if (!user || !target) return;
+    const next = Math.round((target.portions + delta) * 2) / 2;
+    if (next < 0.5 || next > 6) return;
+    setSaving(true);
+    const ok = await recordMealSwap(user.id, data.nutritionJobId, target.dayIndex, target.mealIndex, target.slug, target.slug, next, newRowId());
+    setSaving(false);
+    if (!ok) return setError(n.swapSaveError);
+    setTarget(null);
+    toast.show(n.portionsDone(next), 'success');
+    reload();
+  };
   const openSwap = async (tg: Target) => {
     setTarget(tg);
     setOptions(null);
     setError(null);
+    setRequest('');
     if (!sources) return setError(n.swapLoadError);
-    const inDay = plan?.days[tg.dayIndex].meals.map((m) => m.recipeSlug) ?? [];
-    const cur = bySlug.get(tg.slug);
-    setOptions(optionsForSlot(sources, user?.id, { current: { slug: tg.slug, kcal: cur?.kcal ?? null, portions: tg.portions, proteinG: cur?.protein_g ?? null }, slotName: tg.slot, profile: data.mealProfile, usedInDay: inDay }));
+    setOptions(compute(tg));
     trackEvent('meal_option_viewed', { placement: 'nutrition', slot: mealKind(tg.slot), source: usedStarterPlan(data.nutritionResult) ? 'template' : 'planner' });
   };
   const choose = async (o: MealOption) => {
@@ -105,6 +129,7 @@ function Nutrition({ data }: { data: PlanData }) {
         {plan && usedStarterPlan(data.nutritionResult) ? <StarterPlanNote /> : null}
         {plan ? <Text tone="muted">{n.swapNote}</Text> : null}
         {plan ? <Button label={n.shoppingList} variant="secondary" onPress={() => router.push('/shopping')} /> : null}
+        {plan ? <FoodPreferences onChange={() => setPrefsVersion((v) => v + 1)} /> : null}
         {plan ? (
           <ResponsiveGrid gap={spacing.xl}>
             {WEEKDAYS.map((weekday) => {
@@ -157,10 +182,16 @@ function Nutrition({ data }: { data: PlanData }) {
         <Text tone="muted">{n.swapBody}</Text>
         {error ? <Text tone="danger" accessibilityRole="alert">{error}</Text> : null}
         {!options && !error ? <InlineSkeleton lines={3} label={en.common.loading} /> : null}
-        {options && options.length === 0 ? <Text>{n.swapNone}</Text> : null}
+        {options && options.length === 0 ? <Text>{request.trim() ? n.requestNone : n.swapNone}</Text> : null}
         {options?.map((o) => (
           <Button key={o.recipe.slug} label={n.swapPick(o.recipe.name)} variant="secondary" loading={saving} onPress={() => void choose(o)} />
         ))}
+        <TextField value={request} onChangeText={setRequest} placeholder={n.requestPlaceholder} accessibilityLabel={n.requestLabel} maxLength={80} onSubmitEditing={findRequested} returnKeyType="search" />
+        <Button label={n.requestFind} variant="secondary" onPress={findRequested} />
+        <View style={{ flexDirection: 'row', gap: spacing.sm }}>
+          <Button label={n.portionsSmaller} variant="ghost" loading={saving} onPress={() => void changePortions(-0.5)} />
+          <Button label={n.portionsBigger} variant="ghost" loading={saving} onPress={() => void changePortions(0.5)} />
+        </View>
       </BottomSheet>
     </Screen>
   );

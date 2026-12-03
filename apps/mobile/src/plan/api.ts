@@ -1,4 +1,4 @@
-import { type Allergen, type JobRow, type PlanPriceRow, resolvePrices, type ShoppingRecipe, type PlanKind, type RecipeCandidate, PLAN_KINDS, deriveAllergens, expandEquipment } from '@gymapp/shared';
+import { type Allergen, type FoodPreference, type PreferenceKind, type JobRow, type PlanPriceRow, resolvePrices, type ShoppingRecipe, type PlanKind, type RecipeCandidate, PLAN_KINDS, deriveAllergens, expandEquipment } from '@gymapp/shared';
 import { supabase } from '../supabase';
 
 export async function fetchJobs(userId: string): Promise<JobRow[]> {
@@ -176,8 +176,28 @@ export async function deleteMealSwap(id: string): Promise<boolean> {
 
 /** Recipes the user swapped away from before (for the soft filters of the options). */
 export async function fetchSwappedAway(userId: string): Promise<string[]> {
-  const { data } = await supabase.from('meal_swaps').select('from_slug').eq('user_id', userId);
-  return [...new Set(((data ?? []) as { from_slug: string }[]).map((r) => r.from_slug))];
+  const { data } = await supabase.from('meal_swaps').select('from_slug,to_slug').eq('user_id', userId);
+  // A swap of a recipe for itself is a portions change, not "swapped away".
+  return [...new Set(((data ?? []) as { from_slug: string; to_slug: string }[]).filter((r) => r.from_slug !== r.to_slug).map((r) => r.from_slug))];
+}
+
+/** The user's liked foods, foods to avoid and favourite meals (own rows, RLS). */
+export async function fetchFoodPreferences(userId: string): Promise<FoodPreference[]> {
+  const { data } = await supabase.from('food_preferences').select('id,kind,name').eq('user_id', userId).order('created_at');
+  return (data ?? []) as FoodPreference[];
+}
+export async function addFoodPreference(userId: string, kind: PreferenceKind, name: string): Promise<FoodPreference | null> {
+  const { data, error } = await supabase.from('food_preferences').insert({ user_id: userId, kind, name } as never).select('id,kind,name').single();
+  return error ? null : (data as FoodPreference);
+}
+export async function deleteFoodPreference(id: string): Promise<boolean> {
+  const { error } = await supabase.from('food_preferences').delete().eq('id', id);
+  return !error;
+}
+/** Ingredient names, for the suggestions while typing a food. */
+export async function fetchIngredientNames(): Promise<string[]> {
+  const { data } = await supabase.from('ingredients').select('name').order('name');
+  return ((data ?? []) as { name: string }[]).map((r) => r.name);
 }
 
 /** Recipes with their ingredients (grams for the whole recipe), for the shopping list. */
