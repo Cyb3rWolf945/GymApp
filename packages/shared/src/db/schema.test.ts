@@ -25,7 +25,7 @@ beforeAll(async () => {
 afterAll(() => db.close());
 
 const userTables = ['workout_plans','workout_days','planned_exercises','workout_sessions','set_logs',
-  'nutrition_plans','meals','shopping_list_items','body_metrics','profiles','entitlements','generation_jobs','memory_facts','plan_swaps','meal_swaps','consent_records','push_tokens','weekly_checkins'];
+  'nutrition_plans','meals','shopping_list_items','body_metrics','profiles','entitlements','generation_jobs','memory_facts','plan_swaps','meal_swaps','food_preferences','consent_records','push_tokens','weekly_checkins'];
 const adminTables = ['ai_call_logs','guardrail_events','analytics_events','admins','admin_audit_log',
   'prompt_versions','eval_runs','ad_creatives','ad_insights_daily','cost_entries','revenue_daily','stripe_events'];
 const catalog = ['exercises','exercise_muscles','recipes','ingredients','recipe_ingredients','plan_prices'];
@@ -448,5 +448,34 @@ describe('admin users and guardrails queue (E-32)', () => {
     await db.query(`select public.purge_guardrail_text(30)`);
     const row = (await db.query<{ input_text: string | null; review_decision: string }>(`select input_text, review_decision from public.guardrail_events where id = '${id}'`)).rows[0];
     expect(row).toEqual({ input_text: null, review_decision: 'kept_blocked' });
+  });
+});
+
+describe('food_preferences (#215)', () => {
+  const U1 = '00000000-0000-0000-0000-0000000000f6';
+  const U2 = '00000000-0000-0000-0000-0000000000f7';
+  const add = (u: string, kind: string, name: string) => `insert into public.food_preferences(user_id, kind, name) values ('${u}', '${kind}', '${name}')`;
+  it('each user reads, adds and deletes only their own rows', async () => {
+    await db.exec(`insert into auth.users(id) values ('${U1}'), ('${U2}') on conflict do nothing`);
+    await asUser(db, U1, () => db.query(add(U1, 'like', 'Salmon')));
+    await asUser(db, U2, () => db.query(add(U2, 'avoid', 'Tofu')));
+    const mine = await asUser(db, U1, async () => (await db.query<{ name: string }>('select name from public.food_preferences')).rows);
+    expect(mine).toEqual([{ name: 'Salmon' }]);
+    await expect(asUser(db, U1, () => db.query(add(U2, 'like', 'Eggs')))).rejects.toThrow(/row-level security/);
+    await asUser(db, U1, () => db.query(`delete from public.food_preferences where user_id = '${U2}'`));
+    const theirs = await db.query(`select 1 from public.food_preferences where user_id = '${U2}'`);
+    expect(theirs.rows).toHaveLength(1);
+  });
+  it('the same food twice (any case) is refused, and so are a wrong kind and a long name', async () => {
+    await expect(asUser(db, U1, () => db.query(add(U1, 'like', 'salmon')))).rejects.toThrow(/duplicate key/);
+    await expect(asUser(db, U1, () => db.query(add(U1, 'love', 'Eggs')))).rejects.toThrow(/check constraint/);
+    await expect(asUser(db, U1, () => db.query(add(U1, 'like', 'x'.repeat(41))))).rejects.toThrow(/check constraint/);
+  });
+  it('a swap of a recipe for itself needs new portions', async () => {
+    const job = '00000000-0000-0000-0000-0000000000f8';
+    await db.exec(`insert into public.generation_jobs(id, user_id, kind) values ('${job}', '${U1}', 'nutrition_plan')`);
+    const ins = (portions: string) => `insert into public.meal_swaps(user_id, job_id, day_index, meal_index, from_slug, to_slug, portions) values ('${U1}', '${job}', 0, 0, 'a', 'a', ${portions})`;
+    await expect(db.query(ins('null'))).rejects.toThrow(/check constraint/);
+    await db.query(ins('1.5'));
   });
 });

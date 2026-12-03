@@ -3,6 +3,7 @@ import { recipeDislikes } from '../ai/dislikes.ts';
 import { recipeProblems } from '../ai/validator.ts';
 import type { Allergen, Diet } from '../catalog/index.ts';
 import { mealKind } from './nutritionArt.ts';
+import { hitsAvoid, likeScore, requestScore } from './foodPreferences.ts';
 
 /** An option must land within this share of the slot's kcal (after adjusting the portions). */
 export const MEAL_OPTION_KCAL_TOLERANCE = 0.1;
@@ -62,6 +63,12 @@ export interface MealOptionsInput {
   swappedAway?: readonly string[];
   /** Facts from memory ("doesn't like ..."), matched against ingredient names. */
   dislikeFacts?: readonly string[];
+  /** Foods and meals the user likes: recipes with them come first. */
+  likes?: readonly string[];
+  /** Foods the user wants to avoid: like a dislike, given up only to fill the list. */
+  avoids?: readonly string[];
+  /** "A meal I want" typed by the user: only recipes that match it, the best match first. */
+  request?: string;
   /** Breaks ties the same way every time for one user. */
   seed?: string;
   limit?: number;
@@ -113,6 +120,8 @@ export function mealOptions(input: MealOptionsInput): MealOption[] {
   for (const r of library) {
     if (taken.has(r.slug) || !((r.kcal ?? 0) > 0) || !fitsSlot(r, kind)) continue;
     if (recipeProblems(r, inputs).length > 0) continue; // allergens and diet, never relaxed
+    const asked = input.request ? requestScore(r, input.request) : 0;
+    if (input.request && asked === 0) continue;
     const portions = portionsFor(r.kcal!, slotKcal);
     if (portions === null) continue;
     let soft = 0;
@@ -121,11 +130,12 @@ export function mealOptions(input: MealOptionsInput): MealOption[] {
     if (profile.cookingMinutes && (r.prep_minutes ?? 0) > profile.cookingMinutes) soft++;
     if (profile.budget && r.cost_tier && BUDGET_RANK[r.cost_tier as keyof typeof BUDGET_RANK] > BUDGET_RANK[profile.budget]) soft++;
     if (away.has(r.slug)) soft++;
+    if (input.avoids && input.avoids.length > 0 && hitsAvoid(r, input.avoids)) soft++;
     const kcal = r.kcal! * portions;
     const proteinG = (r.protein_g ?? 0) * portions;
     const sameMain = currentMain && r.ingredients?.[0]?.toLowerCase() === currentMain ? 1 : 0;
     const macroGap = Math.abs(kcal - slotKcal) / slotKcal + (currentProtein > 0 ? Math.abs(proteinG - currentProtein) / currentProtein : 0) * 0.5;
-    fits.push({ option: { recipe: r, portions, kcal: Math.round(kcal), proteinG: Math.round(proteinG * 10) / 10 }, soft, sort: [macroGap, sameMain, seededUnit(`${input.seed ?? ''}:${r.slug}`)] });
+    fits.push({ option: { recipe: r, portions, kcal: Math.round(kcal), proteinG: Math.round(proteinG * 10) / 10 }, soft, sort: [macroGap - asked * 10 - (input.likes ? likeScore(r, input.likes) * 0.15 : 0), sameMain, seededUnit(`${input.seed ?? ''}:${r.slug}`)] });
   }
   const limit = input.limit ?? MAX_OPTIONS;
   const ordered = (list: typeof fits) =>
