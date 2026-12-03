@@ -22,6 +22,8 @@ interface Props {
   footer?: ReactNode;
   /** The sheet takes almost the full height (long content such as plan cards) instead of fitting its content. */
   tall?: boolean;
+  /** Phone: open at almost full height instead of half (a sheet with a lot to read and a pinned button). */
+  openFull?: boolean;
   /** When this changes while open, focus moves back to the dialog (a new step has a new title to announce). */
   focusKey?: string;
   children: ReactNode;
@@ -46,21 +48,21 @@ function useFocusOnOpen(visible: boolean, focusKey?: string) {
   return ref;
 }
 
-export function BottomSheet({ visible, onClose, title, closeLabel = 'Close', dismissOnBackdrop = true, dialogFrom = 'expanded', dialogMaxWidth = 520, footer, tall = false, focusKey, children }: Props) {
+export function BottomSheet({ visible, onClose, title, closeLabel = 'Close', dismissOnBackdrop = true, dialogFrom = 'expanded', dialogMaxWidth = 520, footer, tall = false, openFull = false, focusKey, children }: Props) {
   const { colors, radius, spacing } = useTheme();
   const bp = useBreakpoint();
   const focusRef = useFocusOnOpen(visible, focusKey);
   const reduced = useReducedMotion();
   const { height: windowHeight } = useWindowDimensions();
   // Phone sheets: a handle to drag (or press), two heights, and a drag down past the lower one closes the sheet.
-  const [snap, setSnap] = useState<SheetSnap>('half');
+  const [snap, setSnap] = useState<SheetSnap>(openFull ? 'full' : 'half');
   const drag = useRef(new Animated.Value(0)).current;
-  const latest = useRef({ snap, onClose });
-  latest.current = { snap, onClose };
+  const latest = useRef({ snap, onClose, canClose: dismissOnBackdrop });
+  latest.current = { snap, onClose, canClose: dismissOnBackdrop };
   useEffect(() => {
-    if (visible) setSnap('half');
+    if (visible) setSnap(openFull ? 'full' : 'half');
     drag.setValue(0);
-  }, [visible, drag]);
+  }, [visible, drag, openFull]);
   const handle = useMemo(
     () =>
       PanResponder.create({
@@ -70,8 +72,10 @@ export function BottomSheet({ visible, onClose, title, closeLabel = 'Close', dis
         onPanResponderRelease: (_e, g) => {
           // A press without a drag switches the height; a drag settles where it was let go.
           const to = Math.abs(g.dy) < 6 && Math.abs(g.dx) < 6 ? toggleSnap(latest.current.snap) : settleSheet(latest.current.snap, g.dy, g.vy);
-          if (to === 'close') latest.current.onClose();
-          else setSnap(to);
+          // A sheet that must be answered (no tapping outside) is not closed by a drag either.
+          if (to === 'close') {
+            if (latest.current.canClose) latest.current.onClose();
+          } else setSnap(to);
           if (reduced) drag.setValue(0);
           else Animated.spring(drag, { toValue: 0, useNativeDriver: true }).start();
         },
