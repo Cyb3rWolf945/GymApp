@@ -1,6 +1,6 @@
 import type { PGlite } from '@electric-sql/pglite';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
-import { applySwaps, expandEquipment, knownSwapSignals, swapSignals, type SwapRow, type WorkoutPlan } from '../index';
+import { applyExerciseEdits, applySwaps, expandEquipment, knownSwapSignals, swapSignals, validExerciseEdit, type SwapRow, type WorkoutPlan } from '../index';
 import { applySeed, createDb } from '../db/harness';
 
 const line = (slug: string) => ({ exerciseSlug: slug, sets: 3, repsMin: 8, repsMax: 12, rpe: 7, restSeconds: 90 });
@@ -135,5 +135,41 @@ describe('swap_candidates (SQL, deterministic, no LLM)', () => {
   it('plan_swaps is own-rows-only under RLS', async () => {
     const { rows } = await db.query<{ rowsecurity: boolean }>(`select relrowsecurity as rowsecurity from pg_class where relname = 'plan_swaps'`);
     expect(rows[0].rowsecurity).toBe(true);
+  });
+});
+
+describe('exercise edits (sets and reps)', () => {
+  const plan = {
+    split: 'upper_lower', rationale: 'x',
+    days: [
+      { name: 'Upper', exercises: [{ exerciseSlug: 'bench', sets: 3, repsMin: 8, repsMax: 10, rpe: 8, restSeconds: 90 }, { exerciseSlug: 'row', sets: 3, repsMin: 8, repsMax: 10, rpe: 8, restSeconds: 90 }] },
+      { name: 'Lower', exercises: [{ exerciseSlug: 'squat', sets: 4, repsMin: 5, repsMax: 5, rpe: 8, restSeconds: 120 }] },
+    ],
+  } as never;
+  const edit = (day: number, slug: string, sets: number, a: number, b: number, at: string) => ({ day_index: day, exercise_slug: slug, sets, reps_min: a, reps_max: b, created_at: at });
+
+  it('changes the sets and reps of one exercise and leaves the rest alone (and the input)', () => {
+    const out = applyExerciseEdits(plan, [edit(0, 'bench', 4, 6, 8, '2026-12-01')]);
+    expect(out.days[0]!.exercises[0]).toMatchObject({ sets: 4, repsMin: 6, repsMax: 8, rpe: 8, restSeconds: 90 });
+    expect(out.days[0]!.exercises[1]).toMatchObject({ sets: 3, repsMin: 8, repsMax: 10 });
+    expect(out.days[1]!.exercises[0]).toMatchObject({ sets: 4, repsMin: 5, repsMax: 5 });
+    expect((plan as { days: { exercises: { sets: number }[] }[] }).days[0]!.exercises[0]!.sets).toBe(3);
+  });
+  it('the newest edit wins', () => {
+    const out = applyExerciseEdits(plan, [edit(0, 'bench', 5, 5, 5, '2026-12-02'), edit(0, 'bench', 4, 6, 8, '2026-12-01')]);
+    expect(out.days[0]!.exercises[0]).toMatchObject({ sets: 5, repsMin: 5, repsMax: 5 });
+  });
+  it('ignores an edit of an exercise that is not in that day, a day that does not exist, and values outside the bounds', () => {
+    const out = applyExerciseEdits(plan, [edit(0, 'squat', 6, 6, 6, 'a'), edit(9, 'bench', 6, 6, 6, 'b'), edit(0, 'row', 9, 6, 6, 'c'), edit(0, 'row', 3, 12, 8, 'd'), edit(0, 'row', 3, 0, 8, 'e')]);
+    expect(out).toEqual(plan);
+  });
+  it('knows the bounds', () => {
+    expect(validExerciseEdit(1, 1, 1)).toBe(true);
+    expect(validExerciseEdit(8, 50, 50)).toBe(true);
+    expect(validExerciseEdit(0, 5, 5)).toBe(false);
+    expect(validExerciseEdit(9, 5, 5)).toBe(false);
+    expect(validExerciseEdit(3, 10, 8)).toBe(false);
+    expect(validExerciseEdit(3, 5, 51)).toBe(false);
+    expect(validExerciseEdit(2.5, 5, 5)).toBe(false);
   });
 });

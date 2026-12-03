@@ -114,3 +114,33 @@ test('exercise screen: a picture for each step; tap one to enlarge; an exercise 
   await page.getByRole('button', { name: en.common.close, exact: true }).filter({ visible: true }).first().click({ position: { x: 5, y: 5 } });
   await expect(enlarged).toHaveCount(0);
 });
+
+test('change the sets and reps of an exercise: Plan and the exercise screen show it, Undo puts it back', async ({ page }) => {
+  const backend = await signedInWithPlan(page, { fixedTime: false }); // toasts animate with the real clock
+  await page.goto('/plan');
+  await page.getByRole('button', { name: /Barbell bench press/ }).filter({ visible: true }).first().click();
+  await expect(page).toHaveURL(/\/exercise\/barbell-bench-press/);
+  const card = page.getByTestId('edit-sets-reps').filter({ visible: true });
+  await expect(card).toBeVisible();
+  const save = card.getByRole('button', { name: x.edit.save });
+  await expect(save).toBeDisabled(); // nothing changed yet
+  await card.getByRole('button', { name: `Increase ${x.edit.sets}` }).click();
+  await card.getByRole('button', { name: `Decrease ${x.edit.repsFrom}` }).click();
+  await save.click();
+
+  await expect.poll(() => backend.writesTo('/exercise_edits').length).toBeGreaterThan(0);
+  const sent = backend.writesTo('/exercise_edits')[0]!.body as Record<string, unknown>;
+  expect(sent).toMatchObject({ exercise_slug: 'barbell-bench-press', day_index: 0 });
+  expect(sent.sets).toBe(4); // the sample plan has 3 sets
+  expect(Number(sent.reps_min)).toBeLessThan(Number(sent.reps_max));
+  expect(backend.state.exerciseEdits).toHaveLength(1);
+
+  // The plan now shows the new numbers, and Undo removes the edit.
+  await page.goto('/plan');
+  await expect(page.getByText(/^4 × /).filter({ visible: true }).first()).toBeVisible();
+  await page.getByRole('button', { name: /Barbell bench press/ }).filter({ visible: true }).first().click();
+  await card.getByRole('button', { name: `Increase ${x.edit.sets}` }).click();
+  await save.click();
+  await page.getByRole('button', { name: x.edit.undo }).filter({ visible: true }).first().click();
+  await expect.poll(() => backend.state.exerciseEdits.length).toBe(1); // the second edit was undone, the first stays
+});

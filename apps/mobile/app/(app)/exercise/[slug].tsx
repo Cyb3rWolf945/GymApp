@@ -6,6 +6,7 @@ import { useAuth } from '../../../src/auth/AuthProvider';
 import { en } from '../../../src/copy/en';
 import { type ExerciseDetail, fetchExerciseDetail, fetchExerciseSets } from '../../../src/exercise/api';
 import { type PlanData, PlanDataProvider, usePlanData } from '../../../src/home/usePlanData';
+import { EditSetsReps } from '../../../src/plan/EditSetsReps';
 import { StepFigures } from '../../../src/exercise/StepFigures';
 import { SwapSheet } from '../../../src/plan/SwapSheet';
 import { useBreakpoint, useTheme } from '../../../src/theme';
@@ -107,6 +108,13 @@ function dayOf(data: PlanData, slug: string, hint: number): number | null {
   return i >= 0 ? i : null;
 }
 
+/** The sets and reps the plan has for this exercise in that day now (after swaps and edits). */
+function plannedOf(data: PlanData, slug: string, dayIndex: number): { sets: number; repsMin: number; repsMax: number } | null {
+  const parsed = WorkoutPlanSchema.safeParse((data.workoutResult as { plan?: unknown } | null)?.plan);
+  const e = parsed.success ? parsed.data.days[dayIndex]?.exercises.find((x) => x.exerciseSlug === slug) : undefined;
+  return e ? { sets: e.sets, repsMin: e.repsMin, repsMax: e.repsMax } : null;
+}
+
 function ExerciseBody({ slug, day }: { slug: string; day: number }) {
   const router = useRouter();
   const wide = useBreakpoint() !== 'compact';
@@ -134,6 +142,7 @@ function ExerciseBody({ slug, day }: { slug: string; day: number }) {
     const ex = state.value;
     const steps = parseSteps(ex.instructions);
     const dayIndex = plan.status === 'ready' ? dayOf(plan.data, slug, day) : null;
+    const planned = plan.status === 'ready' && dayIndex !== null ? plannedOf(plan.data, slug, dayIndex) : null;
     const colStyle = { flex: wide ? 1 : undefined, width: wide ? undefined : '100%', gap: spacing.xl } as const;
     return (
       <>
@@ -150,6 +159,9 @@ function ExerciseBody({ slug, day }: { slug: string; day: number }) {
                 <Text key={i}>{`${i + 1}. ${s}`}</Text>
               ))}
             </Card>
+            {plan.status === 'ready' && dayIndex !== null && planned ? (
+              <EditSetsReps slug={slug} dayIndex={dayIndex} current={planned} data={plan.data} onChanged={reload} />
+            ) : null}
             {plan.status === 'ready' && dayIndex !== null ? (
               <Card style={{ gap: spacing.sm }}>
                 <Text tone="muted">{x.swapHint}</Text>

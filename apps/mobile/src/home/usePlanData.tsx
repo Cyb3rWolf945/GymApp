@@ -1,6 +1,6 @@
 import { createContext, type ReactNode, useCallback, useContext, useEffect, useMemo, useState } from 'react';
 import {
-  type Allergen, type Diet, type MealSwapRow, type Macros, NutritionPlanSchema, applyMealSwaps, type RecipeCandidate, type SwapRow, type Weekday, WorkoutPlanSchema, applySwaps, buildPlanInputs, latestJobs,
+  type Allergen, type Diet, type MealSwapRow, type Macros, NutritionPlanSchema, applyMealSwaps, type RecipeCandidate, type SwapRow, type Weekday, WorkoutPlanSchema, applySwaps, applyExerciseEdits, type ExerciseEditRow, buildPlanInputs, latestJobs,
 } from '@gymapp/shared';
 import { useAuth } from '../auth/AuthProvider';
 import { onPlanChanged } from './planVersion';
@@ -68,9 +68,11 @@ export function PlanDataProvider({ children }: { children: ReactNode }) {
 
         // The user's swaps go on top of the generated plan.
         const { data: swapRows } = await supabase.from('plan_swaps').select('day_index,from_slug,to_slug,created_at').eq('job_id', jobs.workout_plan.id);
+        // ...and then the sets and reps they changed.
+        const { data: editRows } = await supabase.from('exercise_edits').select('day_index,exercise_slug,sets,reps_min,reps_max,created_at').eq('job_id', jobs.workout_plan.id);
         const parsedPlan = WorkoutPlanSchema.safeParse((jobs.workout_plan.result as { plan?: unknown } | null)?.plan);
         const workoutResult = parsedPlan.success
-          ? { ...(jobs.workout_plan.result as object), plan: applySwaps(parsedPlan.data, (swapRows ?? []) as SwapRow[]) }
+          ? { ...(jobs.workout_plan.result as object), plan: applyExerciseEdits(applySwaps(parsedPlan.data, (swapRows ?? []) as SwapRow[]), (editRows ?? []) as ExerciseEditRow[]) }
           : jobs.workout_plan.result;
 
         const { data: mealSwapRows } = await supabase.from('meal_swaps').select('id,day_index,meal_index,from_slug,to_slug,portions,created_at').eq('job_id', jobs.nutrition_plan.id);
