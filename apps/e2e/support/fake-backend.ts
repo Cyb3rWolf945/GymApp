@@ -205,7 +205,7 @@ export async function installFakeBackend(page: Page, opts: { checkoutUrl: string
         } else {
           state.jobs = [...(state.jobs as { kind: string; status: string }[]).filter((j) => j.kind !== kind), doneJob(kind)];
         }
-        return json(route, { jobId: 'job' }, 202);
+        return json(route, { jobId: doneJob(kind).id }, 202); // the id the job in state has, so a caller that follows it finds it
       }
       if (name === 'export-data') {
         // Same builders as the real function, on the rows this fake holds.

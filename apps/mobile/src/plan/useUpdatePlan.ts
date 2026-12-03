@@ -5,6 +5,7 @@ import { notifyPlanChanged } from '../home/planVersion';
 import { START_KINDS, fetchJobs, startPlanUpdate } from './api';
 
 export type UpdateView =
+  | { kind: 'idle' }
   | { kind: 'starting' }
   | { kind: 'running'; progress: GenerationProgress }
   | { kind: 'done'; note: string | null; workout: ExplainedChange[]; meals: ExplainedChange[] }
@@ -16,15 +17,16 @@ const summaryOf = (row: JobRow | undefined): UpdateSummary | null => {
   return u && Array.isArray(u.changes) ? u : null;
 };
 
-/** Starts "Update my plan" for both plan kinds and follows those two jobs until they are done. */
-export function useUpdatePlan(): { view: UpdateView; retry: () => void } {
+/** Waits for the person to press "Update my plan", then starts it for both plan kinds and follows those two jobs until they are done. */
+export function useUpdatePlan(): { view: UpdateView; start: () => void } {
   const { session } = useAuth();
   const userId = session?.user.id;
-  const [view, setView] = useState<UpdateView>({ kind: 'starting' });
+  const [view, setView] = useState<UpdateView>({ kind: 'idle' });
+  // 0 = not started yet; every press of the button (or Try again) is a new attempt.
   const [attempt, setAttempt] = useState(0);
 
   useEffect(() => {
-    if (!userId) return;
+    if (!userId || attempt === 0) return;
     let active = true;
     let timer: ReturnType<typeof setTimeout> | undefined;
     const startedAt = Date.now();
@@ -68,6 +70,6 @@ export function useUpdatePlan(): { view: UpdateView; retry: () => void } {
     };
   }, [userId, attempt]);
 
-  const retry = useCallback(() => setAttempt((n) => n + 1), []);
-  return { view, retry };
+  const start = useCallback(() => setAttempt((n) => n + 1), []);
+  return { view, start };
 }
