@@ -1,5 +1,6 @@
-import { type Allergen, type FoodPreference, type PreferenceKind, type JobRow, type PlanPriceRow, resolvePrices, type ShoppingRecipe, type PlanKind, type RecipeCandidate, PLAN_KINDS, deriveAllergens, expandEquipment, trainingSet, type EditableRecipe, type IngredientEditRow, type IngredientFacts } from '@gymapp/shared';
+import { isNetworkFailure, type Allergen, type FoodPreference, type PreferenceKind, type JobRow, type PlanPriceRow, resolvePrices, type ShoppingRecipe, type PlanKind, type RecipeCandidate, PLAN_KINDS, deriveAllergens, expandEquipment, trainingSet, type EditableRecipe, type IngredientEditRow, type IngredientFacts } from '@gymapp/shared';
 import { supabase } from '../supabase';
+import { queueMealSwap } from './mealSwapQueue';
 
 export async function fetchJobs(userId: string): Promise<JobRow[]> {
   const { data, error } = await supabase
@@ -169,6 +170,18 @@ export async function fetchRecipeDetail(slug: string): Promise<RecipeDetail | nu
 }
 
 /** Record a meal swap (own row, RLS). It is the signal for memory; the plan view applies it on top of the generated plan. */
+/**
+ * Record a swap, or, with no connection, put it in the queue on the device and say so: `queued` shows the choice straight away and sends it
+ * later. `failed` is a refusal or an error that retrying would not fix.
+ */
+export async function recordMealSwapOrQueue(userId: string, jobId: string, dayIndex: number, mealIndex: number, fromSlug: string, toSlug: string, portions: number | undefined, id: string): Promise<'saved' | 'queued' | 'failed'> {
+  const { error } = await supabase.from('meal_swaps').insert({ id, user_id: userId, job_id: jobId, day_index: dayIndex, meal_index: mealIndex, from_slug: fromSlug, to_slug: toSlug, ...(portions ? { portions } : {}) } as never);
+  if (!error) return 'saved';
+  if (!isNetworkFailure(error as { message?: string; status?: number })) return 'failed';
+  await queueMealSwap({ id, userId, jobId, dayIndex, mealIndex, fromSlug, toSlug, portions: portions ?? null, createdAt: new Date().toISOString() });
+  return 'queued';
+}
+
 export async function recordMealSwap(userId: string, jobId: string, dayIndex: number, mealIndex: number, fromSlug: string, toSlug: string, portions?: number, id?: string): Promise<boolean> {
   const { error } = await supabase.from('meal_swaps').insert({ ...(id ? { id } : {}), user_id: userId, job_id: jobId, day_index: dayIndex, meal_index: mealIndex, from_slug: fromSlug, to_slug: toSlug, ...(portions ? { portions } : {}) } as never);
   return !error;

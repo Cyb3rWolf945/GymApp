@@ -176,3 +176,36 @@ test.describe('option cards and the See more sheet at every width', () => {
     });
   }
 });
+
+test('with no connection the choice still shows, waits on the device, and is sent when the connection is back', async ({ page }) => {
+  const backend = await today(page);
+  await expect(optionCards(page).first()).toBeVisible();
+  backend.state.offline = true;
+  const option = page.getByRole('button', { name: /^Use (Greek yogurt bowl|Eggs on toast|Protein pancakes)/ }).filter({ visible: true }).first();
+  const name = (await option.getAttribute('aria-label'))!.replace(/^Use /, '').split('. ')[0];
+  await option.click();
+  // The meal changes at once and nothing was sent.
+  await expect(shown(page, t.swappedTo(name))).toBeVisible();
+  await expect(page.getByText(new RegExp(`${name} · \\d+ kcal`)).filter({ visible: true }).first()).toBeVisible();
+  expect(backend.state.mealSwaps).toHaveLength(0);
+  // Back online: it is sent, with the id the app made.
+  backend.state.offline = false;
+  await page.evaluate(() => window.dispatchEvent(new Event('online')));
+  await expect.poll(() => backend.state.mealSwaps.length).toBe(1);
+  expect(backend.state.mealSwaps[0]).toMatchObject({ from_slug: 'oats-and-berries', day_index: 0, meal_index: 0 });
+  await expect(page.getByText(new RegExp(`${name} · \\d+ kcal`)).filter({ visible: true }).first()).toBeVisible();
+});
+
+test('Undo of a choice that is still waiting sends nothing', async ({ page }) => {
+  const backend = await today(page);
+  await expect(optionCards(page).first()).toBeVisible();
+  backend.state.offline = true;
+  await optionCards(page).first().click();
+  await button(page, t.undoSwap).filter({ visible: true }).first().click();
+  await expect(shown(page, t.undoneSwap)).toBeVisible();
+  await expect(page.getByText(/Oats and berries · \d+ kcal/).filter({ visible: true }).first()).toBeVisible();
+  backend.state.offline = false;
+  await page.evaluate(() => window.dispatchEvent(new Event('online')));
+  await page.waitForTimeout(800);
+  expect(backend.state.mealSwaps).toHaveLength(0);
+});

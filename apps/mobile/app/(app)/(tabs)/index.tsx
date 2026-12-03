@@ -14,7 +14,8 @@ import { en } from '../../../src/copy/en';
 import { loadEaten, saveEaten } from '../../../src/home/eaten';
 import { MealOptions } from '../../../src/home/MealOptions';
 import { newRowId, optionsForSlot, useOptionSources } from '../../../src/home/useMealOptions';
-import { deleteMealSwap, recordMealSwap } from '../../../src/plan/api';
+import { deleteMealSwap, recordMealSwapOrQueue } from '../../../src/plan/api';
+import { cancelQueuedSwap } from '../../../src/plan/mealSwapQueue';
 import { WorkoutHero } from '../../../src/home/WorkoutHero';
 import { PlanGate } from '../../../src/home/PlanGate';
 import { type PlanData, usePlanData } from '../../../src/home/usePlanData';
@@ -82,9 +83,9 @@ function Today({ data }: { data: PlanData }) {
     if (!user || !s || swapping) return;
     setSwapping(true);
     const id = newRowId();
-    const ok = await recordMealSwap(user.id, data.nutritionJobId, s.dayIndex, s.mealIndex, baseSlug(s.slug), o.recipe.slug, o.portions, id);
+    const outcome = await recordMealSwapOrQueue(user.id, data.nutritionJobId, s.dayIndex, s.mealIndex, baseSlug(s.slug), o.recipe.slug, o.portions, id);
     setSwapping(false);
-    if (!ok) return toast.show(t.swapFailed, 'error');
+    if (outcome === 'failed') return toast.show(t.swapFailed, 'error');
     trackEvent('meal_swapped', { placement: 'today', slot: mealKind(s.slotName), source });
     // A new meal is not eaten yet.
     const { eaten: next, cleared } = clearEatenSlot(eaten, i);
@@ -96,14 +97,16 @@ function Today({ data }: { data: PlanData }) {
       action: {
         label: t.undoSwap,
         onPress: () => {
-          void deleteMealSwap(id).then((undone) => {
+          // Still waiting for a connection: forget it. Otherwise delete the row that was saved.
+          void cancelQueuedSwap(id).then(async (forgotten) => {
+            const undone = forgotten || (await deleteMealSwap(id));
             if (undone) toast.show(t.undoneSwap, 'info');
             reload();
           });
         },
       },
     });
-    reload();
+    if (outcome === 'saved') reload();
   };
   const toggle = (i: number) => {
     const next = toggleEaten(eaten, i);

@@ -22,6 +22,9 @@ export interface OptionSources {
   avoids: string[];
 }
 
+/** The recipe library (one fetch per session), for screens that need a recipe the plan does not list yet. */
+export const getRecipeLibrary = (): Promise<RecipeCandidate[]> => loadLibrary();
+
 /** What the options need besides the plan: the recipe library, the recipes the user swapped away from before and their food preferences. `null` while loading or when it failed. */
 export function useOptionSources(version: unknown): OptionSources | null {
   const { session } = useAuth();
