@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import { View, useWindowDimensions } from 'react-native';
 import { useRouter } from 'expo-router';
-import { INLINE_OPTIONS, type MealOption, NutritionPlanSchema, WEEKDAY_LABELS, WorkoutPlanSchema, buildToday, clearEatenSlot, dateKey, mealKind, mealProgress, pickLine, seedOf, toggleEaten, usedStarterPlan } from '@gymapp/shared';
+import { INLINE_OPTIONS, type MealOption, baseSlug, NutritionPlanSchema, WEEKDAY_LABELS, WorkoutPlanSchema, buildToday, clearEatenSlot, dateKey, mealKind, mealProgress, pickLine, seedOf, toggleEaten, usedStarterPlan } from '@gymapp/shared';
 import { trackEvent } from '../../../src/analytics/track';
 import { useAuth } from '../../../src/auth/AuthProvider';
 import { useCoachStyle } from '../../../src/coach/useCoachStyle';
@@ -82,7 +82,7 @@ function Today({ data }: { data: PlanData }) {
     if (!user || !s || swapping) return;
     setSwapping(true);
     const id = newRowId();
-    const ok = await recordMealSwap(user.id, data.nutritionJobId, s.dayIndex, s.mealIndex, s.slug, o.recipe.slug, o.portions, id);
+    const ok = await recordMealSwap(user.id, data.nutritionJobId, s.dayIndex, s.mealIndex, baseSlug(s.slug), o.recipe.slug, o.portions, id);
     setSwapping(false);
     if (!ok) return toast.show(t.swapFailed, 'error');
     trackEvent('meal_swapped', { placement: 'today', slot: mealKind(s.slotName), source });

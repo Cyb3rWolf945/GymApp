@@ -12,3 +12,4 @@ export * from './weeklyAdapt.ts';
 export * from './focus.ts';
 export * from './nutritionArt.ts';
 export * from './schedule.ts';
+export * from './ingredientEdits.ts';

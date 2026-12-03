@@ -3,7 +3,7 @@ import { useRouter } from 'expo-router';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { View } from 'react-native';
 import {
-  NutritionPlanSchema, mealKind, WEEKDAYS, WEEKDAY_LABELS, WorkoutPlanSchema, type MealOption, nutritionDayTotals, trainingWeekdays, usedStarterPlan } from '@gymapp/shared';
+  NutritionPlanSchema, baseSlug, mealKind, WEEKDAYS, WEEKDAY_LABELS, WorkoutPlanSchema, type MealOption, nutritionDayTotals, trainingWeekdays, usedStarterPlan } from '@gymapp/shared';
 import { useAuth } from '../../../src/auth/AuthProvider';
 import { FocusFade } from '../../../src/motion';
 import { en } from '../../../src/copy/en';
@@ -11,6 +11,7 @@ import { PlanGate } from '../../../src/home/PlanGate';
 import { type PlanData, usePlanData } from '../../../src/home/usePlanData';
 import { fetchAccess, recordMealSwap } from '../../../src/plan/api';
 import { FoodPreferences } from '../../../src/plan/FoodPreferences';
+import { IngredientsSheet, type IngredientTarget } from '../../../src/plan/IngredientsSheet';
 import { newRowId, optionsForSlot, useOptionSources } from '../../../src/home/useMealOptions';
 import { trackEvent } from '../../../src/analytics/track';
 import { StarterPlanNote } from '../../../src/plan/StarterPlanNote';
@@ -54,6 +55,7 @@ function Nutrition({ data }: { data: PlanData }) {
   }, [user]);
 
   const [target, setTarget] = useState<Target | null>(null);
+  const [editing, setEditing] = useState<IngredientTarget | null>(null);
   const [options, setOptions] = useState<MealOption[] | null>(null);
   const [prefsVersion, setPrefsVersion] = useState(0);
   const sources = useOptionSources(`${String(data.nutritionJobId)}:${prefsVersion}`);
@@ -95,7 +97,7 @@ function Nutrition({ data }: { data: PlanData }) {
     const next = Math.round((target.portions + delta) * 2) / 2;
     if (next < 0.5 || next > 6) return;
     setSaving(true);
-    const ok = await recordMealSwap(user.id, data.nutritionJobId, target.dayIndex, target.mealIndex, target.slug, target.slug, next, newRowId());
+    const ok = await recordMealSwap(user.id, data.nutritionJobId, target.dayIndex, target.mealIndex, baseSlug(target.slug), baseSlug(target.slug), next, newRowId());
     setSaving(false);
     if (!ok) return setError(n.swapSaveError);
     setTarget(null);
@@ -114,7 +116,7 @@ function Nutrition({ data }: { data: PlanData }) {
   const choose = async (o: MealOption) => {
     if (!user || !target) return;
     setSaving(true);
-    const ok = await recordMealSwap(user.id, data.nutritionJobId, target.dayIndex, target.mealIndex, target.slug, o.recipe.slug, o.portions, newRowId());
+    const ok = await recordMealSwap(user.id, data.nutritionJobId, target.dayIndex, target.mealIndex, baseSlug(target.slug), o.recipe.slug, o.portions, newRowId());
     if (ok) trackEvent('meal_swapped', { placement: 'nutrition', slot: mealKind(target.slot), source: usedStarterPlan(data.nutritionResult) ? 'template' : 'planner' });
     setSaving(false);
     if (!ok) return setError(n.swapSaveError);
@@ -164,7 +166,7 @@ function Nutrition({ data }: { data: PlanData }) {
                         leading={<FoodArt kind={mealKind(m.name)} />}
                         title={m.name}
                         subtitle={`${r?.name ?? m.recipeSlug} · ${n.kcalMeal(Math.round((r?.kcal ?? 0) * m.portions))}`}
-                        onPress={() => router.push({ pathname: '/recipe/[slug]', params: { slug: m.recipeSlug, portions: String(m.portions), meal: m.name } })}
+                        onPress={() => router.push({ pathname: '/recipe/[slug]', params: { slug: baseSlug(m.recipeSlug), portions: String(m.portions), meal: m.name } })}
                         trailingAction={{
                           label: n.swapMeal,
                           onPress: () => void openSwap({ dayIndex: di, mealIndex: j, slug: m.recipeSlug, name: r?.name ?? m.recipeSlug, slot: m.name, portions: m.portions }),
@@ -188,11 +190,13 @@ function Nutrition({ data }: { data: PlanData }) {
         ))}
         <TextField value={request} onChangeText={setRequest} placeholder={n.requestPlaceholder} accessibilityLabel={n.requestLabel} maxLength={80} onSubmitEditing={findRequested} returnKeyType="search" />
         <Button label={n.requestFind} variant="secondary" onPress={findRequested} />
+        <Button label={n.editIngredients} variant="secondary" onPress={() => { const tg = target; setTarget(null); if (tg) setEditing({ dayIndex: tg.dayIndex, mealIndex: tg.mealIndex, recipeSlug: baseSlug(tg.slug), name: tg.name }); }} />
         <View style={{ flexDirection: 'row', gap: spacing.sm }}>
           <Button label={n.portionsSmaller} variant="ghost" loading={saving} onPress={() => void changePortions(-0.5)} />
           <Button label={n.portionsBigger} variant="ghost" loading={saving} onPress={() => void changePortions(0.5)} />
         </View>
       </BottomSheet>
+      <IngredientsSheet target={editing} data={data} onClose={() => setEditing(null)} onChanged={reload} />
     </Screen>
   );
 }

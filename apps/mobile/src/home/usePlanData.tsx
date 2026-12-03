@@ -1,10 +1,10 @@
 import { createContext, type ReactNode, useCallback, useContext, useEffect, useMemo, useState } from 'react';
 import {
-  type Allergen, type Diet, type MealSwapRow, type Macros, NutritionPlanSchema, applyMealSwaps, type RecipeCandidate, type SwapRow, type Weekday, WorkoutPlanSchema, applySwaps, applyExerciseEdits, type ExerciseEditRow, buildPlanInputs, latestJobs,
+  type Allergen, type Diet, type MealSwapRow, type Macros, NutritionPlanSchema, applyMealSwaps, type RecipeCandidate, type SwapRow, type Weekday, WorkoutPlanSchema, applySwaps, applyExerciseEdits, type ExerciseEditRow, applyIngredientEdits, baseSlug, type ShoppingRecipe, buildPlanInputs, latestJobs,
 } from '@gymapp/shared';
 import { useAuth } from '../auth/AuthProvider';
 import { onPlanChanged } from './planVersion';
-import { fetchCatalogNames, fetchJobs } from '../plan/api';
+import { fetchCatalogNames, fetchEditableRecipes, fetchIngredientEdits, fetchIngredientFacts, fetchJobs } from '../plan/api';
 import { supabase } from '../supabase';
 
 export interface PlanData {
@@ -14,6 +14,8 @@ export interface PlanData {
   /** True when the catalog says the exercise needs no equipment (bodyweight). */
   exerciseBodyweight: Map<string, boolean>;
   recipes: RecipeCandidate[];
+  /** Meals with an ingredient swapped have their own (virtual) recipe: its ingredients, for the shopping list. */
+  shoppingOverrides: Map<string, ShoppingRecipe>;
   preferredDays: Weekday[];
   /** The user's own order of workouts over the week, when they edited it (plan day i on weekday i). */
   workoutSchedule: Weekday[] | null;
@@ -77,18 +79,32 @@ export function PlanDataProvider({ children }: { children: ReactNode }) {
 
         const { data: mealSwapRows } = await supabase.from('meal_swaps').select('id,day_index,meal_index,from_slug,to_slug,portions,created_at').eq('job_id', jobs.nutrition_plan.id);
         const parsedNutrition = NutritionPlanSchema.safeParse((jobs.nutrition_plan.result as { plan?: unknown } | null)?.plan);
-        const nutritionResult = parsedNutrition.success
-          ? { ...(jobs.nutrition_plan.result as object), plan: applyMealSwaps(parsedNutrition.data, (mealSwapRows ?? []) as MealSwapRow[]) }
-          : jobs.nutrition_plan.result;
+        const afterSwaps = parsedNutrition.success ? applyMealSwaps(parsedNutrition.data, (mealSwapRows ?? []) as MealSwapRow[]) : null;
+        let nutritionResult: unknown = afterSwaps ? { ...(jobs.nutrition_plan.result as object), plan: afterSwaps } : jobs.nutrition_plan.result;
 
         const exerciseSlugs = slugsOf(workoutResult, (p) =>
           ((p.days as { exercises?: { exerciseSlug: string }[] }[]) ?? []).flatMap((d) => (d.exercises ?? []).map((e) => e.exerciseSlug)));
         const recipeSlugs = slugsOf(nutritionResult, (p) =>
           ((p.days as { meals?: { recipeSlug: string }[] }[]) ?? []).flatMap((d) => (d.meals ?? []).map((m) => m.recipeSlug)));
-        const [{ exerciseNames, exerciseBodyweight, recipes }, profile] = await Promise.all([
+        const [{ exerciseNames, exerciseBodyweight, recipes: baseRecipes }, profile, ingredientRows] = await Promise.all([
           fetchCatalogNames([...new Set(exerciseSlugs)], [...new Set(recipeSlugs)]),
           supabase.from('profiles').select('sex,birth_date,height_cm,weight_kg,experience,onboarding').eq('user_id', user.id).maybeSingle(),
+          fetchIngredientEdits(jobs.nutrition_plan.id),
         ]);
+        let recipes = baseRecipes;
+        const shoppingOverrides = new Map<string, ShoppingRecipe>();
+        // The ingredients the user swapped in a meal: each edited meal gets its own recipe, so totals and the shopping list follow.
+        if (afterSwaps && ingredientRows.length > 0) {
+          const ob0 = (profile.data?.onboarding ?? {}) as { diet?: Diet; allergens?: Allergen[] };
+          const [editable, facts] = await Promise.all([fetchEditableRecipes([...new Set(ingredientRows.map((r) => r.recipe_slug))]), fetchIngredientFacts()]);
+          const applied = applyIngredientEdits(afterSwaps, ingredientRows, editable, new Map(facts.map((f) => [f.name.toLowerCase(), f])), { diet: ob0.diet ?? 'omnivore', allergens: ob0.allergens ?? [] });
+          nutritionResult = { ...(jobs.nutrition_plan.result as object), plan: applied.plan };
+          recipes = [
+            ...baseRecipes,
+            ...applied.virtual.map((v) => ({ slug: v.slug, name: v.name, diet: baseRecipes.find((b) => b.slug === baseSlug(v.slug))?.diet ?? 'omnivore', kcal: v.kcal, protein_g: v.protein_g, carbs_g: v.carbs_g, fat_g: v.fat_g, allergens: [] as string[] })),
+          ] as RecipeCandidate[];
+          for (const [k, v] of applied.shopping) shoppingOverrides.set(k, v);
+        }
 
         let targets: PlanData['targets'] = null;
         let preferredDays: Weekday[] = [];
@@ -113,7 +129,7 @@ export function PlanDataProvider({ children }: { children: ReactNode }) {
           if (ob.budget === 'low' || ob.budget === 'medium' || ob.budget === 'high') mealProfile.budget = ob.budget;
           if (profile.data.experience) swapProfile.level = profile.data.experience as string;
         }
-        if (active) setState({ status: 'ready', data: { workoutResult, nutritionResult, exerciseNames, exerciseBodyweight, recipes, preferredDays, workoutSchedule, targets, workoutJobId: jobs.workout_plan.id, swapProfile, nutritionJobId: jobs.nutrition_plan.id, mealProfile } });
+        if (active) setState({ status: 'ready', data: { workoutResult, nutritionResult, exerciseNames, exerciseBodyweight, recipes, shoppingOverrides, preferredDays, workoutSchedule, targets, workoutJobId: jobs.workout_plan.id, swapProfile, nutritionJobId: jobs.nutrition_plan.id, mealProfile } });
       } catch {
         if (active) setState({ status: 'error' });
       }
