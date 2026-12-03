@@ -70,15 +70,16 @@ export async function fetchAccess(feature: string): Promise<boolean> {
   return !error && data === true;
 }
 
-/** Catalog names for the slugs in a plan. */
+/** Catalog names (and equipment) for the slugs in a plan. */
 export async function fetchCatalogNames(exerciseSlugs: string[], recipeSlugs: string[]) {
   const [ex, rc] = await Promise.all([
-    exerciseSlugs.length ? supabase.from('exercises').select('slug,name').in('slug', exerciseSlugs) : { data: [] },
+    exerciseSlugs.length ? supabase.from('exercises').select('slug,name,equipment').in('slug', exerciseSlugs) : { data: [] },
     recipeSlugs.length ? supabase.from('recipes').select('slug,name,diet,kcal,protein_g,carbs_g,fat_g').in('slug', recipeSlugs) : { data: [] },
   ]);
-  const exerciseNames = new Map(((ex.data ?? []) as { slug: string; name: string }[]).map((e) => [e.slug, e.name]));
+  const exerciseNames = new Map(((ex.data ?? []) as { slug: string; name: string; equipment: string | null }[]).map((e) => [e.slug, e.name]));
+  const exerciseBodyweight = new Map(((ex.data ?? []) as { slug: string; equipment: string | null }[]).map((e) => [e.slug, e.equipment === 'bodyweight']));
   const recipes = ((rc.data ?? []) as Omit<RecipeCandidate, 'allergens'>[]).map((r) => ({ ...r, allergens: [] })) as RecipeCandidate[];
-  return { exerciseNames, recipes };
+  return { exerciseNames, exerciseBodyweight, recipes };
 }
 
 export interface SwapOption {

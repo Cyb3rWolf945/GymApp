@@ -33,8 +33,8 @@ describe('epley / PR detection', () => {
 });
 
 const planned: PlannedExercise[] = [
-  { slug: 'squat', name: 'Back squat', sets: 2, repsMin: 5, repsMax: 8, restSeconds: 120 },
-  { slug: 'row', name: 'Barbell row', sets: 3, repsMin: 8, repsMax: 12, restSeconds: 90 },
+  { slug: 'squat', name: 'Back squat', sets: 2, repsMin: 5, repsMax: 8, restSeconds: 120, bodyweight: false },
+  { slug: 'row', name: 'Barbell row', sets: 3, repsMin: 8, repsMax: 12, restSeconds: 90, bodyweight: false },
 ];
 const set = (slug: string, weightKg = 50, reps = 8): LoggedSet => ({ slug, weightKg, reps });
 

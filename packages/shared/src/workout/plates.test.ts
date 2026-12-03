@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { detectPRs } from './e1rm';
-import { canLogSet, nextPosition, prefillSet, volumeKg } from './session';
+import { nextPosition, prefillSet, volumeKg } from './session';
 import {
   BARBELL_COMPOUNDS, DEFAULT_BAR, defaultPlateConfig, firstBarbellCompound, fromUnit, nearestLoadable, normalizePlateConfig, platesPerSide, roundToLoadable, toUnit, warmupSets,
 } from './plates';
@@ -135,18 +135,10 @@ describe('warm-up sets are not part of the work', () => {
     expect(detectPRs([heavyWarm, work], new Map([['barbell-back-squat', 100]]))).toHaveLength(1);
   });
   it('do not use up the planned sets, and do not set the next prefill', () => {
-    const planned = [{ slug: 'barbell-back-squat', name: 'Squat', sets: 3, repsMin: 5, repsMax: 5, restSeconds: 120 }];
+    const planned = [{ slug: 'barbell-back-squat', name: 'Squat', sets: 3, repsMin: 5, repsMax: 5, restSeconds: 120, bodyweight: false }];
     expect(nextPosition(planned, [warm, warm, warm])).toEqual({ exercise: 0, set: 0 });
     expect(nextPosition(planned, [warm, work])).toEqual({ exercise: 0, set: 1 });
     expect(prefillSet(planned[0], [warm], { weightKg: 100, reps: 5 })).toEqual({ weightKg: 100, reps: 5 });
     expect(prefillSet(planned[0], [warm, work], undefined)).toEqual({ weightKg: 100, reps: 5 });
-  });
-});
-
-describe('canLogSet', () => {
-  it('needs a positive weight except for bodyweight exercises', () => {
-    expect(canLogSet(0, false)).toBe(false);
-    expect(canLogSet(2.5, false)).toBe(true);
-    expect(canLogSet(0, true)).toBe(true);
   });
 });

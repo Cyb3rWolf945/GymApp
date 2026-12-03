@@ -18,7 +18,7 @@ const newId = () =>
 
 export interface StartInput {
   dayName: string;
-  exercises: { slug: string; name: string; sets: number; repsMin: number; repsMax: number; restSeconds: number }[];
+  exercises: { slug: string; name: string; sets: number; repsMin: number; repsMax: number; restSeconds: number; bodyweight: boolean }[];
 }
 
 export interface NewSet {

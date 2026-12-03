@@ -9,6 +9,8 @@ export interface PlannedExercise {
   repsMin: number;
   repsMax: number;
   restSeconds: number;
+  /** Bodyweight exercise: no equipment, logged at 0 kg. */
+  bodyweight: boolean;
 }
 
 export interface Position {

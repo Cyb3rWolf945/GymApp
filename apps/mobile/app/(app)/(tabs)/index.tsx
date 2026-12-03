@@ -49,7 +49,7 @@ function Today({ data }: { data: PlanData }) {
   }, [day]);
 
   const view = useMemo(
-    () => buildToday({ workoutResult: data.workoutResult, nutritionResult: data.nutritionResult, preferredDays: data.preferredDays, date: now, exerciseNames: data.exerciseNames, recipes: data.recipes }),
+    () => buildToday({ workoutResult: data.workoutResult, nutritionResult: data.nutritionResult, preferredDays: data.preferredDays, date: now, exerciseNames: data.exerciseNames, exerciseBodyweight: data.exerciseBodyweight, recipes: data.recipes }),
     [data, now],
   );
   const { workout, meals } = view;
@@ -132,7 +132,7 @@ function Today({ data }: { data: PlanData }) {
               label={active && !active.finishedAt ? en.workout.resume : t.startWorkout}
               onPress={async () => {
                 if (!active || active.finishedAt) {
-                  await start({ dayName: workout.dayName, exercises: workout.exercises.map((e) => ({ slug: e.slug, name: e.name, sets: e.sets, repsMin: e.repsMin, repsMax: e.repsMax, restSeconds: e.restSeconds })) });
+                  await start({ dayName: workout.dayName, exercises: workout.exercises.map((e) => ({ slug: e.slug, name: e.name, sets: e.sets, repsMin: e.repsMin, repsMax: e.repsMax, restSeconds: e.restSeconds, bodyweight: e.bodyweight })) });
                 }
                 router.push('/workout');
               }}

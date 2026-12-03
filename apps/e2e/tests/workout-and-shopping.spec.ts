@@ -10,6 +10,7 @@ test('workout logging: start, log sets, finish, see the summary', async ({ page 
   await expect(shown(page, 'Barbell bench press', false)).toBeVisible();
 
   for (let i = 0; i < 2; i++) {
+    if (i === 0) await button(page, 'Increase Weight').click(); // a set needs a weight first
     await button(page, en.workout.logSet).click();
     // After a set the rest timer shows; skip it to log the next one.
     const skip = button(page, en.workout.skipRest);

@@ -46,7 +46,7 @@ export interface TodayWorkout {
   kind: 'workout';
   dayName: string;
   minutes: number;
-  exercises: { slug: string; name: string; sets: number; reps: string; repsMin: number; repsMax: number; restSeconds: number }[];
+  exercises: { slug: string; name: string; sets: number; reps: string; repsMin: number; repsMax: number; restSeconds: number; bodyweight: boolean }[];
 }
 export interface TodayRest {
   kind: 'rest';
@@ -76,6 +76,7 @@ export function buildToday(args: {
   preferredDays?: readonly Weekday[];
   date: Date;
   exerciseNames: ReadonlyMap<string, string>;
+  exerciseBodyweight: ReadonlyMap<string, boolean>;
   recipes: readonly RecipeCandidate[];
 }): TodayView {
   const wp = WorkoutPlanSchema.safeParse(planOf(args.workoutResult));
@@ -103,6 +104,7 @@ export function buildToday(args: {
           repsMin: e.repsMin,
           repsMax: e.repsMax,
           restSeconds: e.restSeconds,
+          bodyweight: args.exerciseBodyweight.get(e.exerciseSlug) ?? false,
         })),
       };
     } else {

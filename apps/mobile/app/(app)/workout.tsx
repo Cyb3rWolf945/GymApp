@@ -2,7 +2,7 @@ import { trackEvent } from '../../src/analytics/track';
 import { useEffect, useMemo, useState } from 'react';
 import { View } from 'react-native';
 import { Redirect, useRouter } from 'expo-router';
-import { firstBarbellCompound, formatRest, nextPosition, platesPerSide, prefillSet, setLine, toUnit, warmupSets } from '@gymapp/shared';
+import { firstBarbellCompound, formatRest, nextPosition, platesPerSide, prefillSet, setLine, toUnit, warmupSets, canLogSet } from '@gymapp/shared';
 import { en } from '../../src/copy/en';
 import { useBreakpoint, useTheme } from '../../src/theme';
 import { BottomSheet, Button, Card, ChipGroup, Screen, Stepper, Text } from '../../src/ui';
@@ -123,10 +123,10 @@ export default function WorkoutScreen() {
 
             <Button
               label={t.logSet}
-              disabled={weight <= 0}
+              disabled={!canLogSet(weight, exercise.bodyweight)}
               onPress={() => logSet({ slug: exercise.slug, weightKg: weight, reps, rpe: rpe[0] ? Number(rpe[0]) : undefined })}
             />
-            {weight <= 0 ? <Text variant="small" tone="muted">{t.setWeightHint}</Text> : null}
+            {!canLogSet(weight, exercise.bodyweight) ? <Text variant="small" tone="muted">{t.setWeightHint}</Text> : null}
             {resting ? <Button label={t.skipRest} variant="secondary" onPress={() => setRestSkipped(true)} /> : null}
           </>
         ) : (

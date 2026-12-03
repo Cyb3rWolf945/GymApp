@@ -87,6 +87,7 @@ test('it opens from Today, from Personal records, and from the workout without l
   await page.goto('/');
   await button(page, en.home.startWorkout).click();
   await expect(page).toHaveURL(/\/workout/);
+  await button(page, 'Increase Weight').click(); // a set needs a weight before it can be logged
   await button(page, en.workout.logSet).click();
   const skip = button(page, en.workout.skipRest);
   if (await skip.isVisible().catch(() => false)) await skip.click();
