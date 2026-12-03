@@ -95,7 +95,7 @@ test('desktop hover: an unselected card lightens its border towards the accent; 
   await radio(page, 'Pro').hover();
   await page.waitForTimeout(300);
   expect(await border('Pro')).toBe(selected);
-  expect(selected).toBe('rgb(198, 255, 61)'); // the accent
+  expect(selected).toBe('rgb(191, 242, 74)'); // the accent
 });
 
 test('in light mode the selected card has the light accent border (accentBorder) and the others the plain border', async ({ page }) => {
