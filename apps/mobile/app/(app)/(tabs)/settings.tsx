@@ -1,8 +1,8 @@
 import { useState } from 'react';
-import { View } from 'react-native';
+import { Platform, View } from 'react-native';
 import { useRouter } from 'expo-router';
 import { BAR_RANGE, COACH_STYLES, LEGAL_KINDS, PLATE_CHOICES, type CoachStyle } from '@gymapp/shared';
-import { deleteAccount, deliverExport, fetchExport } from '../../../src/account/api';
+import { type ExportFormat, deleteAccount, deliverExport, fetchExport } from '../../../src/account/api';
 import { signOut } from '../../../src/auth/authService';
 import { useAuth } from '../../../src/auth/AuthProvider';
 import { authCopy } from '../../../src/auth/copy';
@@ -36,21 +36,21 @@ function SettingsTab() {
   const [pickedPlates, setPickedPlates] = useState<string[] | null>(null);
   const [plateError, setPlateError] = useState<string | null>(null);
   const [coachError, setCoachError] = useState(false);
-  const [exporting, setExporting] = useState(false);
+  const [exporting, setExporting] = useState<ExportFormat | null>(null);
   const [confirming, setConfirming] = useState(false);
   const [deleting, setDeleting] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
-  const exportMyData = async () => {
-    setExporting(true);
+  const exportMyData = async (format: ExportFormat) => {
+    setExporting(format);
     setError(null);
-    const json = await fetchExport();
-    if (!json) {
-      setExporting(false);
+    const file = await fetchExport(format);
+    if (!file) {
+      setExporting(null);
       return setError(d.exportError);
     }
-    await deliverExport(json);
-    setExporting(false);
+    await deliverExport(file, format);
+    setExporting(null);
     toast.show(d.exportDone, 'success');
   };
 
@@ -189,7 +189,13 @@ function SettingsTab() {
         <Card style={{ gap: spacing.sm }}>
           <Text variant="heading">{d.title}</Text>
           <Text tone="muted">{d.exportBody}</Text>
-          <Button label={d.export} variant="secondary" loading={exporting} onPress={() => void exportMyData()} />
+          <Button label={d.export} variant="secondary" loading={exporting === (Platform.OS === 'web' ? 'zip' : 'csv-text')} disabled={exporting !== null} onPress={() => void exportMyData(Platform.OS === 'web' ? 'zip' : 'csv-text')} />
+          {Platform.OS === 'web' ? (
+            <>
+              <Text tone="muted">{d.exportPdfBody}</Text>
+              <Button label={d.exportPdf} variant="secondary" loading={exporting === 'pdf'} disabled={exporting !== null} onPress={() => void exportMyData('pdf')} />
+            </>
+          ) : null}
           {error && !confirming ? <Text tone="danger" accessibilityRole="alert">{error}</Text> : null}
           <View style={{ height: spacing.sm }} />
           <Button label={d.delete} variant="danger" onPress={() => { setError(null); setConfirming(true); }} />

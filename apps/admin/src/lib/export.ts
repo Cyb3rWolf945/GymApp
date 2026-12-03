@@ -8,7 +8,7 @@ export const EXPORT_TABLES = [
 ] as const;
 
 /** Stripe ids are not the user's data. */
-export const HIDDEN_COLUMNS: Record<string, readonly string[]> = { entitlements: ['stripe_customer_id', 'stripe_subscription_id'] };
+export const HIDDEN_COLUMNS: Record<string, readonly string[]> = { entitlements: ['stripe_customer_id', 'stripe_subscription_id'], push_tokens: ['token'] };
 
 export function buildExport(userId: string, email: string | null, tables: Record<string, unknown[] | null>, now = new Date()) {
   const data: Record<string, unknown[]> = {};

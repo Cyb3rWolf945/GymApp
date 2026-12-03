@@ -1,4 +1,5 @@
 import type { Page, Request, Route } from '@playwright/test';
+import { buildCsvText, buildExport, buildExportZip, buildSummaryPdf } from '../../../packages/shared/src/legal/index';
 import { NUTRITION_PLAN, PLAN_PRICES, RECIPES, USER, WORKOUT_PLAN, exerciseRows, fakeSession, sessionHistory, setLogHistory, weightHistory } from './fixtures';
 
 // A small in-memory stand-in for Supabase (auth, PostgREST tables, RPC and the Edge Functions the app calls).
@@ -205,6 +206,14 @@ export async function installFakeBackend(page: Page, opts: { checkoutUrl: string
           state.jobs = [...(state.jobs as { kind: string; status: string }[]).filter((j) => j.kind !== kind), doneJob(kind)];
         }
         return json(route, { jobId: 'job' }, 202);
+      }
+      if (name === 'export-data') {
+        // Same builders as the real function, on the rows this fake holds.
+        const format = (parseBody(req) as { format?: string } | null)?.format ?? 'zip';
+        const exp = buildExport(USER.id, USER.email, Object.fromEntries(Object.entries(tables).map(([t, rows]) => [t, rows()])), new Date('2026-12-01T10:00:00Z'));
+        if (format === 'pdf') return route.fulfill({ status: 200, headers: { ...CORS, 'content-type': 'application/pdf' }, body: Buffer.from(buildSummaryPdf(exp)) });
+        if (format === 'csv-text') return route.fulfill({ status: 200, headers: { ...CORS, 'content-type': 'text/plain; charset=utf-8' }, body: buildCsvText(exp) });
+        return route.fulfill({ status: 200, headers: { ...CORS, 'content-type': 'application/octet-stream' }, body: Buffer.from(buildExportZip(exp)) });
       }
       if (name === 'stripe-checkout') return json(route, { url: opts.checkoutUrl });
       if (name === 'weekly-checkin') {

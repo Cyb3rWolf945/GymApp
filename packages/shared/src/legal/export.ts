@@ -1,4 +1,5 @@
-// Data export (GDPR access and portability). One JSON document with everything we hold about the user.
+// Data export (GDPR access and portability). One JSON document with everything we hold about the user; `exportFiles.ts`
+// turns it into the CSV ZIP and the readable summary.
 
 /** Tables with a `user_id` that belong in the export. A test checks this list against the real schema. */
 export const EXPORT_TABLES = [
@@ -12,6 +13,8 @@ export type ExportTable = (typeof EXPORT_TABLES)[number];
 /** Columns that never go in the export: Stripe ids and similar internals are not the user's data. */
 export const EXPORT_HIDE_COLUMNS: Partial<Record<ExportTable, readonly string[]>> = {
   entitlements: ['stripe_customer_id', 'stripe_subscription_id'],
+  // A device token lets someone send pushes to that phone: a secret, not the user's data.
+  push_tokens: ['token'],
 };
 
 export interface UserExport {

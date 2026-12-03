@@ -538,7 +538,9 @@ export const en = {
     data: {
       title: 'Your data',
       export: 'Export my data',
-      exportBody: 'Download everything we hold about you as a JSON file.',
+      exportBody: 'Download everything we hold about you as a ZIP of CSV files, one for each kind of data. Spreadsheets and other apps can read them.',
+      exportPdf: 'Readable summary (PDF)',
+      exportPdfBody: 'Prefer something to read? Download a PDF summary of the same data.',
       exportError: "Couldn't build your export. Check your connection and try again.",
       exportDone: 'Your export is ready.',
       delete: 'Delete account',
