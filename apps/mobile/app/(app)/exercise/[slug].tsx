@@ -6,6 +6,7 @@ import { useAuth } from '../../../src/auth/AuthProvider';
 import { en } from '../../../src/copy/en';
 import { type ExerciseDetail, fetchExerciseDetail, fetchExerciseSets } from '../../../src/exercise/api';
 import { type PlanData, PlanDataProvider, usePlanData } from '../../../src/home/usePlanData';
+import { StepFigures } from '../../../src/exercise/StepFigures';
 import { SwapSheet } from '../../../src/plan/SwapSheet';
 import { useBreakpoint, useTheme } from '../../../src/theme';
 import { Button, Card, EmptyState, InlineSkeleton, LineChart, ListItem, Screen, ScreenSkeleton, Text } from '../../../src/ui';
@@ -144,6 +145,7 @@ function ExerciseBody({ slug, day }: { slug: string; day: number }) {
             <Card style={{ gap: spacing.sm }}>
               <Text variant="heading">{x.steps}</Text>
               {steps.length === 0 ? <Text tone="muted">{x.noSteps}</Text> : null}
+              <StepFigures slug={slug} name={ex.name} steps={steps} />
               {steps.map((s, i) => (
                 <Text key={i}>{`${i + 1}. ${s}`}</Text>
               ))}
