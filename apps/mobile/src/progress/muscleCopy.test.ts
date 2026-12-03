@@ -8,6 +8,15 @@ describe('muscle detail copy (E-75)', () => {
   it('describes every muscle in the catalog, and nothing else', () => {
     expect(Object.keys(p.muscles).sort()).toEqual([...MUSCLE_IDS].sort());
   });
+  it('has a muscleAbout line for every muscle ID, and nothing else', () => {
+    expect(Object.keys(p.muscleAbout).sort()).toEqual([...MUSCLE_IDS].sort());
+    for (const id of MUSCLE_IDS) {
+      const line = p.muscleAbout[id];
+      expect(line.length).toBeGreaterThan(20);
+      expect(line).toMatch(/:/);
+      expect(line).toMatch(/[.]$/);
+    }
+  });
   it.each([...MUSCLE_IDS])('%s: a plain name and one or two short sentences, no medical claims', (id) => {
     const { plain, about } = p.muscles[id];
     expect(plain.length).toBeGreaterThan(8);
