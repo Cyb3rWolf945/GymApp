@@ -209,3 +209,14 @@ test('Undo of a choice that is still waiting sends nothing', async ({ page }) =>
   await page.waitForTimeout(800);
   expect(backend.state.mealSwaps).toHaveLength(0);
 });
+
+test('a swap queued on this device by someone else is not shown or sent, and stays queued', async ({ page }) => {
+  const other = { id: '00000000-0000-4000-8000-0000000000aa', userId: '00000000-0000-4000-8000-0000000000ff', jobId: 'nutrition-job', dayIndex: 0, mealIndex: 0, fromSlug: 'oats-and-berries', toSlug: 'protein-pancakes', portions: null, createdAt: '2026-12-03T10:00:00.000Z' };
+  await page.addInitScript((item) => window.localStorage.setItem('fuelift.mealSwaps.pending', JSON.stringify([item])), other);
+  const backend = await today(page);
+  await page.waitForTimeout(1500); // the queue is read and a send is tried when Today opens
+  expect(backend.state.mealSwaps).toHaveLength(0);
+  await expect(page.getByText(/Oats and berries · \d+ kcal/).filter({ visible: true }).first()).toBeVisible();
+  const kept = await page.evaluate(() => JSON.parse(window.localStorage.getItem('fuelift.mealSwaps.pending') ?? '[]') as { id: string }[]);
+  expect(kept.map((x) => x.id)).toEqual([other.id]);
+});
