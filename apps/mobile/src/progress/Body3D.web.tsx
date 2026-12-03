@@ -40,21 +40,7 @@ function cancelPendingTap() {
 }
 
 /** Drag to turn, pinch or wheel to zoom, double-click to reset; slow idle turn until the first touch. */
-function Rig({
-  state,
-  command,
-  onSlow,
-  dom,
-  selected,
-  label,
-}: {
-  state: React.MutableRefObject<RotationState>;
-  command: Body3DProps['command'];
-  onSlow: () => void;
-  dom: React.MutableRefObject<HTMLDivElement | null>;
-  selected: React.MutableRefObject<string | null>;
-  label: React.MutableRefObject<HTMLDivElement | null>;
-}) {
+function Rig({ state, command, onSlow, dom, selected, label }: { state: React.MutableRefObject<RotationState>; command: Body3DProps['command']; onSlow: () => void; dom: React.MutableRefObject<HTMLDivElement | null>; selected: React.MutableRefObject<string | null>; label: React.MutableRefObject<HTMLDivElement | null> }) {
   const { gl, camera, scene } = useThree();
   const point = useMemo(() => new THREE.Vector3(), []);
   const frames = useRef({ n: 0, t: 0, slow: false });
@@ -86,7 +72,7 @@ function Rig({
         s.target = s.angle;
         const now = performance.now();
         const dtMs = Math.max(1, now - last.t);
-        s.velocity = ((e.clientX - last.x) * 0.01) / (dtMs / 1000);
+        s.velocity = (e.clientX - last.x) * 0.01 / (dtMs / 1000);
         last = { x: e.clientX, t: now };
       } else if (pointers.size === 2) {
         const [a, b] = [...pointers.values()];
@@ -147,10 +133,7 @@ function Rig({
     } else {
       const base = turns * Math.PI * 2;
       const want = command.kind === 'front' ? base : base + Math.PI;
-      s.target =
-        Math.abs(want - s.angle) <= Math.PI
-          ? want
-          : want + (want > s.angle ? -Math.PI * 2 : Math.PI * 2);
+      s.target = Math.abs(want - s.angle) <= Math.PI ? want : want + (want > s.angle ? -Math.PI * 2 : Math.PI * 2);
     }
   }, [command, state]);
 
@@ -182,8 +165,7 @@ function Rig({
       if (!m) tag.style.opacity = '0';
       else {
         m.getWorldPosition(point);
-        const facing =
-          point.x * (camera.position.x - point.x) + point.z * (camera.position.z - point.z) > 0;
+        const facing = point.x * (camera.position.x - point.x) + point.z * (camera.position.z - point.z) > 0;
         point.project(camera);
         const w = gl.domElement.clientWidth;
         const h = gl.domElement.clientHeight;
@@ -204,35 +186,13 @@ function Rig({
 }
 
 /** One muscle: fills in from the base colour to its heat colour (staggered from the head down), glows with its score, dims when another one is selected. */
-function Muscle({
-  mesh,
-  sx,
-  index,
-  props,
-  state,
-  pulse,
-}: {
-  mesh: (typeof MUSCLE_MESHES)[number];
-  sx: number;
-  index: number;
-  props: Body3DProps;
-  state: React.MutableRefObject<RotationState>;
-  pulse: boolean;
-}) {
+function Muscle({ mesh, sx, index, props, state, pulse }: { mesh: (typeof MUSCLE_MESHES)[number]; sx: number; index: number; props: Body3DProps; state: React.MutableRefObject<RotationState>; pulse: boolean }) {
   const ref = useRef<THREE.Mesh>(null);
   const shown = useRef(0);
   const target = props.scores.get(mesh.muscle) ?? 0;
   const selected = props.selected === mesh.muscle;
   const dimmed = props.selected !== null && !selected;
-  const scratch = useMemo(
-    () => ({
-      color: new THREE.Color(),
-      emissive: new THREE.Color(),
-      base: new THREE.Color(props.muscleBase),
-      glow: new THREE.Color(props.highlight),
-    }),
-    [props.muscleBase, props.highlight],
-  );
+  const scratch = useMemo(() => ({ color: new THREE.Color(), emissive: new THREE.Color(), base: new THREE.Color(props.muscleBase), glow: new THREE.Color(props.highlight) }), [props.muscleBase, props.highlight]);
   const dirty = useRef(true);
   useEffect(() => {
     dirty.current = true;
@@ -286,25 +246,12 @@ function Muscle({
       }}
     >
       <sphereGeometry args={[1, 28, 20]} />
-      <meshPhysicalMaterial
-        color={props.muscleBase}
-        roughness={0.42}
-        metalness={0.05}
-        clearcoat={0.5}
-        clearcoatRoughness={0.35}
-        sheen={0.4}
-      />
+      <meshPhysicalMaterial color={props.muscleBase} roughness={0.42} metalness={0.05} clearcoat={0.5} clearcoatRoughness={0.35} sheen={0.4} />
     </mesh>
   );
 }
 
-function Figure({
-  props,
-  state,
-}: {
-  props: Body3DProps;
-  state: React.MutableRefObject<RotationState>;
-}) {
+function Figure({ props, state }: { props: Body3DProps; state: React.MutableRefObject<RotationState> }) {
   const group = useRef<THREE.Group>(null);
   const figure = useMemo(() => new THREE.Color(props.figure), [props.figure]);
   useFrame(({ clock }) => {
@@ -318,85 +265,35 @@ function Figure({
     const sc = 0.94 + 0.06 * ease;
     g.scale.set(sc, sc, sc);
   });
-  const body = (
-    key: string,
-    pos: readonly [number, number, number],
-    geometry: React.ReactNode,
-    scale?: readonly [number, number, number],
-  ) => (
+  const body = (key: string, pos: readonly [number, number, number], geometry: React.ReactNode, scale?: readonly [number, number, number]) => (
     <mesh key={key} position={[...pos]} scale={scale ? [...scale] : undefined}>
       {geometry}
-      <meshPhysicalMaterial
-        color={figure}
-        roughness={0.7}
-        metalness={0.05}
-        clearcoat={0.25}
-        clearcoatRoughness={0.6}
-      />
+      <meshPhysicalMaterial color={figure} roughness={0.7} metalness={0.05} clearcoat={0.25} clearcoatRoughness={0.6} />
     </mesh>
   );
   const M = MANNEQUIN;
-  const side = (
-    key: string,
-    p: { pos: readonly [number, number, number]; radius: number; length: number },
-  ) =>
-    [1, -1].map((sx) =>
-      body(
-        `${key}${sx}`,
-        [p.pos[0] * sx, p.pos[1], p.pos[2]],
-        <capsuleGeometry args={[p.radius, p.length, 10, 24]} />,
-      ),
-    );
+  const side = (key: string, p: { pos: readonly [number, number, number]; radius: number; length: number }) => [1, -1].map((sx) => body(`${key}${sx}`, [p.pos[0] * sx, p.pos[1], p.pos[2]], <capsuleGeometry args={[p.radius, p.length, 10, 24]} />));
   let index = 0;
   const { shape } = props;
   const top = useMemo(() => topDeveloped(props.scores), [props.scores]);
   // Upper body (shoulders, chest, arms) and lower body (hips, legs) scale in width separately, so sex and build change the silhouette, not just its size.
-  const isUpper = (m: (typeof MUSCLE_MESHES)[number]) =>
-    m.pos[1] >= 1 && m.muscle !== 'gluteus_medius';
+  const isUpper = (m: (typeof MUSCLE_MESHES)[number]) => m.pos[1] >= 1 && m.muscle !== 'gluteus_medius';
   const muscles = [...MUSCLE_MESHES].sort((a, b) => b.pos[1] - a.pos[1]);
   const renderMuscles = (upper: boolean) =>
-    muscles
-      .filter((m) => isUpper(m) === upper)
-      .flatMap((m) =>
-        (m.mirror ? [1, -1] : [1]).map((sx) => (
-          <Muscle
-            key={`${m.muscle}${sx}`}
-            mesh={m}
-            sx={sx}
-            index={index++}
-            props={props}
-            state={state}
-            pulse={top.has(m.muscle)}
-          />
-        )),
-      );
+    muscles.filter((m) => isUpper(m) === upper).flatMap((m) => (m.mirror ? [1, -1] : [1]).map((sx) => <Muscle key={`${m.muscle}${sx}`} mesh={m} sx={sx} index={index++} props={props} state={state} pulse={top.has(m.muscle)} />));
   return (
     <group ref={group}>
       <group scale={[1, shape.height, 1]}>
         <group scale={[shape.upper, 1, shape.depth]}>
           {body('head', M.head.pos, <sphereGeometry args={[M.head.radius, 32, 24]} />)}
-          {body(
-            'neck',
-            M.neck.pos,
-            <cylinderGeometry args={[M.neck.radius, M.neck.radius, M.neck.length, 16]} />,
-          )}
-          {body(
-            'torso',
-            M.torso.pos,
-            <capsuleGeometry args={[M.torso.radius, M.torso.length, 12, 28]} />,
-            M.torso.scale,
-          )}
+          {body('neck', M.neck.pos, <cylinderGeometry args={[M.neck.radius, M.neck.radius, M.neck.length, 16]} />)}
+          {body('torso', M.torso.pos, <capsuleGeometry args={[M.torso.radius, M.torso.length, 12, 28]} />, M.torso.scale)}
           {side('arm', M.upperArm)}
           {side('forearm', M.forearm)}
           {renderMuscles(true)}
         </group>
         <group scale={[shape.lower, 1, shape.depth]}>
-          {body(
-            'pelvis',
-            M.pelvis.pos,
-            <sphereGeometry args={[M.pelvis.radius, 28, 20]} />,
-            M.pelvis.scale,
-          )}
+          {body('pelvis', M.pelvis.pos, <sphereGeometry args={[M.pelvis.radius, 28, 20]} />, M.pelvis.scale)}
           {side('thigh', M.thigh)}
           {side('calf', M.calf)}
           {renderMuscles(false)}
@@ -425,28 +322,14 @@ function FloorGlow({ color }: { color: string }) {
   return (
     <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, 0.003, 0]}>
       <planeGeometry args={[1.6, 1.6]} />
-      <meshBasicMaterial
-        map={texture}
-        color={color}
-        transparent
-        opacity={0.55}
-        depthWrite={false}
-      />
+      <meshBasicMaterial map={texture} color={color} transparent opacity={0.55} depthWrite={false} />
     </mesh>
   );
 }
 
 /** The 3D body (web): R3F canvas with the mannequin, coloured by development. Loaded lazily by `BodyHero`. */
 export default function Body3D(props: Body3DProps) {
-  const state = useRef<RotationState>({
-    angle: 0.5,
-    target: 0.5,
-    zoom: DEFAULT_Z,
-    zoomTarget: DEFAULT_Z,
-    velocity: 0,
-    dragging: false,
-    interacted: false,
-  });
+  const state = useRef<RotationState>({ angle: 0.5, target: 0.5, zoom: DEFAULT_Z, zoomTarget: DEFAULT_Z, velocity: 0, dragging: false, interacted: false });
   const dom = useRef<HTMLDivElement | null>(null);
   const label = useRef<HTMLDivElement | null>(null);
   const selected = useRef<string | null>(null);
@@ -459,56 +342,23 @@ export default function Body3D(props: Body3DProps) {
       data-height={props.shape.height.toFixed(3)}
       data-upper={props.shape.upper.toFixed(3)}
       data-lower={props.shape.lower.toFixed(3)}
-      style={{
-        width: '100%',
-        height: props.height,
-        background: `radial-gradient(ellipse at 50% 62%, ${props.glow} 0%, ${props.background} 72%)`,
-        borderRadius: 12,
-        overflow: 'hidden',
-        position: 'relative',
-      }}
+      style={{ width: '100%', height: props.height, background: `radial-gradient(ellipse at 50% 62%, ${props.glow} 0%, ${props.background} 72%)`, borderRadius: 12, overflow: 'hidden', position: 'relative' }}
       aria-hidden
     >
       <div
         ref={label}
         data-testid="body-3d-label"
-        style={{
-          position: 'absolute',
-          left: 0,
-          top: 0,
-          opacity: 0,
-          pointerEvents: 'none',
-          whiteSpace: 'nowrap',
-          padding: '4px 10px',
-          borderRadius: 999,
-          fontSize: 13,
-          fontWeight: 600,
-          background: props.background,
-          color: props.highlight,
-          border: `1px solid ${props.glow}`,
-          transition: 'opacity 160ms',
-        }}
+        style={{ position: 'absolute', left: 0, top: 0, opacity: 0, pointerEvents: 'none', whiteSpace: 'nowrap', padding: '4px 10px', borderRadius: 999, fontSize: 13, fontWeight: 600, background: props.background, color: props.highlight, border: `1px solid ${props.glow}`, transition: 'opacity 160ms' }}
       >
         {props.label ?? ''}
       </div>
-      <Canvas
-        dpr={[1, 2]}
-        camera={{ fov: 35, position: [0, 0.95, DEFAULT_Z] }}
-        gl={{ antialias: true, powerPreference: 'low-power' }}
-      >
+      <Canvas dpr={[1, 2]} camera={{ fov: 35, position: [0, 0.95, DEFAULT_Z] }} gl={{ antialias: true, powerPreference: 'low-power' }}>
         {/* Three-point light plus a soft sky/ground fill: the muscles read as volumes, not flat shapes. */}
         <hemisphereLight args={[props.highlight, props.figure, 0.85]} />
         <directionalLight position={[2.2, 3, 3]} intensity={1.5} />
         <directionalLight position={[-2.5, 1.2, 2]} intensity={0.55} />
         <directionalLight position={[0, 2.2, -3.2]} intensity={1.1} color={props.glow} />
-        <Rig
-          state={state}
-          command={props.command}
-          onSlow={props.onSlow}
-          dom={dom}
-          selected={selected}
-          label={label}
-        />
+        <Rig state={state} command={props.command} onSlow={props.onSlow} dom={dom} selected={selected} label={label} />
         <FloorGlow color={props.glow} />
         <Figure props={props} state={state} />
       </Canvas>
