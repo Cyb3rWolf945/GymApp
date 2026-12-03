@@ -1,5 +1,5 @@
 import { type ReactNode, useEffect, useMemo } from 'react';
-import { View } from 'react-native';
+import { Platform, View } from 'react-native';
 import { Inter_400Regular, Inter_500Medium, Inter_600SemiBold } from '@expo-google-fonts/inter';
 import { SpaceGrotesk_600SemiBold, SpaceGrotesk_700Bold } from '@expo-google-fonts/space-grotesk';
 import Ionicons from '@expo/vector-icons/Ionicons';
@@ -14,7 +14,7 @@ import { AccountModalProvider } from '../src/onboarding/AccountModalProvider';
 import { OnboardingProvider } from '../src/onboarding/OnboardingProvider';
 import { useSaveOnboarding } from '../src/onboarding/useSaveOnboarding';
 import { AppThemeProvider, navigationTheme, useTheme } from '../src/theme';
-import { FadeSlideIn } from '../src/motion';
+import { FadeSlideIn, stackScreenOptions, useReducedMotion } from '../src/motion';
 import { Splash, ToastProvider, useSplashMinDone } from '../src/ui';
 
 // The native splash stays up until the in-app splash hands off to the first screen, so there is no gap between them.
@@ -42,6 +42,7 @@ function ThemedStatusBar() {
 function RootStack() {
   const { session, loading } = useAuth();
   const { colors } = useTheme();
+  const reduced = useReducedMotion();
   useSaveOnboarding();
   // The session has loaded (the minimum hold time already passed in the font gate): hand off the native splash.
   useEffect(() => {
@@ -51,12 +52,7 @@ function RootStack() {
   if (loading) return <Splash />;
   return (
     <FadeSlideIn style={{ flex: 1 }}>
-    <Stack
-      screenOptions={{
-        headerShown: false,
-        contentStyle: { backgroundColor: colors.background },
-      }}
-    >
+    <Stack screenOptions={stackScreenOptions({ reduced, web: Platform.OS === 'web', background: colors.background })}>
       {/* Legal pages are public: onboarding (signed out) and Settings (signed in) both link to them. */}
       <Stack.Screen name="legal/[doc]" />
       {/* Email links and OAuth come back here, signed in or out: they create the session. */}

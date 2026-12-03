@@ -1,4 +1,5 @@
 import { Stack } from 'expo-router';
+import { stackScreenOptions, useReducedMotion } from '../../src/motion';
 import { useTheme } from '../../src/theme';
 
 /**
@@ -7,8 +8,9 @@ import { useTheme } from '../../src/theme';
  */
 export default function OnboardingLayout() {
   const { colors } = useTheme();
+  const reduced = useReducedMotion();
   return (
-    <Stack screenOptions={{ headerShown: false, animation: 'none', contentStyle: { backgroundColor: colors.background } }}>
+    <Stack screenOptions={stackScreenOptions({ reduced, web: false, background: colors.background, kind: 'none' })}>
       <Stack.Screen name="generating" options={{ animation: 'fade' }} />
     </Stack>
   );
