@@ -566,6 +566,7 @@ export type Database = {
           attribution: Json;
           weekly_adapt: boolean;
           coach_style: string;
+          onboarding_tips_seen: Json;
         };
         Insert: {
           user_id: string;
@@ -584,6 +585,7 @@ export type Database = {
           attribution?: Json;
           weekly_adapt?: boolean;
           coach_style?: string;
+          onboarding_tips_seen?: Json;
         };
         Update: Partial<Database['public']['Tables']['profiles']['Insert']>;
       };

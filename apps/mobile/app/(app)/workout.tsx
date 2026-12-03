@@ -6,6 +6,7 @@ import { firstBarbellCompound, formatRest, nextPosition, platesPerSide, prefillS
 import { en } from '../../src/copy/en';
 import { useBreakpoint, useTheme } from '../../src/theme';
 import { BottomSheet, Button, Card, ChipGroup, Screen, Stepper, Text } from '../../src/ui';
+import { PageTour } from '../../src/tour/PageTour';
 import { RestRing } from '../../src/workout/RestRing';
 import { usePlateConfig } from '../../src/workout/plateSettings';
 import { SetRow } from '../../src/workout/SetRow';
@@ -76,6 +77,7 @@ export default function WorkoutScreen() {
 
   return (
     <Screen variant={wide ? 'dashboard' : 'reading'}>
+        <PageTour page="workout" />
         <Text variant="small" tone="muted">{active.dayName}</Text>
 
         {/* On wide screens: the set and rest-timer panel on the left, the logged sets on the right. */}
