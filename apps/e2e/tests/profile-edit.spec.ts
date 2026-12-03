@@ -45,7 +45,10 @@ test('changing equipment marks the plan outdated; "Update my plan" is the only t
 
   await page.getByRole('alert').getByRole('button', { name: p.outdatedCta }).click();
   await expect(page).toHaveURL(/\/update-plan/);
-  await expect(shown(page, en.home.update.title)).toBeVisible();
+  // The page says what it will do; one button starts it.
+  await expect(shown(page, en.home.update.pageTitle)).toBeVisible();
+  expect(backend.functionCalls).not.toContain('generate-plan');
+  await button(page, en.home.update.action).click();
   await expect.poll(() => backend.functionCalls.filter((n) => n === 'generate-plan').length).toBeGreaterThan(0);
 });
 
