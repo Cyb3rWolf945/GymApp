@@ -1,12 +1,14 @@
-import { useEffect } from 'react';
+import { useEffect, useState } from 'react';
 import { View } from 'react-native';
 import { useRouter } from 'expo-router';
 import { en } from '../../src/copy/en';
 import { FadeSlideIn } from '../../src/motion';
 import { GenerationSteps } from '../../src/plan/GenerationSteps';
+import { notifyPlanChanged } from '../../src/home/planVersion';
+import { revertPlanUpdate } from '../../src/plan/api';
 import { useUpdatePlan } from '../../src/plan/useUpdatePlan';
 import { useTheme } from '../../src/theme';
-import { Button, Card, Icon, ListItem, Screen, Text } from '../../src/ui';
+import { Button, Card, Icon, ListItem, Screen, Text, useToast } from '../../src/ui';
 
 const t = en.home.update;
 
@@ -18,6 +20,9 @@ export default function UpdatePlan() {
   const { view, start } = useUpdatePlan();
   const router = useRouter();
   const { spacing } = useTheme();
+  const toast = useToast();
+  const [reverting, setReverting] = useState(false);
+  const [revertFailed, setRevertFailed] = useState(false);
 
   useEffect(() => {
     if (view.kind === 'needs_upgrade') router.replace('/paywall');
@@ -36,7 +41,24 @@ export default function UpdatePlan() {
         view.kind === 'idle' ? (
           <Button label={t.action} onPress={start} />
         ) : view.kind === 'done' ? (
-          <Button label={t.keep} onPress={() => router.replace('/plan')} />
+          <>
+            <Button label={t.keep} disabled={reverting} onPress={() => router.replace('/plan')} />
+            <Button
+              label={t.revert}
+              variant="secondary"
+              loading={reverting}
+              onPress={async () => {
+                setReverting(true);
+                setRevertFailed(false);
+                const ok = await revertPlanUpdate(view.jobIds);
+                setReverting(false);
+                if (!ok) return setRevertFailed(true);
+                notifyPlanChanged(); // the plan screens reload: the new plan is set aside
+                toast.show(t.reverted, 'success');
+                router.replace('/plan');
+              }}
+            />
+          </>
         ) : view.kind === 'error' ? (
           <Button label={t.back} variant="ghost" onPress={() => router.replace('/plan')} />
         ) : null
@@ -85,6 +107,7 @@ export default function UpdatePlan() {
                 ))}
               </Card>
             ) : null}
+            {revertFailed ? <Text tone="danger" accessibilityRole="alert">{t.revertError}</Text> : null}
           </View>
         </FadeSlideIn>
       ) : view.kind === 'error' ? (

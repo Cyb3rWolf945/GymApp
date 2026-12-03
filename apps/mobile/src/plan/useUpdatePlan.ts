@@ -8,7 +8,7 @@ export type UpdateView =
   | { kind: 'idle' }
   | { kind: 'starting' }
   | { kind: 'running'; progress: GenerationProgress }
-  | { kind: 'done'; note: string | null; workout: ExplainedChange[]; meals: ExplainedChange[] }
+  | { kind: 'done'; note: string | null; workout: ExplainedChange[]; meals: ExplainedChange[]; /** The two new plan jobs, for "Go back". */ jobIds: string[] }
   | { kind: 'needs_upgrade' }
   | { kind: 'error'; reason: 'generate' | 'timeout' };
 
@@ -56,7 +56,7 @@ export function useUpdatePlan(): { view: UpdateView; start: () => void } {
           const w = summaryOf(rows.find((r) => r.kind === 'workout_plan'));
           const m = summaryOf(rows.find((r) => r.kind === 'nutrition_plan'));
           notifyPlanChanged();
-          return setView({ kind: 'done', note: m?.note ?? w?.note ?? null, workout: w?.changes ?? [], meals: m?.changes ?? [] });
+          return setView({ kind: 'done', note: m?.note ?? w?.note ?? null, workout: w?.changes ?? [], meals: m?.changes ?? [], jobIds: ids });
         }
         setView({ kind: 'running', progress });
         timer = setTimeout(() => void poll(), POLL_INTERVAL_MS);

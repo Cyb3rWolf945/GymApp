@@ -197,7 +197,14 @@ export async function installFakeBackend(page: Page, opts: { checkoutUrl: string
       if (name === 'generate-plan') {
         // The real function runs the LLM (free `dev` models). Here the plan is ready straight away, unless the test says otherwise.
         state.generateCalls += 1;
-        const kind = (parseBody(req) as { kind: 'workout_plan' | 'nutrition_plan' }).kind;
+        const asked = parseBody(req) as { kind: 'workout_plan' | 'nutrition_plan'; update?: boolean };
+        const kind = asked.kind;
+        if (asked.update && state.generation === 'ok') {
+          // An update is a new job next to the old one (the real function does the same), so "Go back" has a plan to return to.
+          const fresh = { ...doneJob(kind), id: `40000000-0000-4000-8000-00000000000${kind === 'workout_plan' ? 1 : 2}`, created_at: '2099-01-02T00:00:00Z', source: 'user', adapt_state: null };
+          state.jobs = [...(state.jobs as { id: string }[]).filter((j) => j.id !== fresh.id), fresh];
+          return json(route, { jobId: fresh.id }, 202);
+        }
         if (state.generation === 'fail-once' && state.generateCalls <= 2) {
           state.jobs = [...state.jobs, { ...doneJob(kind), status: 'failed', result: null, error: 'Generation failed. Try again.' }];
         } else if (state.generation === 'stuck') {
@@ -234,6 +241,17 @@ export async function installFakeBackend(page: Page, opts: { checkoutUrl: string
         writes.push({ method, path, body: b });
         let n = 0;
         for (const j of state.jobs as Record<string, unknown>[]) if (j.adapt_week === b.p_week && j.adapt_state === 'new') { j.adapt_state = b.p_keep ? 'kept' : 'reverted'; n += 1; }
+        return json(route, n);
+      }
+      if (fn === 'revert_plan_update') {
+        const b = parseBody(req) as { p_job_ids: string[] };
+        writes.push({ method, path, body: b });
+        let n = 0;
+        const jobs = state.jobs as Record<string, unknown>[];
+        for (const j of jobs) {
+          const older = jobs.some((o) => o.kind === j.kind && o.status === 'done' && String(o.created_at) < String(j.created_at) && o.adapt_state !== 'reverted');
+          if (b.p_job_ids.includes(String(j.id)) && j.status === 'done' && !j.adapt_state && older) { j.adapt_state = 'reverted'; n += 1; }
+        }
         return json(route, n);
       }
       return json(route, state.rpc[fn] ?? []);
