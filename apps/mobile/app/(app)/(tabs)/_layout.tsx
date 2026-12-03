@@ -1,5 +1,7 @@
 import type { ColorValue } from 'react-native';
-import { Tabs } from 'expo-router';
+import { Tabs, usePathname } from 'expo-router';
+import type { TourPage } from '@gymapp/shared';
+import { PageTour } from '../../../src/tour/PageTour';
 import { PlanDataProvider } from '../../../src/home/usePlanData';
 import { Icon, type IconName } from '../../../src/ui';
 import { en } from '../../../src/copy/en';
@@ -15,6 +17,7 @@ const ICONS: Record<string, [IconName, IconName]> = {
   progress: ['stats-chart-outline', 'stats-chart'],
   settings: ['settings-outline', 'settings'],
 };
+const TAB_TOURS: Record<string, TourPage> = { '/': 'today', '/plan': 'plan', '/nutrition': 'nutrition', '/progress': 'progress', '/settings': 'settings' };
 const tabIcon = (name: keyof typeof ICONS) => ({ color, focused, size }: { color: ColorValue; focused: boolean; size: number }) => <Icon name={ICONS[name][focused ? 1 : 0]} size={size} color={color as string} />;
 
 /**
@@ -25,8 +28,10 @@ export default function TabsLayout() {
   const { colors, spacing, minTapTarget } = useTheme();
   const bp = useBreakpoint();
   const side = bp !== 'compact';
+  const tour = TAB_TOURS[usePathname().replace(/\/$/, '') || '/'];
   return (
     <PlanDataProvider>
+      {tour ? <PageTour key={tour} page={tour} /> : null}
       <Tabs
         screenOptions={{
           headerShown: false,

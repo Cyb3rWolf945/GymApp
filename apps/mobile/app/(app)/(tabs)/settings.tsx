@@ -10,6 +10,7 @@ import { SignInMethods } from '../../../src/auth/SignInMethods';
 import { FocusFade } from '../../../src/motion';
 import { en } from '../../../src/copy/en';
 import { useCoachStyle } from '../../../src/coach/useCoachStyle';
+import { useTips } from '../../../src/tour/useTips';
 import { usePlateConfig } from '../../../src/workout/plateSettings';
 import { useWeeklyAdaptSetting } from '../../../src/plan/weekly';
 import { usePushReminders } from '../../../src/push/usePushReminders';
@@ -28,6 +29,7 @@ function SettingsTab() {
   const push = usePushReminders();
   const weekly = useWeeklyAdaptSetting();
   const coach = useCoachStyle();
+  const tips = useTips();
   const appearance = useThemePreference();
   const plates = usePlateConfig();
   const [barText, setBarText] = useState<string | null>(null);
@@ -98,6 +100,12 @@ function SettingsTab() {
           />
           <Text variant="small" tone="muted">{en.coach.styles[coach.style].example}</Text>
           {coachError ? <Text tone="danger" accessibilityRole="alert">{en.coach.error}</Text> : null}
+        </Card>
+
+        <Card style={{ gap: spacing.sm }}>
+          <Text variant="heading">{en.tour.showAgain}</Text>
+          <Text tone="muted">{en.tour.showAgainBody}</Text>
+          <Button label={en.tour.showAgain} variant="secondary" onPress={() => void tips.reset().then((ok) => toast.show(ok ? en.tour.showAgainDone : en.tour.showAgainError, ok ? 'success' : 'error'))} />
         </Card>
 
         <Card style={{ gap: spacing.sm }}>

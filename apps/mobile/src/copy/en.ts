@@ -845,6 +845,50 @@ export const en = {
     pastDueBody: 'Update your payment method to keep your plan.',
     pastDueCta: 'Update payment method',
   },
+  tour: {
+    next: 'Next',
+    back: 'Back',
+    skip: 'Skip tips',
+    done: 'Got it',
+    stepOf: (i: number, n: number) => `Step ${i} of ${n}`,
+    showAgain: 'Show tips again',
+    showAgainBody: 'See the short tour on each page again.',
+    showAgainDone: 'Tips will show again.',
+    showAgainError: "Couldn't reset the tips. Check your connection and try again.",
+    pages: {
+      today: [
+        { title: 'Your day at a glance', body: 'Today shows your workout, your meals and your water. Start here every day.' },
+        { title: 'Start in one tap', body: 'Tap Start workout when you are ready. Your sets are saved as you go.' },
+        { title: 'Swap what you like', body: 'Not into a meal? Pick another option. The calories stay close.' },
+      ],
+      plan: [
+        { title: 'Your plan', body: 'Your week of workouts, day by day. Tap a day to see its exercises.' },
+        { title: 'Make it yours', body: 'Swap an exercise for another that works the same muscles.' },
+      ],
+      nutrition: [
+        { title: 'Your meals', body: 'Each day has meals that match your calories and your diet.' },
+        { title: 'Tell us what you like', body: 'Add foods you like or want to avoid. New ideas follow them.' },
+        { title: 'Shop in one list', body: 'Open the shopping list to see everything you need for the week.' },
+      ],
+      progress: [
+        { title: 'See your progress', body: 'Your weight, your lifts and the muscles you have worked on.' },
+        { title: 'Tap a muscle', body: 'Tap a muscle on the body or in the list for its details and what to train next.' },
+      ],
+      settings: [
+        { title: 'Settings', body: 'Change your plan details, notifications and how your coach talks to you.' },
+        { title: 'Your data is yours', body: 'Export or delete your data here at any time.' },
+      ],
+      workout: [
+        { title: 'Log your sets', body: 'Set the weight and reps, then tap Log set. We prefill from last time.' },
+        { title: 'Rest, then go again', body: 'A rest timer starts after each set. Skip it whenever you are ready.' },
+        { title: 'Finish when done', body: 'Tap Finish to see your summary and any new records.' },
+      ],
+      shopping: [
+        { title: 'Your shopping list', body: 'Everything for your meals this week, grouped by aisle.' },
+        { title: 'Tick as you go', body: 'Tap an item to check it off. Your ticks are saved.' },
+      ],
+    },
+  },
   toasts: {
     saved: 'Saved.',
     setLogged: 'Set logged.',
