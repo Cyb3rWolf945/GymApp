@@ -10,16 +10,18 @@ test('Progress: a volume chart per workout, the weight chart has a soft fill, an
   await page.goto('/progress');
   await expect(page.getByText(p.weightTitle, { exact: true }).filter({ visible: true }).first()).toBeVisible();
 
-  // Volume: the heading, a sentence with the last workout's weight, and the bars (as an image with a spoken label).
+  // Volume: the heading, a this-week summary, weekly bars with an average line, and a readout that follows the bar you tap.
   await expect(page.getByText(p.volumeTitle, { exact: true }).filter({ visible: true }).first()).toBeVisible();
-  const chart = page.getByTestId('bar-chart').filter({ visible: true }).first();
+  const chart = page.getByTestId('volume-chart').filter({ visible: true }).first();
   await expect(chart).toBeVisible();
-  await expect(chart).toHaveAttribute('aria-label', /^Bar chart of the weight you lifted in your last \d+ workouts?$/);
-  await expect(page.getByText(/kg lifted in your last workout/).filter({ visible: true }).first()).toBeVisible();
-  // At least one bar has height once drawn.
-  await expect
-    .poll(() => chart.evaluate((el) => Array.from(el.querySelectorAll('rect')).some((r) => Number(r.getAttribute('height')) > 1)))
-    .toBe(true);
+  await expect(page.getByTestId('volume-average').filter({ visible: true })).toHaveCount(1);
+  await expect(page.getByTestId('volume-average-label').filter({ visible: true })).toContainText(/4-week average, [\d.]+k? kg a week/);
+  const bars = page.getByRole('button', { name: /^Week of / }).filter({ visible: true });
+  await expect(bars).toHaveCount(10);
+  // Tapping a bar with workouts gives its exact value and the number of workouts.
+  const withWork = page.getByRole('button', { name: /kg in \d+ workouts?$/ }).filter({ visible: true }).first();
+  await withWork.click();
+  await expect(page.getByTestId('volume-readout').filter({ visible: true })).toHaveText(/^Week of .+: [\d,]+ kg in \d+ workouts?$/);
 
   // The weight line has an area fill behind it.
   const weight = page.getByRole('img', { name: /Line chart of your 7-day average weight/ }).filter({ visible: true }).first();
