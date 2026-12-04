@@ -286,6 +286,7 @@ export const en = {
       },
     },
     startWorkout: 'Start workout',
+    fabLogWeight: 'Log weight',
     workoutMeta: (exercises: number, minutes: number) => `${plural(exercises, 'exercise')} · about ${minutes} min`,
     restTitle: 'Rest day',
     restBody: 'Recovery is part of your plan.',

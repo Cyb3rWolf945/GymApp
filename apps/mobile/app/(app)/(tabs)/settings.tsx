@@ -16,7 +16,7 @@ import { useWeeklyAdaptSetting } from '../../../src/plan/weekly';
 import { usePushReminders } from '../../../src/push/usePushReminders';
 import { supabase } from '../../../src/supabase';
 import { THEME_PREFERENCES, type ThemePreference, useTheme, useThemePreference } from '../../../src/theme';
-import { BottomSheet, Button, Card, ChipGroup, ListItem, Screen, Text, TextField, useToast } from '../../../src/ui';
+import { BottomSheet, Button, Card, ChipGroup, ListItem, PageHeader, Screen, Text, TextField, useToast } from '../../../src/ui';
 
 const t = en.home;
 const d = t.data;
@@ -69,7 +69,7 @@ function SettingsTab() {
 
   return (
     <Screen variant="reading">
-        <Text variant="display">{t.settingsTitle}</Text>
+        <PageHeader title={t.settingsTitle} />
         <Card style={{ gap: spacing.sm }}>
           <Text variant="small" tone="muted">{t.account}</Text>
           <Text variant="bodyStrong">{user?.email ?? ''}</Text>

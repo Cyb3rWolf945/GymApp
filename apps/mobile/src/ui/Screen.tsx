@@ -4,6 +4,7 @@ import { LinearGradient } from 'expo-linear-gradient';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { NavHeader, useNavKind } from './NavHeader';
 import { ScreenTransition } from '../motion';
+import { reportScroll, useTabBarInset } from '../nav/tabBarState';
 import { CONTENT_MAX_WIDTH, type ContentVariant, SCREEN_PADDING, useBreakpoint, useTheme } from '../theme';
 
 interface Props {
@@ -41,6 +42,8 @@ export function Screen({ variant = 'reading', scroll = true, center = false, fra
   // A short screen (a phone held sideways): a pinned footer would take most of the height, so it scrolls with the content instead.
   const short = useWindowDimensions().height < SHORT_SCREEN_HEIGHT;
   const nav = useNavKind();
+  // Under the floating tab bar (phone tabs) the content scrolls on past the bar; the bar hides while it scrolls down.
+  const inset = useTabBarInset();
   const card = framed && bp !== 'compact';
   const width = { width: '100%', maxWidth: CONTENT_MAX_WIDTH[variant] } as const;
   const inner = (
@@ -70,7 +73,9 @@ export function Screen({ variant = 'reading', scroll = true, center = false, fra
       {scroll ? (
         <ScrollView
           ref={scrollRef}
-          contentContainerStyle={{ alignItems: 'center', flexGrow: 1, justifyContent: center ? 'center' : 'flex-start' }}
+          contentContainerStyle={{ alignItems: 'center', flexGrow: 1, justifyContent: center ? 'center' : 'flex-start', paddingBottom: inset }}
+          onScroll={inset ? (e) => reportScroll(e.nativeEvent.contentOffset.y) : undefined}
+          scrollEventThrottle={inset ? 16 : undefined}
           keyboardShouldPersistTaps={keyboardTaps ? 'handled' : undefined}
         >
           {inner}
