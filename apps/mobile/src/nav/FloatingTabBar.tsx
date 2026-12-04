@@ -30,7 +30,7 @@ function Fab() {
   const open = !!active && !active.finishedAt;
   const today = workout?.kind === 'workout' ? workout : null;
   const kind = fabKind(!!today, open);
-  const label = kind === 'resume' ? en.workout.resume : kind === 'start' ? en.home.startWorkout : en.home.fabLogWeight;
+  const label = kind === 'resume' ? en.home.fab.resume : kind === 'start' ? en.home.fab.start : en.home.fab.logWeight;
   const icon: IconName = kind === 'weight' ? 'scale-outline' : 'play';
   const press = async () => {
     if (kind === 'weight') return router.push({ pathname: '/checkin', params: { planned: '0' } });

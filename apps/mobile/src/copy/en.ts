@@ -286,7 +286,8 @@ export const en = {
       },
     },
     startWorkout: 'Start workout',
-    fabLogWeight: 'Log weight',
+    // The round action in the tab bar: named differently from the buttons on Today, so a screen reader never hears two of the same.
+    fab: { start: "Start today's workout", resume: 'Continue workout', logWeight: 'Log weight' },
     workoutMeta: (exercises: number, minutes: number) => `${plural(exercises, 'exercise')} · about ${minutes} min`,
     restTitle: 'Rest day',
     restBody: 'Recovery is part of your plan.',
