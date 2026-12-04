@@ -23,8 +23,8 @@ import { type PlanData, usePlanData } from '../../../src/home/usePlanData';
 import { startInput } from '../../../src/nav/todayWorkout';
 import { useBreakpoint, useTheme } from '../../../src/theme';
 import { useWorkout } from '../../../src/workout/WorkoutProvider';
-import { Button, Card, DayChips, ListItem, PageHeader, ProgressRing, Screen, StatTile, Text, useToast } from '../../../src/ui';
-import { FadeSlideIn, Reveal, useFirstVisit } from '../../../src/motion';
+import { Button, Card, DayChips, Icon, ListItem, PageHeader, ProgressRing, Screen, StatTile, Text, useToast } from '../../../src/ui';
+import { FadeSlideIn, PopIn, Reveal, useFirstVisit } from '../../../src/motion';
 
 const t = en.home;
 /** Workout and meals sit side by side only from this width; narrower, each column is too small and words break. */
@@ -207,7 +207,12 @@ function Today({ data }: { data: PlanData }) {
                       title={m.name}
                       subtitle={`${m.recipe} · ${m.kcal} kcal`}
                       onPress={() => toggle(i)}
-                      trailing={<Text variant="small" tone={eaten.includes(i) ? 'accent' : 'muted'}>{eaten.includes(i) ? t.unmarkEaten : t.markEaten}</Text>}
+                      trailing={
+                        <View style={{ flexDirection: 'row', alignItems: 'center', gap: spacing.xs }}>
+                          {eaten.includes(i) ? <PopIn active><Icon name="checkmark-circle" size={20} tone="accent" /></PopIn> : null}
+                          <Text variant="small" tone={eaten.includes(i) ? 'accent' : 'muted'}>{eaten.includes(i) ? t.unmarkEaten : t.markEaten}</Text>
+                        </View>
+                      }
                     />
                   </FadeSlideIn>
                   <MealOptions slotName={m.name} options={options} all={all} busy={swapping} onPick={(o) => void chooseOption(i, o)} />
