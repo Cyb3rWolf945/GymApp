@@ -18,6 +18,9 @@ test('Progress: a volume chart per workout, the weight chart has a soft fill, an
   await expect(page.getByTestId('volume-average-label').filter({ visible: true })).toContainText(/4-week average, [\d.]+k? kg a week/);
   const bars = page.getByRole('button', { name: /^Week of / }).filter({ visible: true });
   await expect(bars).toHaveCount(10);
+  // The week labels sit on two lines: the month over the day number.
+  await expect(chart.getByText(/^[A-Z][a-z]{2}$/).first()).toBeVisible();
+  await expect(chart.getByText(/^\d{1,2}$/).first()).toBeVisible();
   // Tapping a bar with workouts gives its exact value and the number of workouts.
   const withWork = page.getByRole('button', { name: /kg in \d+ workouts?$/ }).filter({ visible: true }).first();
   await withWork.click();

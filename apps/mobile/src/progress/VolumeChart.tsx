@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { Pressable, View } from 'react-native';
+import { LinearGradient } from 'expo-linear-gradient';
 import { type WeekVolume, averageVolume, formatVolumeKg, niceCeiling, weekOverWeek } from '@gymapp/shared';
 import { en } from '../copy/en';
 import { useRunProgress } from '../motion';
@@ -12,6 +13,12 @@ const AXIS_W = 52;
 
 /** Eased 0 to 1: the bars rise quickly and settle. */
 const rise = (t: number) => 1 - Math.pow(1 - Math.min(1, Math.max(0, t)), 3);
+
+/** A week's label on two lines: the month over the day ("Nov" / "24"), so a row of them stays narrow. */
+const twoLine = (weekStart: string) => {
+  const d = new Date(`${weekStart}T12:00:00Z`);
+  return { month: d.toLocaleDateString('en-US', { month: 'short', timeZone: 'UTC' }), day: String(d.getUTCDate()) };
+};
 
 const shortWeek = (weekStart: string) => new Date(`${weekStart}T12:00:00Z`).toLocaleDateString('en-US', { month: 'short', day: 'numeric', timeZone: 'UTC' });
 
@@ -77,20 +84,29 @@ export function VolumeChart({ weeks }: { weeks: readonly WeekVolume[] }) {
                   <View
                     style={{
                       height: h,
+                      overflow: 'hidden',
                       borderTopLeftRadius: Math.min(radius.sm, 6),
                       borderTopRightRadius: Math.min(radius.sm, 6),
                       backgroundColor: w.volume > 0 ? colors.chart[0] : colors.divider,
                       opacity: w.current ? 1 : picked === i ? 0.8 : 0.45,
                     }}
-                  />
+                  >
+                    {/* A bar fades from the brand colour at the top to the mint at its foot. */}
+                    {w.volume > 0 ? <LinearGradient pointerEvents="none" colors={[...colors.gradient.brand]} start={{ x: 0.5, y: 0 }} end={{ x: 0.5, y: 1 }} style={{ position: 'absolute', top: 0, left: 0, right: 0, bottom: 0 }} /> : null}
+                  </View>
                 </Pressable>
               );
             })}
           </View>
           <View style={{ flexDirection: 'row', gap: 4, marginTop: spacing.xs }} accessibilityElementsHidden importantForAccessibility="no-hide-descendants" aria-hidden>
             {weeks.map((w, i) => (
-              <View key={w.weekStart} style={{ flex: 1, height: 16, alignItems: 'center' }}>
-                {(weeks.length - 1 - i) % labelEvery === 0 ? <Text variant="caption" tone="muted" style={{ position: 'absolute', width: 56, textAlign: 'center' }}>{shortWeek(w.weekStart)}</Text> : null}
+              <View key={w.weekStart} style={{ flex: 1, height: 32, alignItems: 'center' }}>
+                {(weeks.length - 1 - i) % labelEvery === 0 ? (
+                  <View style={{ position: 'absolute', width: 56, alignItems: 'center' }}>
+                    <Text variant="caption" tone="muted">{twoLine(w.weekStart).month}</Text>
+                    <Text variant="caption" tone="muted">{twoLine(w.weekStart).day}</Text>
+                  </View>
+                ) : null}
               </View>
             ))}
           </View>
