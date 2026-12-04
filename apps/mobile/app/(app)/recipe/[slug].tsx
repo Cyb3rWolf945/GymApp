@@ -5,7 +5,7 @@ import { mealKind, scaleIngredients } from '@gymapp/shared';
 import { en } from '../../../src/copy/en';
 import { type RecipeDetail, fetchRecipeDetail } from '../../../src/plan/api';
 import { useBreakpoint, useTheme } from '../../../src/theme';
-import { Button, Card, EmptyState, FoodArt, ListItem, MacroKey, MacroRing, Screen, ScreenSkeleton, Text } from '../../../src/ui';
+import { Button, Card, EmptyState, FoodArt, ListItem, MacroKey, MacroRing, PageHeader, Screen, ScreenSkeleton, Text } from '../../../src/ui';
 
 const r = en.nutrition.recipe;
 
@@ -41,7 +41,7 @@ export default function RecipeScreen() {
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: spacing.lg }}>
           <FoodArt kind={mealKind(meal ?? '')} size={96} />
           <View style={{ flex: 1, gap: spacing.xs }}>
-            <Text variant="display">{rec.name}</Text>
+            <PageHeader title={rec.name} />
           </View>
         </View>
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: spacing.lg }}>

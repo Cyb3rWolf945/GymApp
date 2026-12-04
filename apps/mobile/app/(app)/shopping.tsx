@@ -8,7 +8,7 @@ import { PlanGate } from '../../src/home/PlanGate';
 import { type PlanData, PlanDataProvider } from '../../src/home/usePlanData';
 import { clearCheckedItems, fetchCheckedItems, fetchShoppingRecipes, setItemChecked } from '../../src/plan/api';
 import { useBreakpoint, useTheme } from '../../src/theme';
-import { Button, Card, EmptyState, Icon, type IconName, ListItem, ProgressBar, ResponsiveGrid, Screen, ScreenSkeleton, Select, Text, useToast } from '../../src/ui';
+import { Button, Card, EmptyState, Icon, ListItem, PageHeader, ProgressBar, ResponsiveGrid, Screen, ScreenSkeleton, Select, Text, type IconName, useToast } from '../../src/ui';
 import { PageTour } from '../../src/tour/PageTour';
 
 const t = en.nutrition.shopping;
@@ -132,7 +132,7 @@ function Shopping({ data }: { data: PlanData }) {
   return (
     <Screen variant="dashboard">
         <PageTour page="shopping" />
-        <Text variant="display">{t.title}</Text>
+        <PageHeader title={t.title} />
         <Text tone="muted">{t.body}</Text>
         {error && !recipes ? <EmptyState kind="error" title={error} actionLabel={en.common.retry} onAction={() => void load()} /> : null}
         {error && recipes ? <Text tone="danger" accessibilityRole="alert">{error}</Text> : null}

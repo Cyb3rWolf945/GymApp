@@ -9,7 +9,7 @@ import { checkinSummary, scaleValue } from '../../src/checkin/summary';
 import { en } from '../../src/copy/en';
 import { FadeSlideIn, staggerDelay, useReducedMotion } from '../../src/motion';
 import { useTheme } from '../../src/theme';
-import { Button, Card, Icon, Screen, Stepper, Text, TextField } from '../../src/ui';
+import { Button, Card, Icon, PageHeader, Screen, Stepper, Text, TextField } from '../../src/ui';
 
 const t = en.home.checkin;
 const toNumber = (v: string) => (v.trim() === '' ? NaN : Number(v.replace(',', '.')));
@@ -127,7 +127,7 @@ export default function CheckinScreen() {
 
   return (
     <Screen keyboardTaps footer={<Button label={t.save} loading={busy} onPress={() => void save()} />}>
-      <Text variant="display">{t.title}</Text>
+      <PageHeader title={t.title} />
       <Text tone="muted">{t.intro}</Text>
 
       <Section index={0} title={t.energyTitle} hint={t.energyHint} error={errors.energy}>

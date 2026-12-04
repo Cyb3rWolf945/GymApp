@@ -10,7 +10,7 @@ import { EditSetsReps } from '../../../src/plan/EditSetsReps';
 import { StepFigures } from '../../../src/exercise/StepFigures';
 import { SwapSheet } from '../../../src/plan/SwapSheet';
 import { useBreakpoint, useTheme } from '../../../src/theme';
-import { Button, Card, EmptyState, InlineSkeleton, LineChart, ListItem, Screen, ScreenSkeleton, Text } from '../../../src/ui';
+import { Button, Card, EmptyState, InlineSkeleton, LineChart, ListItem, PageHeader, Screen, ScreenSkeleton, Text } from '../../../src/ui';
 
 const x = en.exercise;
 
@@ -146,7 +146,7 @@ function ExerciseBody({ slug, day }: { slug: string; day: number }) {
     const colStyle = { flex: wide ? 1 : undefined, width: wide ? undefined : '100%', gap: spacing.xl } as const;
     return (
       <>
-        <Text variant="display">{ex.name}</Text>
+        <PageHeader title={ex.name} />
         {ex.equipment ? <Text tone="muted">{x.equipment(ex.equipment.replace(/_/g, ' '))}</Text> : null}
         <View style={{ flexDirection: wide ? 'row' : 'column', alignItems: 'flex-start', gap: spacing.xl }}>
           <View style={colStyle}>
