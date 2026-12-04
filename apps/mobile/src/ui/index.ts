@@ -35,3 +35,4 @@ export { PillButton } from './PillButton';
 export { ProgressRing } from './ProgressRing';
 export { SegmentedControl, type Segment } from './SegmentedControl';
 export { IconStatTile, StatGrid, type Stat } from './StatGrid';
+export { DayChips } from './DayChips';
