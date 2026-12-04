@@ -628,6 +628,7 @@ export const en = {
       promoBody: (days: number) => `Annual plans start with a ${days}-day free trial. Cancel anytime.`,
       promoCta: 'See plans',
     },
+    rows: { email: 'Email', preferences: 'Preferences', on: 'On', off: 'Off' },
     settingsTitle: 'Settings',
     account: 'Account',
     legal: {

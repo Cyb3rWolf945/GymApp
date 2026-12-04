@@ -1,6 +1,6 @@
 import { expect, test } from '@playwright/test';
 import { en } from '../../mobile/src/copy/en';
-import { button, shown, signedInWithPlan } from '../support/app';
+import { button, openSettingsRow, shown, signedInWithPlan } from '../support/app';
 import type { Backend } from '../support/fake-backend';
 
 const t = en.home.weekly;
@@ -57,6 +57,7 @@ test('"Go back to last week" reverts it and the card is gone', async ({ page }) 
 test('Settings: weekly updates are on by default and can be turned off', async ({ page }) => {
   const backend = await signedInWithPlan(page);
   await page.goto('/settings');
+  await openSettingsRow(page, t.settingsTitle);
   await expect(shown(page, t.settingsTitle)).toBeVisible();
   await expect(shown(page, t.enabledNote)).toBeVisible();
   await button(page, t.off).click();

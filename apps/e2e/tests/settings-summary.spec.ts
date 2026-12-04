@@ -1,6 +1,6 @@
 import { expect, test } from '@playwright/test';
 import { en } from '../../mobile/src/copy/en';
-import { button, shown, signedInWithPlan } from '../support/app';
+import { button, openSettingsRow, shown, signedInWithPlan } from '../support/app';
 
 // #283: Settings opens with four summary tiles, and its links are grouped rows.
 const s = en.home.summary;
@@ -26,4 +26,17 @@ test('Settings: someone without a plan sees Free and a plain offer to see the pl
   await expect(page.getByText(/last chance|hurry|only today|expires|ends in/i)).toHaveCount(0);
   await button(page, s.promoCta).click();
   await expect(page).toHaveURL(/\/paywall/);
+});
+
+test('Settings: each setting is a row with its value; the controls are on its own screen', async ({ page }) => {
+  await signedInWithPlan(page);
+  await page.goto('/settings');
+  await expect(page.getByRole('button', { name: `${en.appearance.title}: ${en.appearance.options.system}` }).filter({ visible: true }).first()).toBeVisible();
+  await expect(page.getByRole('button', { name: new RegExp(`^${en.plateSettings.title}: 20 kg`) }).filter({ visible: true }).first()).toBeVisible();
+  // Nothing to change on the list itself.
+  await expect(page.getByRole('checkbox', { name: en.appearance.options.light })).toHaveCount(0);
+  await openSettingsRow(page, en.appearance.title);
+  await page.getByRole('checkbox', { name: en.appearance.options.light, exact: true }).click();
+  await page.goBack();
+  await expect(page.getByRole('button', { name: `${en.appearance.title}: ${en.appearance.options.light}` }).filter({ visible: true }).first()).toBeVisible();
 });
