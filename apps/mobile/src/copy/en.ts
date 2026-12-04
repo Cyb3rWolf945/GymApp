@@ -615,6 +615,16 @@ export const en = {
       } as Record<string, string>,
       loadError: "Couldn't load your progress. Check your connection and try again.",
     },
+    summary: {
+      workouts: 'Workouts done',
+      average: 'Average workout',
+      minutes: (m: number) => `${m} min`,
+      plan: 'Your plan',
+      planDays: (n: number) => `${n} days a week`,
+      subscription: 'Subscription',
+      pro: 'Pro',
+      free: 'Free',
+    },
     settingsTitle: 'Settings',
     account: 'Account',
     legal: {
