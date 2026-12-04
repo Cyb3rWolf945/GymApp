@@ -16,7 +16,7 @@ import { newRowId, optionsForSlot, useOptionSources } from '../../../src/home/us
 import { trackEvent } from '../../../src/analytics/track';
 import { StarterPlanNote } from '../../../src/plan/StarterPlanNote';
 import { useTheme } from '../../../src/theme';
-import { BottomSheet, Button, Card, EmptyState, FoodArt, InlineSkeleton, ListItem, MacroKey, MacroRing, ResponsiveGrid, Screen, ScreenSkeleton, Text, TextField, useToast } from '../../../src/ui';
+import { BottomSheet, Button, Card, EmptyState, FoodArt, InlineSkeleton, ListItem, MacroKey, MacroRing, ResponsiveGrid, PageHeader, Screen, ScreenSkeleton, Text, TextField, useToast } from '../../../src/ui';
 
 const t = en.home;
 const n = en.nutrition;
@@ -128,7 +128,7 @@ function Nutrition({ data }: { data: PlanData }) {
 
   return (
     <Screen variant="dashboard">
-        <Text variant="display">{t.nutritionTitle}</Text>
+        <PageHeader title={t.nutritionTitle} />
         {plan && usedStarterPlan(data.nutritionResult) ? <StarterPlanNote /> : null}
         {plan ? <Text tone="muted">{n.swapNote}</Text> : null}
         {plan ? <Button label={n.shoppingList} variant="secondary" onPress={() => router.push('/shopping')} /> : null}

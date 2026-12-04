@@ -18,7 +18,7 @@ import { Reveal, useFirstVisit } from '../../../src/motion';
 import { supabase } from '../../../src/supabase';
 import { useTheme } from '../../../src/theme';
 import { useWorkout } from '../../../src/workout/WorkoutProvider';
-import { Button, Card, Chip, EmptyState, LineChart, ListItem, ResponsiveGrid, Screen, ScreenSkeleton, Text, TextField, useToast } from '../../../src/ui';
+import { Button, Card, Chip, EmptyState, LineChart, ListItem, ResponsiveGrid, PageHeader, Screen, ScreenSkeleton, Text, TextField, useToast } from '../../../src/ui';
 
 const t = en.home;
 const p = t.progress;
@@ -135,7 +135,7 @@ function ProgressTab() {
 
   return (
     <Screen variant="dashboard" style={{ flexGrow: 1 }}>
-        <Text variant="display">{t.progressTitle}</Text>
+        <PageHeader title={t.progressTitle} />
         {rows === null ? <ScreenSkeleton title={false} label={en.common.loading} /> : null}
         {failed ? <EmptyState kind="error" title={p.loadError} actionLabel={en.common.retry} onAction={() => void load()} /> : null}
 

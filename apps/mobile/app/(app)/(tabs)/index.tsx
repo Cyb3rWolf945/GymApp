@@ -19,9 +19,10 @@ import { cancelQueuedSwap } from '../../../src/plan/mealSwapQueue';
 import { WorkoutHero } from '../../../src/home/WorkoutHero';
 import { PlanGate } from '../../../src/home/PlanGate';
 import { type PlanData, usePlanData } from '../../../src/home/usePlanData';
+import { startInput } from '../../../src/nav/todayWorkout';
 import { useBreakpoint, useTheme } from '../../../src/theme';
 import { useWorkout } from '../../../src/workout/WorkoutProvider';
-import { Button, Card, FillBar, ListItem, Screen, StatTile, Text, useToast } from '../../../src/ui';
+import { Button, Card, FillBar, ListItem, PageHeader, Screen, StatTile, Text, useToast } from '../../../src/ui';
 import { FadeSlideIn, Reveal, useFirstVisit } from '../../../src/motion';
 
 const t = en.home;
@@ -116,8 +117,7 @@ function Today({ data }: { data: PlanData }) {
 
   return (
     <Screen variant="dashboard">
-      <Text variant="display">{t.title}</Text>
-      <Text tone="muted">{pickLine(en.coach.greeting, style, seedOf(day))}</Text>
+      <PageHeader title={t.title} subtitle={pickLine(en.coach.greeting, style, seedOf(day))} />
       <PastDueBanner />
       <PlanOutdatedCard />
       <WeeklyChangesCard />
@@ -135,7 +135,7 @@ function Today({ data }: { data: PlanData }) {
               label={active && !active.finishedAt ? en.workout.resume : t.startWorkout}
               onPress={async () => {
                 if (!active || active.finishedAt) {
-                  await start({ dayName: workout.dayName, exercises: workout.exercises.map((e) => ({ slug: e.slug, name: e.name, sets: e.sets, repsMin: e.repsMin, repsMax: e.repsMax, restSeconds: e.restSeconds, bodyweight: e.bodyweight })) });
+                  await start(startInput(workout));
                 }
                 router.push('/workout');
               }}

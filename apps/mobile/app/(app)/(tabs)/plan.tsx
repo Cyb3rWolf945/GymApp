@@ -10,7 +10,7 @@ import { ScheduleSheet } from '../../../src/plan/ScheduleSheet';
 import { PlanOutdatedCard } from '../../../src/profile/PlanOutdatedCard';
 import { usePlanData, type PlanData } from '../../../src/home/usePlanData';
 import { useTheme } from '../../../src/theme';
-import { Button, Card, ListItem, ResponsiveGrid, Screen, Text } from '../../../src/ui';
+import { Button, Card, ListItem, ResponsiveGrid, PageHeader, Screen, Text } from '../../../src/ui';
 
 const t = en.home;
 
@@ -27,7 +27,7 @@ function Plan({ data }: { data: PlanData }) {
 
   return (
     <Screen variant="dashboard">
-        <Text variant="display">{t.planTitle}</Text>
+        <PageHeader title={t.planTitle} />
         <PlanOutdatedCard />
         <Card style={{ gap: spacing.sm }}>
           <Text tone="muted">{t.update.hint}</Text>

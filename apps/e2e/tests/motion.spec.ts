@@ -21,7 +21,7 @@ async function atGoalStep(page: Page) {
 /** The opacity the element is drawn with right now (its own times its parents'), or 0 when it is not on screen. */
 const opacityNow = (page: Page, text: string) =>
   page.evaluate((t) => {
-    const el = Array.from(document.querySelectorAll('div')).find((d) => d.children.length === 0 && d.textContent === t);
+    const el = Array.from(document.querySelectorAll('div, h1')).find((d) => d.children.length === 0 && d.textContent === t);
     if (!el) return 0;
     let o = 1;
     for (let n: Element | null = el; n; n = n.parentElement) o *= Number(getComputedStyle(n).opacity);
@@ -48,7 +48,7 @@ const lowestOpacity = (page: Page, text: string, ms = 700) =>
           return o;
         };
         const tick = () => {
-          const el = Array.from(document.querySelectorAll('div')).find((d) => d.children.length === 0 && d.textContent === t) ?? null;
+          const el = Array.from(document.querySelectorAll('div, h1')).find((d) => d.children.length === 0 && d.textContent === t) ?? null;
           if (el) {
             min = Math.min(min, effective(el));
             for (let n: Element | null = el; n; n = n.parentElement) {
@@ -268,7 +268,7 @@ test.describe('reduced motion', () => {
     // Playwright counts opacity 0 as visible, so check the real, combined opacity of the title, a chip and the progress bar.
     const opacity = (text: string) =>
       page.evaluate((t) => {
-        const el = Array.from(document.querySelectorAll('div')).find((d) => d.children.length === 0 && d.textContent === t) ?? null;
+        const el = Array.from(document.querySelectorAll('div, h1')).find((d) => d.children.length === 0 && d.textContent === t) ?? null;
         let value = 1;
         for (let n: Element | null = el; n; n = n.parentElement) value *= Number(getComputedStyle(n).opacity);
         return el ? value : -1;
