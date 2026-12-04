@@ -1,6 +1,6 @@
 import { expect, test } from '@playwright/test';
 import { en } from '../../mobile/src/copy/en';
-import { chip, shown, signedInWithPlan } from '../support/app';
+import { chip, openSettingsRow, shown, signedInWithPlan } from '../support/app';
 
 const c = en.coach;
 
@@ -12,6 +12,7 @@ test('Today greets in the saved coach style; Settings changes it and saves it to
   await expect(page.getByText(new RegExp(`^(${c.greeting.hype.map((x) => x.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')).join('|')})$`)).filter({ visible: true }).first()).toBeVisible();
 
   await page.goto('/settings');
+  await openSettingsRow(page, c.settingsTitle);
   await expect(shown(page, c.settingsTitle)).toBeVisible();
   await chip(page, c.styles.direct.label).click();
   await expect.poll(() => backend.writesTo('/profiles').length).toBeGreaterThan(0);

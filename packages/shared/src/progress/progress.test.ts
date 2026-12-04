@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { MUSCLE_IDS } from '../catalog/catalog.ts';
-import { areaPath, scaleBars, scaleSeries, recentVolumes, toPath } from './chart.ts';
+import { areaPath, chartRange, scaleBars, scaleSeries, recentVolumes, toPath } from './chart.ts';
 import { type SetRecord, e1rmTrend, personalRecords, trendLifts } from './lifts.ts';
 import { HEAT_INTENSITY, HEAT_LEVEL_LABELS, type MuscleSet, heat, heatLevel, muscleLabel, muscleStats } from './muscles.ts';
 import { parseWeightKg, trendChange, weightTrend } from './weight.ts';
@@ -197,5 +197,23 @@ describe('areaPath, scaleBars and recentVolumes', () => {
     expect(recentVolumes(rows, 3)).toEqual([3, 4, 5]);
     expect(recentVolumes(rows, 10)).toEqual([1, 2, 3, 4, 5]);
     expect(recentVolumes([])).toEqual([]);
+  });
+});
+
+describe('chartRange with a reference line', () => {
+  it('covers the values and the reference, so the line is inside the box', () => {
+    expect(chartRange([72, 74], [71, 75], 68)).toEqual({ min: 68, max: 75 });
+    expect(chartRange([72, 74], [], 80)).toEqual({ min: 72, max: 80 });
+    const range = chartRange([72, 74], [], 68)!;
+    const ref = scaleSeries([68], 100, 140, 8, range)[0];
+    const top = scaleSeries([74], 100, 140, 8, range)[0];
+    expect(ref.y).toBe(132); // the bottom padding: the reference is the lowest
+    expect(top.y).toBeLessThan(ref.y);
+  });
+  it('is the plain range without a reference, and ignores a missing or invalid one', () => {
+    expect(chartRange([5, 9])).toEqual({ min: 5, max: 9 });
+    expect(chartRange([5, 9], [], null)).toEqual({ min: 5, max: 9 });
+    expect(chartRange([5, 9], [], Number.NaN)).toEqual({ min: 5, max: 9 });
+    expect(chartRange([])).toBeUndefined();
   });
 });

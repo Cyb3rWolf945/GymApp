@@ -1,6 +1,6 @@
 import { expect, test } from '@playwright/test';
 import { en } from '../../mobile/src/copy/en';
-import { button, shown, signedInWithPlan } from '../support/app';
+import { button, openSettingsRow, shown, signedInWithPlan } from '../support/app';
 
 const w = en.workout;
 
@@ -80,6 +80,7 @@ test('plate calculator: small plates make the in-between weights', async ({ page
 test('Settings: a different bar changes the plates', async ({ page }) => {
   await signedInWithPlan(page);
   await page.goto('/settings');
+  await openSettingsRow(page, en.plateSettings.title);
   await expect(shown(page, en.plateSettings.title)).toBeVisible();
   await page.getByLabel(en.plateSettings.bar('kg')).fill('25');
   await button(page, en.common.save).first().click();

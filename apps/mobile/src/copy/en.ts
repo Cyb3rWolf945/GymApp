@@ -450,6 +450,7 @@ export const en = {
       weightEmpty: 'Log your weight to see your trend.',
       weightNow: (kg: number) => `${kg} kg · 7-day average`,
       weightChange: (kg: number) => `${kg > 0 ? '+' : kg < 0 ? '−' : ''}${Math.abs(kg)} kg since your first entry`,
+      goalLabel: (kg: number) => `Goal ${kg} kg`,
       weightChart: (n: number) => `Line chart of your 7-day average weight over ${plural(n, 'entry', 'entries')}`,
       prsTitle: 'Personal records',
       prsEmpty: 'Log a weighted set and your records show up here.',
@@ -628,6 +629,7 @@ export const en = {
       promoBody: (days: number) => `Annual plans start with a ${days}-day free trial. Cancel anytime.`,
       promoCta: 'See plans',
     },
+    rows: { email: 'Email', preferences: 'Preferences', on: 'On', off: 'Off' },
     settingsTitle: 'Settings',
     account: 'Account',
     legal: {
