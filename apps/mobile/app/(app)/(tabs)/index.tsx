@@ -189,9 +189,9 @@ function Today({ data }: { data: PlanData }) {
               </View>
             </View>
             <View style={{ flexDirection: 'row', gap: spacing.sm }}>
-              <StatTile compact label={en.plan.preview.protein} value={n(progress.eaten.proteinG)} unit="g" />
-              <StatTile compact label={en.plan.preview.carbs} value={n(progress.eaten.carbsG)} unit="g" />
-              <StatTile compact label={en.plan.preview.fat} value={n(progress.eaten.fatG)} unit="g" />
+              <StatTile compact label={en.plan.preview.protein} value={n(progress.eaten.proteinG)} unit="g" hint={data.targets ? `of ${data.targets[meals.dayType].proteinG} g` : undefined} />
+              <StatTile compact label={en.plan.preview.carbs} value={n(progress.eaten.carbsG)} unit="g" hint={data.targets ? `of ${data.targets[meals.dayType].carbsG} g` : undefined} />
+              <StatTile compact label={en.plan.preview.fat} value={n(progress.eaten.fatG)} unit="g" hint={data.targets ? `of ${data.targets[meals.dayType].fatG} g` : undefined} />
             </View>
             {meals.meals.map((m, i) => {
               const { options, all } = optionsFor(i);
