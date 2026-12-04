@@ -1,7 +1,7 @@
-import { useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { Platform, View } from 'react-native';
 import { useRouter } from 'expo-router';
-import { BAR_RANGE, COACH_STYLES, LEGAL_KINDS, PLATE_CHOICES, type CoachStyle } from '@gymapp/shared';
+import { BAR_RANGE, COACH_STYLES, LEGAL_KINDS, PLATE_CHOICES, WorkoutPlanSchema, sessionStats, type CoachStyle } from '@gymapp/shared';
 import { type ExportFormat, deleteAccount, deliverExport, fetchExport } from '../../../src/account/api';
 import { signOut } from '../../../src/auth/authService';
 import { useAuth } from '../../../src/auth/AuthProvider';
@@ -10,13 +10,16 @@ import { SignInMethods } from '../../../src/auth/SignInMethods';
 import { FocusFade } from '../../../src/motion';
 import { en } from '../../../src/copy/en';
 import { useCoachStyle } from '../../../src/coach/useCoachStyle';
+import { usePlanData } from '../../../src/home/usePlanData';
+import { fetchAccess } from '../../../src/plan/api';
+import { fetchFinishedSessions } from '../../../src/progress/api';
 import { useTips } from '../../../src/tour/useTips';
 import { usePlateConfig } from '../../../src/workout/plateSettings';
 import { useWeeklyAdaptSetting } from '../../../src/plan/weekly';
 import { usePushReminders } from '../../../src/push/usePushReminders';
 import { supabase } from '../../../src/supabase';
 import { THEME_PREFERENCES, type ThemePreference, useTheme, useThemePreference } from '../../../src/theme';
-import { BottomSheet, Button, Card, ChipGroup, ListItem, PageHeader, Screen, Text, TextField, useToast } from '../../../src/ui';
+import { BottomSheet, Button, Card, ChipGroup, ListRow, ListSection, PageHeader, Screen, StatGrid, Text, TextField, useToast } from '../../../src/ui';
 
 const t = en.home;
 const d = t.data;
@@ -36,6 +39,19 @@ function SettingsTab() {
   const [pickedPlates, setPickedPlates] = useState<string[] | null>(null);
   const [plateError, setPlateError] = useState<string | null>(null);
   const [coachError, setCoachError] = useState(false);
+  const { state: planState } = usePlanData();
+  const [summary, setSummary] = useState<{ count: number; avgMinutes: number | null } | null>(null);
+  const [pro, setPro] = useState<boolean | null>(null);
+  useEffect(() => {
+    if (!user) return;
+    void fetchFinishedSessions(user.id).then((rows) => setSummary(sessionStats(rows)), () => undefined);
+    void fetchAccess('nutrition').then(setPro, () => undefined);
+  }, [user]);
+  const planDays = useMemo(() => {
+    if (planState.status !== 'ready') return null;
+    const w = WorkoutPlanSchema.safeParse((planState.data.workoutResult as { plan?: unknown } | null)?.plan);
+    return w.success ? w.data.days.length : null;
+  }, [planState]);
   const [exporting, setExporting] = useState<ExportFormat | null>(null);
   const [confirming, setConfirming] = useState(false);
   const [deleting, setDeleting] = useState(false);
@@ -70,6 +86,17 @@ function SettingsTab() {
   return (
     <Screen variant="reading">
         <PageHeader title={t.settingsTitle} />
+        {summary ? (
+          <StatGrid
+            stats={[
+              { icon: 'barbell-outline', value: String(summary.count), label: t.summary.workouts },
+              { icon: 'time-outline', value: summary.avgMinutes === null ? '–' : t.summary.minutes(summary.avgMinutes), label: t.summary.average },
+              { icon: 'calendar-outline', value: planDays === null ? '–' : t.summary.planDays(planDays), label: t.summary.plan },
+              { icon: 'ribbon-outline', value: pro === null ? '–' : pro ? t.summary.pro : t.summary.free, label: t.summary.subscription },
+            ]}
+          />
+        ) : null}
+
         <Card style={{ gap: spacing.sm }}>
           <Text variant="small" tone="muted">{t.account}</Text>
           <Text variant="bodyStrong">{user?.email ?? ''}</Text>
@@ -174,17 +201,16 @@ function SettingsTab() {
 
         <SignInMethods />
 
-        <Card style={{ gap: spacing.xs }}>
-          <ListItem title={t.profile.link} onPress={() => router.push('/profile')} />
-          <ListItem title={t.memory.link} onPress={() => router.push('/memory')} />
-        </Card>
+        <ListSection grouped>
+          <ListRow icon="person-outline" label={t.profile.link} onPress={() => router.push('/profile')} />
+          <ListRow icon="bulb-outline" label={t.memory.link} onPress={() => router.push('/memory')} last />
+        </ListSection>
 
-        <Card style={{ gap: spacing.xs }}>
-          <Text variant="heading">{t.legal.title}</Text>
-          {LEGAL_KINDS.map((k) => (
-            <ListItem key={k} title={t.legal[k]} onPress={() => router.push({ pathname: '/legal/[doc]', params: { doc: k } })} />
+        <ListSection title={t.legal.title} grouped>
+          {LEGAL_KINDS.map((k, i) => (
+            <ListRow key={k} icon="document-text-outline" label={t.legal[k]} onPress={() => router.push({ pathname: '/legal/[doc]', params: { doc: k } })} last={i === LEGAL_KINDS.length - 1} />
           ))}
-        </Card>
+        </ListSection>
 
         <Card style={{ gap: spacing.sm }}>
           <Text variant="heading">{d.title}</Text>

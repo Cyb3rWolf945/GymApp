@@ -71,3 +71,9 @@ export async function fetchExerciseLibrary(): Promise<LibraryExercise[]> {
     muscles: r.exercise_muscles ?? [],
   }));
 }
+
+/** Every finished workout's start and finish time (own rows, RLS), for the summary on Settings. */
+export async function fetchFinishedSessions(userId: string): Promise<{ startedAt: string; finishedAt: string | null }[]> {
+  const { data } = await supabase.from('workout_sessions').select('started_at,finished_at').eq('user_id', userId).not('finished_at', 'is', null).limit(1000);
+  return ((data ?? []) as { started_at: string; finished_at: string | null }[]).map((r) => ({ startedAt: r.started_at, finishedAt: r.finished_at }));
+}

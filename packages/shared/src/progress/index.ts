@@ -6,3 +6,4 @@ export * from './muscleDetail.ts';
 export * from './development.ts';
 export * from './weeklyVolume.ts';
 export * from './weeklySets.ts';
+export * from './sessionStats.ts';
