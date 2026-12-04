@@ -473,6 +473,11 @@ export const en = {
       legendLess: 'Fewer sets',
       legendMore: 'More sets',
       legendTitle: 'Sets per week',
+      periodLabel: 'Period',
+      statWorkouts: 'Workouts',
+      statVolume: 'Volume',
+      statRecords: 'Records',
+      statWeight: 'Weight change',
       period7: '7 days',
       period30: '30 days',
       hero: {

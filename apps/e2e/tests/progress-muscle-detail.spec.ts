@@ -1,6 +1,6 @@
 import { expect, test, type Page } from '@playwright/test';
 import { en } from '../../mobile/src/copy/en';
-import { button, chip, signedInWithPlan } from '../support/app';
+import { button, signedInWithPlan } from '../support/app';
 
 // E-75: the muscle detail sheet on Progress. Phone and desktop (a bottom sheet, and a centred dialog).
 const p = en.home.progress;
@@ -163,7 +163,7 @@ test('an untrained muscle gets an encouraging line and suggestions, not an empty
 
 test('the 30-day switch makes the tile a weekly average', async ({ page }) => {
   await progress(page);
-  await chip(page, p.period30).click();
+  await page.getByRole('radio', { name: p.period30, exact: true }).click();
   await tapMuscle(page, 'Quadriceps');
   await expect(sheet(page, 'Quadriceps').getByText(d.setsWeek30, { exact: true })).toBeVisible();
 });

@@ -67,3 +67,10 @@ export function niceCeiling(max: number): number {
   for (const m of [1, 2, 2.5, 5, 10]) if (max <= m * p) return m * p;
   return 10 * p;
 }
+
+/** Workouts and total volume (kg) from the last `days` days (the day itself counts), for the stat tiles. */
+export function periodTotals(workouts: readonly { startedAt: string; volume: number }[], now: Date, days: number): { workouts: number; volume: number } {
+  const from = now.getTime() - days * 86_400_000;
+  const inside = workouts.filter((w) => new Date(w.startedAt).getTime() >= from && new Date(w.startedAt).getTime() <= now.getTime());
+  return { workouts: inside.length, volume: inside.reduce((sum, w) => sum + w.volume, 0) };
+}

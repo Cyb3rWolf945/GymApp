@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { averageVolume, formatVolumeKg, niceCeiling, weekOverWeek, weekStarts, weeklyVolumes } from './weeklyVolume.ts';
+import { averageVolume, formatVolumeKg, niceCeiling, periodTotals, weekOverWeek, weekStarts, weeklyVolumes } from './weeklyVolume.ts';
 
 const NOW = new Date(2026, 10, 25, 12, 0, 0); // Wednesday 25 Nov 2026 (local)
 const at = (y: number, m: number, d: number) => new Date(y, m - 1, d, 9, 0, 0).toISOString();
@@ -57,5 +57,19 @@ describe('formatting', () => {
     expect(niceCeiling(12400)).toBe(20000);
     expect(niceCeiling(2200)).toBe(2500);
     expect(niceCeiling(1000)).toBe(1000);
+  });
+});
+
+describe('periodTotals', () => {
+  const now = new Date('2026-12-04T12:00:00Z');
+  const rows = [
+    { startedAt: '2026-12-03T10:00:00Z', volume: 1000 },
+    { startedAt: '2026-11-20T10:00:00Z', volume: 2000 },
+    { startedAt: '2026-10-01T10:00:00Z', volume: 4000 },
+  ];
+  it('counts the workouts and volume inside the period only', () => {
+    expect(periodTotals(rows, now, 7)).toEqual({ workouts: 1, volume: 1000 });
+    expect(periodTotals(rows, now, 30)).toEqual({ workouts: 2, volume: 3000 });
+    expect(periodTotals([], now, 7)).toEqual({ workouts: 0, volume: 0 });
   });
 });
