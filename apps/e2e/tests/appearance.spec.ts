@@ -1,7 +1,7 @@
 import { expect, test, type Page } from '@playwright/test';
 import { en } from '../../mobile/src/copy/en';
 import { palettes } from '../../mobile/src/theme/tokens';
-import { button, chip, shown, signedInWithPlan } from '../support/app';
+import { button, chip, openSettingsRow, shown, signedInWithPlan } from '../support/app';
 
 const a = en.appearance;
 const state = (page: Page) =>
@@ -14,6 +14,7 @@ const LIGHT = { scheme: 'light', bg: rgb(palettes.light.background) };
 test('System is the default and follows the OS live, without a reload', async ({ page }) => {
   await signedInWithPlan(page);
   await page.goto('/settings');
+  await openSettingsRow(page, a.title);
   await expect(shown(page, a.title)).toBeVisible();
   await expect(chip(page, a.options.system)).toBeChecked();
   expect(await state(page)).toEqual(DARK); // the test browser is dark
@@ -27,6 +28,7 @@ test('System is the default and follows the OS live, without a reload', async ({
 test('Light and Dark override the OS, apply at once and are still there after a reload', async ({ page }) => {
   await signedInWithPlan(page);
   await page.goto('/settings');
+  await openSettingsRow(page, a.title);
   await chip(page, a.options.light).click();
   await expect.poll(() => state(page)).toEqual(LIGHT);
 

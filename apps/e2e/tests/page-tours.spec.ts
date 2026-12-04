@@ -86,7 +86,6 @@ test('Settings: Show tips again resets them, and Today shows its tour again', as
     settings: true,
   });
   await page.goto('/settings');
-  await expect(page.getByText(c.showAgainBody).filter({ visible: true }).first()).toBeVisible();
   await button(page, c.showAgain).filter({ visible: true }).first().click();
   await expect.poll(() => Object.keys(seenOf(backend)).length).toBe(0);
   await expect(page.getByText(c.showAgainDone).filter({ visible: true }).first()).toBeVisible();

@@ -2,7 +2,7 @@ import { readFileSync } from 'node:fs';
 import { expect, test } from '@playwright/test';
 import { EXPORT_FILES, EXPORT_TABLES, readZip } from '../../../packages/shared/src/legal/index';
 import { en } from '../../mobile/src/copy/en';
-import { button, signedInWithPlan } from '../support/app';
+import { button, openSettingsRow, signedInWithPlan } from '../support/app';
 
 const d = en.home.data;
 
@@ -10,6 +10,7 @@ test('Settings → Export my data downloads a ZIP with a CSV for every area; the
   const backend = await signedInWithPlan(page);
   backend.state.history = new Date('2026-11-23T10:00:00Z');
   await page.goto('/settings');
+  await openSettingsRow(page, en.home.data.title);
 
   const [zipDownload] = await Promise.all([page.waitForEvent('download'), button(page, d.export).filter({ visible: true }).first().click()]);
   expect(zipDownload.suggestedFilename()).toMatch(/^fuelift-export-\d{4}-\d{2}-\d{2}\.zip$/);
@@ -32,6 +33,7 @@ test('a failed export says so and offers nothing half-downloaded', async ({ page
   await signedInWithPlan(page);
   await page.route('**/functions/v1/export-data', (route) => route.fulfill({ status: 500, contentType: 'application/json', headers: { 'access-control-allow-origin': '*' }, body: '{"error":"x"}' }));
   await page.goto('/settings');
+  await openSettingsRow(page, en.home.data.title);
   await button(page, d.export).filter({ visible: true }).first().click();
   await expect(page.getByText(d.exportError).filter({ visible: true }).first()).toBeVisible();
 });

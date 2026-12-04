@@ -127,3 +127,9 @@ export async function signedInWithPlan(page: Page, opts: { fixedTime?: boolean }
   await page.goto('/');
   return backend;
 }
+
+/** Opens a Settings row (its name is the label, then the current value: "Appearance: System"). */
+export async function openSettingsRow(page: Page, label: string): Promise<void> {
+  const escaped = label.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+  await page.getByRole('button', { name: new RegExp(`^${escaped}`) }).filter({ visible: true }).first().click();
+}
