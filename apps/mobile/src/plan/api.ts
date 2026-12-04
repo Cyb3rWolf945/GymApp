@@ -1,4 +1,4 @@
-import { isNetworkFailure, type Allergen, type FoodPreference, type PreferenceKind, type JobRow, type PlanPriceRow, resolvePrices, type ShoppingRecipe, type PlanKind, type RecipeCandidate, PLAN_KINDS, deriveAllergens, expandEquipment, trainingSet, type EditableRecipe, type IngredientEditRow, type IngredientFacts } from '@gymapp/shared';
+import { isNetworkFailure, summarizeSubscription, type SubscriptionSummary, type Allergen, type FoodPreference, type PreferenceKind, type JobRow, type PlanPriceRow, resolvePrices, type ShoppingRecipe, type PlanKind, type RecipeCandidate, PLAN_KINDS, deriveAllergens, expandEquipment, trainingSet, type EditableRecipe, type IngredientEditRow, type IngredientFacts } from '@gymapp/shared';
 import { supabase } from '../supabase';
 import { queueMealSwap } from './mealSwapQueue';
 
@@ -290,6 +290,12 @@ export async function fetchPublicPrices(): Promise<PlanPriceRow[]> {
   const { data, error } = await supabase.from('plan_prices').select('lookup_key,tier,interval,cents,variant,stripe_price_id,active');
   if (error) throw error;
   return resolvePrices((data ?? []) as unknown as PlanPriceRow[], '').prices;
+}
+
+/** The signed-in user's own subscription (own row, RLS), for Settings. */
+export async function fetchMySubscription(userId: string): Promise<SubscriptionSummary> {
+  const { data, error } = await supabase.from('entitlements').select('tier,status').eq('user_id', userId).maybeSingle();
+  return summarizeSubscription(error ? null : (data as { tier?: string; status?: string } | null));
 }
 
 /** True when the signed-in user already has an active (or trialing) subscription. Own row, RLS. */
