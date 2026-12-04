@@ -40,9 +40,8 @@ function cancelPendingTap() {
 }
 
 /** Drag to turn, pinch or wheel to zoom, double-click to reset; slow idle turn until the first touch. */
-function Rig({ state, command, onSlow, dom, selected, label }: { state: React.MutableRefObject<RotationState>; command: Body3DProps['command']; onSlow: () => void; dom: React.MutableRefObject<HTMLDivElement | null>; selected: React.MutableRefObject<string | null>; label: React.MutableRefObject<HTMLDivElement | null> }) {
-  const { gl, camera, scene } = useThree();
-  const point = useMemo(() => new THREE.Vector3(), []);
+function Rig({ state, command, onSlow, dom }: { state: React.MutableRefObject<RotationState>; command: Body3DProps['command']; onSlow: () => void; dom: React.MutableRefObject<HTMLDivElement | null> }) {
+  const { gl, camera } = useThree();
   const frames = useRef({ n: 0, t: 0, slow: false });
 
   useEffect(() => {
@@ -157,21 +156,6 @@ function Rig({ state, command, onSlow, dom, selected, label }: { state: React.Mu
     if (dom.current) {
       dom.current.setAttribute('data-angle', s.angle.toFixed(2));
       if (clock.elapsedTime > ENTRANCE_DONE) dom.current.setAttribute('data-ready', 'true');
-    }
-    // The label floats over the selected muscle (anchored in 3D) and hides while that muscle faces away from the camera.
-    const tag = label.current;
-    if (tag) {
-      const m = selected.current ? scene.getObjectByName(selected.current) : null;
-      if (!m) tag.style.opacity = '0';
-      else {
-        m.getWorldPosition(point);
-        const facing = point.x * (camera.position.x - point.x) + point.z * (camera.position.z - point.z) > 0;
-        point.project(camera);
-        const w = gl.domElement.clientWidth;
-        const h = gl.domElement.clientHeight;
-        tag.style.transform = `translate(${((point.x * 0.5 + 0.5) * w).toFixed(1)}px, ${((-point.y * 0.5 + 0.5) * h).toFixed(1)}px) translate(-50%, -150%)`;
-        tag.style.opacity = facing ? '1' : '0';
-      }
     }
     // A scene that cannot keep up gives way to the flat map.
     const f = frames.current;
@@ -331,9 +315,6 @@ function FloorGlow({ color }: { color: string }) {
 export default function Body3D(props: Body3DProps) {
   const state = useRef<RotationState>({ angle: 0.5, target: 0.5, zoom: DEFAULT_Z, zoomTarget: DEFAULT_Z, velocity: 0, dragging: false, interacted: false });
   const dom = useRef<HTMLDivElement | null>(null);
-  const label = useRef<HTMLDivElement | null>(null);
-  const selected = useRef<string | null>(null);
-  selected.current = props.selected;
   return (
     <div
       ref={dom}
@@ -345,20 +326,13 @@ export default function Body3D(props: Body3DProps) {
       style={{ width: '100%', height: props.height, background: `radial-gradient(ellipse at 50% 62%, ${props.glow} 0%, ${props.background} 72%)`, borderRadius: 12, overflow: 'hidden', position: 'relative' }}
       aria-hidden
     >
-      <div
-        ref={label}
-        data-testid="body-3d-label"
-        style={{ position: 'absolute', left: 0, top: 0, opacity: 0, pointerEvents: 'none', whiteSpace: 'nowrap', padding: '4px 10px', borderRadius: 999, fontSize: 13, fontWeight: 600, background: props.background, color: props.highlight, border: `1px solid ${props.glow}`, transition: 'opacity 160ms' }}
-      >
-        {props.label ?? ''}
-      </div>
       <Canvas dpr={[1, 2]} camera={{ fov: 35, position: [0, 0.95, DEFAULT_Z] }} gl={{ antialias: true, powerPreference: 'low-power' }}>
         {/* Three-point light plus a soft sky/ground fill: the muscles read as volumes, not flat shapes. */}
         <hemisphereLight args={[props.highlight, props.figure, 0.85]} />
         <directionalLight position={[2.2, 3, 3]} intensity={1.5} />
         <directionalLight position={[-2.5, 1.2, 2]} intensity={0.55} />
         <directionalLight position={[0, 2.2, -3.2]} intensity={1.1} color={props.glow} />
-        <Rig state={state} command={props.command} onSlow={props.onSlow} dom={dom} selected={selected} label={label} />
+        <Rig state={state} command={props.command} onSlow={props.onSlow} dom={dom} />
         <FloorGlow color={props.glow} />
         <Figure props={props} state={state} />
       </Canvas>

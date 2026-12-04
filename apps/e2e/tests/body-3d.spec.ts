@@ -112,8 +112,8 @@ test('a double-click on the body resets the view and opens no sheet; a single cl
   // A single click on the body still opens a sheet.
   await page.mouse.click(bodyX, bodyY);
   await expect(page.getByRole('dialog')).toBeVisible();
-  // The label floats over the selected muscle with its name and a short stat.
-  await expect(page.getByTestId('body-3d-label')).toHaveText(/ · (\d+% of your strongest|not trained yet)$/);
+  // No floating label: the sheet is the only detail.
+  await expect(page.getByTestId('body-3d-label')).toHaveCount(0);
 });
 
 test('the figure has an entrance, then a flick keeps turning it and slows down (inertia)', async ({ page }) => {

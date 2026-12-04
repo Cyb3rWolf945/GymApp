@@ -81,7 +81,6 @@ export function BodyHero({ development, selected, onSelect, weightKg }: { develo
                   glow={mixColors(colors.surface, colors.accentText, 0.16)}
                   shape={shape}
                   selected={selected}
-                  label={selected ? p.selectedLabel(muscleLabel(selected), Math.round((development.scores.get(selected) ?? 0) * 100)) : null}
                   onSelect={onSelect}
                   command={command}
                   onSlow={() => setSlow(true)}
