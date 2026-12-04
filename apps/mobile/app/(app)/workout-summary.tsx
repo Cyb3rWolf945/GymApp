@@ -56,7 +56,7 @@ export default function WorkoutSummary() {
   const countedSets = useCountUp(stats?.sets ?? 0);
   const countedMinutes = useCountUp(stats?.minutes ?? 0);
   const countedVolume = useCountUp(stats?.volume ?? 0);
-  const countedLine = `${countedSets} ${countedSets === 1 ? 'set' : 'sets'} · ${countedMinutes} min · ${countedVolume.toLocaleString('en-US')} kg lifted`;
+  const countedLine = t.stats(countedSets, countedMinutes, countedVolume);
 
   if (!hydrated) return null;
   if (!active || !stats) return <Redirect href="/" />;
