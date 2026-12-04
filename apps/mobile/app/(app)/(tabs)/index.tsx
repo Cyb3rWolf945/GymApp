@@ -31,7 +31,7 @@ const t = en.home;
 const TWO_COLUMN_MIN_WIDTH = 700;
 
 function Today({ data }: { data: PlanData }) {
-  const { spacing } = useTheme();
+  const { colors, radius, spacing } = useTheme();
   const router = useRouter();
   // Two columns need room: below 700 px the cards would be squeezed until words break, so they stack.
   const { width } = useWindowDimensions();
@@ -193,6 +193,8 @@ function Today({ data }: { data: PlanData }) {
               <StatTile compact label={en.plan.preview.carbs} value={n(progress.eaten.carbsG)} unit="g" hint={data.targets ? `of ${data.targets[meals.dayType].carbsG} g` : undefined} />
               <StatTile compact label={en.plan.preview.fat} value={n(progress.eaten.fatG)} unit="g" hint={data.targets ? `of ${data.targets[meals.dayType].fatG} g` : undefined} />
             </View>
+            {/* The meals sit together in one rounded group. */}
+            <View style={{ backgroundColor: colors.surfaceAlt, borderRadius: radius.md, paddingHorizontal: spacing.md, gap: spacing.sm }}>
             {meals.meals.map((m, i) => {
               const { options, all } = optionsFor(i);
               if (all.length > 0 && !seenSlots.has(i)) {
@@ -219,6 +221,7 @@ function Today({ data }: { data: PlanData }) {
                 </View>
               );
             })}
+            </View>
           </Card>
           </Reveal>
           </View>

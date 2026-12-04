@@ -3,7 +3,7 @@ import { useRouter } from 'expo-router';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { View } from 'react-native';
 import {
-  NutritionPlanSchema, baseSlug, mealKind, WEEKDAYS, WEEKDAY_LABELS, WorkoutPlanSchema, type MealOption, nutritionDayTotals, trainingWeekdays, usedStarterPlan } from '@gymapp/shared';
+  NutritionPlanSchema, type DayTypeFilter, filterWeekdaysByDayType, baseSlug, mealKind, WEEKDAYS, WEEKDAY_LABELS, WorkoutPlanSchema, type MealOption, nutritionDayTotals, trainingWeekdays, usedStarterPlan } from '@gymapp/shared';
 import { useAuth } from '../../../src/auth/AuthProvider';
 import { FocusFade } from '../../../src/motion';
 import { en } from '../../../src/copy/en';
@@ -16,7 +16,7 @@ import { newRowId, optionsForSlot, useOptionSources } from '../../../src/home/us
 import { trackEvent } from '../../../src/analytics/track';
 import { StarterPlanNote } from '../../../src/plan/StarterPlanNote';
 import { useTheme } from '../../../src/theme';
-import { BottomSheet, Button, Card, EmptyState, FoodArt, IconAction, InlineSkeleton, ListItem, MacroKey, MacroRing, ResponsiveGrid, PageHeader, Screen, ScreenSkeleton, Text, TextField, useToast } from '../../../src/ui';
+import { BottomSheet, Button, Card, EmptyState, FoodArt, IconAction, InlineSkeleton, ListItem, MacroKey, MacroRing, ResponsiveGrid, Icon, PageHeader, Screen, ScreenSkeleton, SegmentedControl, Text, TextField, useToast } from '../../../src/ui';
 
 const t = en.home;
 const n = en.nutrition;
@@ -32,7 +32,7 @@ interface Target {
 }
 
 function Nutrition({ data }: { data: PlanData }) {
-  const { colors, spacing } = useTheme();
+  const { colors, radius, spacing } = useTheme();
   const { user } = useAuth();
   const { reload } = usePlanData();
   const router = useRouter();
@@ -60,6 +60,7 @@ function Nutrition({ data }: { data: PlanData }) {
   const [prefsVersion, setPrefsVersion] = useState(0);
   const sources = useOptionSources(`${String(data.nutritionJobId)}:${prefsVersion}`);
   const [request, setRequest] = useState('');
+  const [dayFilter, setDayFilter] = useState<DayTypeFilter>('all');
   const [error, setError] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
 
@@ -134,8 +135,16 @@ function Nutrition({ data }: { data: PlanData }) {
         {plan ? <View style={{ alignItems: 'flex-start' }}><IconAction icon="cart-outline" label={n.shoppingList} onPress={() => router.push('/shopping')} /></View> : null}
         {plan ? <FoodPreferences onChange={() => setPrefsVersion((v) => v + 1)} /> : null}
         {plan ? (
+          <SegmentedControl
+            label={n.dayFilter.label}
+            value={dayFilter}
+            options={[{ value: 'all', label: n.dayFilter.all }, { value: 'training', label: n.dayFilter.training }, { value: 'rest', label: n.dayFilter.rest }]}
+            onChange={setDayFilter}
+          />
+        ) : null}
+        {plan ? (
           <ResponsiveGrid gap={spacing.xl}>
-            {WEEKDAYS.map((weekday) => {
+            {filterWeekdaysByDayType(WEEKDAYS, (w) => (trainOn.has(w) ? 'training' : 'rest'), dayFilter).map((weekday) => {
               const di = dayFor(weekday);
               const d = plan.days[di];
               const totals = nutritionDayTotals(d, bySlug);
@@ -159,6 +168,8 @@ function Nutrition({ data }: { data: PlanData }) {
                       <MacroKey />
                     </View>
                   </View>
+                  {/* The meals sit together in one rounded group; a row opens the recipe (chevron), Swap meal is its own action. */}
+                  <View style={{ backgroundColor: colors.surfaceAlt, borderRadius: radius.md, paddingHorizontal: spacing.md }}>
                   {d.meals.map((m, j) => {
                     const r = bySlug.get(m.recipeSlug);
                     return (
@@ -168,6 +179,7 @@ function Nutrition({ data }: { data: PlanData }) {
                         title={m.name}
                         subtitle={`${r?.name ?? m.recipeSlug} · ${n.kcalMeal(Math.round((r?.kcal ?? 0) * m.portions))}`}
                         onPress={() => router.push({ pathname: '/recipe/[slug]', params: { slug: baseSlug(m.recipeSlug), portions: String(m.portions), meal: m.name } })}
+                        trailing={<Icon name="chevron-forward" size={18} tone="muted" />}
                         trailingAction={{
                           label: n.swapMeal,
                           onPress: () => void openSwap({ dayIndex: di, mealIndex: j, slug: m.recipeSlug, name: r?.name ?? m.recipeSlug, slot: m.name, portions: m.portions }),
@@ -175,6 +187,7 @@ function Nutrition({ data }: { data: PlanData }) {
                       />
                     );
                   })}
+                  </View>
                 </Card>
               );
             })}

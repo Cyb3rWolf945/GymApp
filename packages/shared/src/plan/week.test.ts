@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { weekChips, weekProgress, weekdaysOf } from './week.ts';
+import { filterWeekdaysByDayType, weekChips, weekProgress, weekdaysOf } from './week.ts';
 
 const WED = new Date('2026-11-25T10:00:00'); // a Wednesday
 
@@ -27,5 +27,15 @@ describe('weekProgress and weekdaysOf', () => {
   });
   it('turns finish times into weekdays once each', () => {
     expect(weekdaysOf(['2026-11-23T09:00:00', '2026-11-23T18:00:00', new Date('2026-11-25T08:00:00')])).toEqual(['mon', 'wed']);
+  });
+});
+
+describe('filterWeekdaysByDayType', () => {
+  const type = (d: string) => (['mon', 'thu'].includes(d) ? ('training' as const) : ('rest' as const));
+  const week = ['mon', 'tue', 'wed', 'thu', 'fri'];
+  it('keeps everything for all, and one kind otherwise', () => {
+    expect(filterWeekdaysByDayType(week, type, 'all')).toEqual(week);
+    expect(filterWeekdaysByDayType(week, type, 'training')).toEqual(['mon', 'thu']);
+    expect(filterWeekdaysByDayType(week, type, 'rest')).toEqual(['tue', 'wed', 'fri']);
   });
 });
