@@ -34,3 +34,10 @@ export function weekProgress(schedule: readonly Weekday[], doneDays: readonly We
 export function weekdaysOf(finishedAt: readonly (string | Date)[]): Weekday[] {
   return [...new Set(finishedAt.map((f) => weekdayOf(new Date(f))))];
 }
+
+export type DayTypeFilter = 'all' | 'training' | 'rest';
+
+/** The weekdays that stay on screen for a day-type filter ("all" keeps every one, in order). */
+export function filterWeekdaysByDayType<W extends string>(weekdays: readonly W[], dayTypeOf: (weekday: W) => 'training' | 'rest' | undefined, filter: DayTypeFilter): W[] {
+  return filter === 'all' ? [...weekdays] : weekdays.filter((w) => dayTypeOf(w) === filter);
+}

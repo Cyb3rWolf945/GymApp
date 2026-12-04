@@ -830,6 +830,7 @@ export const en = {
     swapHint: 'Swap it for another that works the same muscles.',
   },
   nutrition: {
+    dayFilter: { label: 'Show days', all: 'All days', training: 'Training', rest: 'Rest' },
     title: 'Meals',
     swapMeal: 'Swap meal',
     swapTitle: (name: string) => `Swap ${name}`,
