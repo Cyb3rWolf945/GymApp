@@ -5,6 +5,7 @@ import { button, signedInWithPlan } from '../support/app';
 // #216: the first-visit tour of each main page, seen once per user (profiles.onboarding_tips_seen).
 const c = en.tour;
 const today = c.pages.today;
+// These run on the real clock, so the workout card depends on the weekday (a rest day has no "Start workout"): wait for the meals card, which Today always shows.
 
 async function newUser(page: Page, seen: Record<string, boolean> = {}) {
   const backend = await signedInWithPlan(page, { fixedTime: false });
@@ -38,7 +39,7 @@ test('a new user sees the Today tour once: Next, Back, dots, then Got it; not ag
   await expect.poll(() => seenOf(backend).today).toBe(true);
   await page.reload();
   await expect(
-    page.getByText(en.home.startWorkout).filter({ visible: true }).first(),
+    page.getByText(en.home.mealsTitle, { exact: true }).filter({ visible: true }).first(),
   ).toBeVisible();
   await expect(page.getByRole('dialog')).toHaveCount(0);
 });
@@ -66,12 +67,12 @@ test('the state lives in the database: another device with nothing stored does n
   await newUser(page, { today: true });
   await page.goto('/');
   await expect(
-    page.getByText(en.home.startWorkout).filter({ visible: true }).first(),
+    page.getByText(en.home.mealsTitle, { exact: true }).filter({ visible: true }).first(),
   ).toBeVisible();
   await page.evaluate(() => window.localStorage.clear());
   await page.reload();
   await expect(
-    page.getByText(en.home.startWorkout).filter({ visible: true }).first(),
+    page.getByText(en.home.mealsTitle, { exact: true }).filter({ visible: true }).first(),
   ).toBeVisible();
   await expect(page.getByRole('dialog')).toHaveCount(0);
 });
