@@ -194,6 +194,7 @@ function Injuries({ answers, update }: StepProps) {
           placeholder={c.injuries.notePlaceholder}
           accessibilityLabel={c.injuries.notePlaceholder}
           onChangeText={(injuryNote) => update({ injuryNote })}
+          style={{ borderRadius: 20, paddingHorizontal: 20 }}
         />
         <Text variant="caption" tone="muted">{c.injuries.noteLimit(note.length)}</Text>
       </Field>

@@ -31,7 +31,9 @@ export type Mode = 'signUp' | 'logIn';
 /** form = email + password; confirm = "check your inbox"; code = email me a code; reset = forgot password. */
 type Step = 'form' | 'confirm' | 'code' | 'reset';
 
-const field = { minHeight: 52, textAlignVertical: 'center' as const };
+/** Big, rounded inputs (the friendly sign-in look): a tall pill-like field with room on the sides. */
+const field = { minHeight: 56, borderRadius: 28, paddingHorizontal: 22, textAlignVertical: 'center' as const };
+const centred = { textAlign: 'center' as const };
 
 /** How the person chose to get in (for the funnel analytics). */
 export type SignInMethod = 'password' | 'email_code' | 'google' | 'apple';
@@ -179,8 +181,8 @@ export function SignInForm({ initialMode = 'signUp', onMethod, showHeading = tru
   if (step === 'confirm') {
     return (
       <View style={{ gap: 20 }}>
-        <Text variant="display" accessibilityRole="header">{authCopy.confirmTitle}</Text>
-        <Text tone="muted">{authCopy.confirmBody(email.trim())}</Text>
+        <Text variant="display" accessibilityRole="header" style={centred}>{authCopy.confirmTitle}</Text>
+        <Text tone="muted" style={centred}>{authCopy.confirmBody(email.trim())}</Text>
         <Button label={wait > 0 ? authCopy.resendIn(wait) : authCopy.resend} variant="secondary" loading={busy} disabled={wait > 0} onPress={() => void resend()} />
         {notice ? <Text tone="accent" accessibilityLiveRegion="polite">{notice}</Text> : null}
         {errorBlock}
@@ -192,8 +194,8 @@ export function SignInForm({ initialMode = 'signUp', onMethod, showHeading = tru
   if (step === 'reset') {
     return (
       <View style={{ gap: 20 }}>
-        <Text variant="display" accessibilityRole="header">{authCopy.resetTitle}</Text>
-        <Text tone="muted">{authCopy.resetBody}</Text>
+        <Text variant="display" accessibilityRole="header" style={centred}>{authCopy.resetTitle}</Text>
+        <Text tone="muted" style={centred}>{authCopy.resetBody}</Text>
         {emailField}
         <Button label={authCopy.resetSend} loading={busy} onPress={() => void sendReset()} />
         {notice ? <Text tone="accent" accessibilityLiveRegion="polite">{notice}</Text> : null}
@@ -206,7 +208,7 @@ export function SignInForm({ initialMode = 'signUp', onMethod, showHeading = tru
   if (step === 'code') {
     return (
       <View style={{ gap: 20 }}>
-        <Text variant="display" accessibilityRole="header">{authCopy.codeOption}</Text>
+        <Text variant="display" accessibilityRole="header" style={centred}>{authCopy.codeOption}</Text>
         {codeSent ? (
           <>
             <Text tone="muted">{authCopy.codeSent(email.trim())}</Text>
@@ -240,8 +242,8 @@ export function SignInForm({ initialMode = 'signUp', onMethod, showHeading = tru
     <View style={{ gap: 20 }}>
       {showHeading ? (
         <View style={{ gap: 8 }}>
-          <Text variant="display" accessibilityRole="header">{authCopy.title}</Text>
-          <Text tone="muted">{authCopy.subtitle}</Text>
+          <Text variant="display" accessibilityRole="header" style={centred}>{authCopy.title}</Text>
+          <Text tone="muted" style={centred}>{authCopy.subtitle}</Text>
         </View>
       ) : null}
 

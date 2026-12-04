@@ -109,8 +109,8 @@ export default function OnboardingStep() {
       {/* Title, text and options come in one after another (a short stagger), sliding the way you are going. */}
       <FadeSlideIn direction={direction}>
         <View style={{ gap: spacing.sm }}>
-          <Text variant="display">{text.title}</Text>
-          {text.body ? <Text tone="muted">{text.body}</Text> : null}
+          <Text variant="display" style={{ textAlign: 'center' }}>{text.title}</Text>
+          {text.body ? <Text tone="muted" style={{ textAlign: 'center' }}>{text.body}</Text> : null}
         </View>
       </FadeSlideIn>
       <FadeSlideIn direction={direction} delay={staggerDelay(1, reduced)}>
