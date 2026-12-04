@@ -1,5 +1,5 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
-import { workoutsDoneInWeek, type CheckinInput } from '@gymapp/shared';
+import { workoutsDoneInWeek, weekdaysOf, type CheckinInput, type Weekday } from '@gymapp/shared';
 import { supabase } from '../supabase';
 
 /** `week_start` of the newest check-in already sent (own rows, RLS), or null. */
@@ -21,6 +21,13 @@ export async function workoutsThisWeek(userId: string, weekStart: string): Promi
   const since = new Date(`${weekStart}T00:00:00`).toISOString();
   const { data } = await supabase.from('workout_sessions').select('finished_at').eq('user_id', userId).not('finished_at', 'is', null).gte('finished_at', since);
   return workoutsDoneInWeek(((data ?? []) as { finished_at: string }[]).map((r) => r.finished_at), weekStart);
+}
+
+/** The weekdays this week on which a workout was finished (for the week chips on Today). */
+export async function finishedWeekdays(userId: string, weekStart: string): Promise<Weekday[]> {
+  const since = new Date(`${weekStart}T00:00:00`).toISOString();
+  const { data } = await supabase.from('workout_sessions').select('finished_at').eq('user_id', userId).not('finished_at', 'is', null).gte('finished_at', since);
+  return weekdaysOf(((data ?? []) as { finished_at: string }[]).map((r) => r.finished_at));
 }
 
 export async function sendCheckin(input: CheckinInput): Promise<boolean> {

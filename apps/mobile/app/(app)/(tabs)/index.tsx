@@ -1,11 +1,12 @@
 import { useEffect, useMemo, useState } from 'react';
 import { View, useWindowDimensions } from 'react-native';
 import { useRouter } from 'expo-router';
-import { INLINE_OPTIONS, type MealOption, baseSlug, NutritionPlanSchema, WEEKDAY_LABELS, WorkoutPlanSchema, buildToday, clearEatenSlot, dateKey, mealKind, mealProgress, pickLine, seedOf, toggleEaten, usedStarterPlan } from '@gymapp/shared';
+import { INLINE_OPTIONS, type MealOption, type Weekday, baseSlug, NutritionPlanSchema, WEEKDAY_LABELS, WorkoutPlanSchema, buildToday, scheduleFor, weekChips, weekProgress, weekStartKey, clearEatenSlot, dateKey, mealKind, mealProgress, pickLine, seedOf, toggleEaten, usedStarterPlan } from '@gymapp/shared';
 import { trackEvent } from '../../../src/analytics/track';
 import { useAuth } from '../../../src/auth/AuthProvider';
 import { useCoachStyle } from '../../../src/coach/useCoachStyle';
 import { PastDueBanner } from '../../../src/billing/PastDueBanner';
+import { finishedWeekdays } from '../../../src/checkin/api';
 import { WeeklyCheckinCard } from '../../../src/checkin/WeeklyCheckinCard';
 import { WeeklyChangesCard } from '../../../src/plan/WeeklyChangesCard';
 import { PlanOutdatedCard } from '../../../src/profile/PlanOutdatedCard';
@@ -22,7 +23,7 @@ import { type PlanData, usePlanData } from '../../../src/home/usePlanData';
 import { startInput } from '../../../src/nav/todayWorkout';
 import { useBreakpoint, useTheme } from '../../../src/theme';
 import { useWorkout } from '../../../src/workout/WorkoutProvider';
-import { Button, Card, FillBar, ListItem, PageHeader, Screen, StatTile, Text, useToast } from '../../../src/ui';
+import { Button, Card, DayChips, ListItem, PageHeader, ProgressRing, Screen, StatTile, Text, useToast } from '../../../src/ui';
 import { FadeSlideIn, Reveal, useFirstVisit } from '../../../src/motion';
 
 const t = en.home;
@@ -46,6 +47,10 @@ function Today({ data }: { data: PlanData }) {
   const now = useMemo(() => new Date(), []);
   const day = dateKey(now);
   const [eaten, setEaten] = useState<number[]>([]);
+  const [doneDays, setDoneDays] = useState<Weekday[]>([]);
+  useEffect(() => {
+    if (user) void finishedWeekdays(user.id, weekStartKey(now)).then(setDoneDays).catch(() => undefined);
+  }, [user, now, active?.finishedAt]);
   useEffect(() => {
     void loadEaten(day).then(setEaten);
   }, [day]);
@@ -59,6 +64,8 @@ function Today({ data }: { data: PlanData }) {
     const w = WorkoutPlanSchema.safeParse((data.workoutResult as { plan?: unknown } | null)?.plan);
     return w.success ? w.data.days.length : 0;
   }, [data]);
+  const schedule = useMemo(() => scheduleFor(plannedDays, data.preferredDays, data.workoutSchedule), [plannedDays, data.preferredDays, data.workoutSchedule]);
+  const chips = useMemo(() => weekChips(schedule, doneDays, now), [schedule, doneDays, now]);
   const target = meals ? data.targets?.[meals.dayType]?.kcal : undefined;
   const progress = meals ? mealProgress(meals, eaten, target) : null;
   const n = (v: number) => String(Math.round(v));
@@ -122,6 +129,13 @@ function Today({ data }: { data: PlanData }) {
       <PlanOutdatedCard />
       <WeeklyChangesCard />
       <WeeklyCheckinCard workoutDays={plannedDays} preferredDays={data.preferredDays} />
+      <Card style={{ gap: spacing.md }}>
+        <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'baseline' }}>
+          <Text variant="heading">{t.week.title}</Text>
+          <Text variant="small" tone="muted">{t.week.summary(schedule.filter((d) => doneDays.includes(d)).length, schedule.length)}</Text>
+        </View>
+        <DayChips chips={chips} progress={weekProgress(schedule, doneDays)} />
+      </Card>
       {/* Workout and meals side by side from `medium` up, stacked on phones. */}
       <View style={{ flexDirection: wide ? 'row' : 'column', alignItems: 'flex-start', gap: spacing.xl }}>
         <View style={{ flex: wide ? 1 : undefined, width: wide ? undefined : '100%', gap: spacing.xl }}>
@@ -159,14 +173,25 @@ function Today({ data }: { data: PlanData }) {
               <Text variant="heading">{t.mealsTitle}</Text>
               <Text variant="small" tone="muted">{t.mealsProgress(progress.eatenCount, progress.total)}</Text>
             </View>
-            <FillBar fraction={progress.fraction} />
-            <View style={{ flexDirection: 'row', gap: spacing.sm }}>
-              <StatTile label={en.plan.preview.kcal} value={n(progress.eaten.kcal)} countTo={Math.round(progress.eaten.kcal)} hint={target ? t.target(target) : `of ${n(meals.totals.kcal)} kcal`} />
-              <StatTile label={en.plan.preview.protein} value={n(progress.eaten.proteinG)} countTo={Math.round(progress.eaten.proteinG)} unit="g" hint={data.targets ? `of ${data.targets[meals.dayType].proteinG} g` : undefined} />
+            <View style={{ flexDirection: 'row', alignItems: 'center', gap: spacing.lg }}>
+              <ProgressRing value={progress.eaten.kcal} goal={target ?? meals.totals.kcal} label={t.ring.label(Math.round(progress.eaten.kcal), Math.round(target ?? meals.totals.kcal))} size={112}>
+                <Text variant="heading">{`${Math.round(progress.fraction * 100)}%`}</Text>
+              </ProgressRing>
+              <View style={{ flex: 1, gap: spacing.sm }}>
+                <View>
+                  <Text variant="caption" tone="muted">{en.plan.preview.kcal}</Text>
+                  <Text variant="title">{n(progress.eaten.kcal)}</Text>
+                </View>
+                <View>
+                  <Text variant="caption" tone="muted">{t.ring.left}</Text>
+                  <Text variant="title">{n(Math.max(0, (target ?? meals.totals.kcal) - progress.eaten.kcal))}</Text>
+                </View>
+              </View>
             </View>
             <View style={{ flexDirection: 'row', gap: spacing.sm }}>
-              <StatTile label={en.plan.preview.carbs} value={n(progress.eaten.carbsG)} countTo={Math.round(progress.eaten.carbsG)} unit="g" hint={data.targets ? `of ${data.targets[meals.dayType].carbsG} g` : undefined} />
-              <StatTile label={en.plan.preview.fat} value={n(progress.eaten.fatG)} countTo={Math.round(progress.eaten.fatG)} unit="g" hint={data.targets ? `of ${data.targets[meals.dayType].fatG} g` : undefined} />
+              <StatTile compact label={en.plan.preview.protein} value={n(progress.eaten.proteinG)} unit="g" />
+              <StatTile compact label={en.plan.preview.carbs} value={n(progress.eaten.carbsG)} unit="g" />
+              <StatTile compact label={en.plan.preview.fat} value={n(progress.eaten.fatG)} unit="g" />
             </View>
             {meals.meals.map((m, i) => {
               const { options, all } = optionsFor(i);
