@@ -1,6 +1,6 @@
 import { expect, test } from '@playwright/test';
 import { en } from '../../mobile/src/copy/en';
-import { chip, signedInWithPlan } from '../support/app';
+import { signedInWithPlan } from '../support/app';
 
 // #211: the 2D map is gone. Progress shows the 3D body (or, without 3D, a list of muscles) and the "Muscles this week" list.
 const p = en.home.progress;
@@ -39,9 +39,9 @@ test('the key shows the bands, and 30 days is a weekly average', async ({ page }
   const legend = page.getByTestId('heat-legend').filter({ visible: true }).first();
   await expect(legend).toContainText(p.legendTitle);
   for (const label of ['0', '1–4', '5–9', '10–20', '20+']) await expect(legend).toContainText(label);
-  await chip(page, p.period30).filter({ visible: true }).first().click();
+  await page.getByRole('radio', { name: p.period30, exact: true }).filter({ visible: true }).first().click();
   await expect(page.getByText(p.mapTitle30, { exact: true }).filter({ visible: true }).first()).toBeVisible();
-  await chip(page, p.period7).filter({ visible: true }).first().click();
+  await page.getByRole('radio', { name: p.period7, exact: true }).filter({ visible: true }).first().click();
   await expect(page.getByText(p.mapTitle, { exact: true }).filter({ visible: true }).first()).toBeVisible();
 });
 

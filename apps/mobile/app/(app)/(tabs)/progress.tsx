@@ -3,7 +3,7 @@ import { useRouter } from 'expo-router';
 import { View } from 'react-native';
 import {
   HEAT_INTENSITY, HEAT_LEVEL_LABELS, type MapView, type MuscleId, type MuscleSet, type SetRecord, type WeightPoint,
-  developmentScores, e1rmTrend, muscleLabel, muscleStats, muscleView, parseWeightKg, personalRecords, trendChange, trendLifts, weeklyVolumes, weightTrend,
+  developmentScores, e1rmTrend, muscleLabel, muscleStats, muscleView, parseWeightKg, formatVolumeKg, periodTotals, personalRecords, trendChange, trendLifts, weeklyVolumes, weightTrend,
 } from '@gymapp/shared';
 import { useFocusEffect } from 'expo-router';
 import { useAuth } from '../../../src/auth/AuthProvider';
@@ -18,7 +18,7 @@ import { Reveal, useFirstVisit } from '../../../src/motion';
 import { supabase } from '../../../src/supabase';
 import { useTheme } from '../../../src/theme';
 import { useWorkout } from '../../../src/workout/WorkoutProvider';
-import { Button, Card, Chip, EmptyState, LineChart, ListItem, ResponsiveGrid, PageHeader, Screen, ScreenSkeleton, Text, TextField, useToast } from '../../../src/ui';
+import { Button, Card, Chip, EmptyState, LineChart, ListItem, ResponsiveGrid, PageHeader, Screen, ScreenSkeleton, SegmentedControl, StatGrid, Text, TextField, useToast } from '../../../src/ui';
 
 const t = en.home;
 const p = t.progress;
@@ -117,6 +117,14 @@ function ProgressTab() {
   const stats = useMemo(() => muscleStats(sets.muscleSets, new Date(), period), [sets.muscleSets, period]);
   const trained = [...stats.values()].filter((s) => s.sets > 0).sort((a, b) => b.sets - a.sets);
 
+  const totals = useMemo(() => periodTotals(rows ?? [], new Date(), period), [rows, period]);
+  const periodStats = [
+    { icon: 'barbell-outline' as const, value: String(totals.workouts), label: p.statWorkouts },
+    { icon: 'speedometer-outline' as const, value: formatVolumeKg(totals.volume), label: p.statVolume },
+    { icon: 'trophy-outline' as const, value: String(prs.length), label: p.statRecords },
+    { icon: 'scale-outline' as const, value: change === null ? '–' : `${change > 0 ? '+' : ''}${change.toFixed(1)} kg`, label: p.statWeight },
+  ];
+
   const weightKg = parseWeightKg(weightText);
 
   const saveWeight = async () => {
@@ -149,6 +157,18 @@ function ProgressTab() {
           <Reveal first={first} index={0}>
             <BodyHero development={development} selected={selected} onSelect={selectMuscle} weightKg={weights[weights.length - 1]?.kg ?? null} />
           </Reveal>
+        ) : null}
+
+        {rows !== null && !failed ? (
+          <View style={{ gap: spacing.md }}>
+            <SegmentedControl
+              label={p.periodLabel}
+              value={String(period) as '7' | '30'}
+              options={[{ value: '7', label: p.period7 }, { value: '30', label: p.period30 }]}
+              onChange={(v) => setPeriod(v === '7' ? 7 : 30)}
+            />
+            <StatGrid stats={periodStats} />
+          </View>
         ) : null}
 
         <ResponsiveGrid gap={spacing.xl} columns={{ expanded: 2 }}>
@@ -240,10 +260,6 @@ function ProgressTab() {
           <Card style={{ gap: spacing.sm }} testID="weekly-map">
             <Text variant="heading">{period === 7 ? p.mapTitle : p.mapTitle30}</Text>
             <Text tone="muted">{period === 7 ? p.mapBody : p.mapBody30}</Text>
-            <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: spacing.sm }}>
-              <Chip label={p.period7} selected={period === 7} onPress={() => setPeriod(7)} />
-              <Chip label={p.period30} selected={period === 30} onPress={() => setPeriod(30)} />
-            </View>
             <View testID="heat-legend" accessible={false} importantForAccessibility="no-hide-descendants" style={{ gap: spacing.xs }}>
               <Text variant="small" tone="muted">{p.legendTitle}</Text>
               <View style={{ flexDirection: 'row', alignItems: 'flex-end', gap: spacing.xs }}>
