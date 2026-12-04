@@ -474,7 +474,6 @@ export const en = {
       hero: {
         title: 'Your body',
         body: 'The areas you have built up the most over the last 10 weeks. Drag to turn it, pinch or scroll to zoom, tap a muscle for details.',
-        selectedLabel: (name: string, pct: number) => (pct > 0 ? `${name} · ${pct}% of your strongest` : `${name} · not trained yet`),
         bodyFlat: 'The areas you have built up the most over the last 10 weeks. Tap a muscle for details.',
         empty: 'Log a workout and the areas you build up show up here.',
         strongest: (names: string) => `Your strongest areas: ${names}`,

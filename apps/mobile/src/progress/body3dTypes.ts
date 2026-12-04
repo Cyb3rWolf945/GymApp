@@ -18,8 +18,6 @@ export interface Body3DProps {
   /** The person's proportions (height, build, sex): the figure is scaled to match. */
   shape: BodyShape;
   selected: MuscleId | null;
-  /** The floating label over the selected muscle (name and a short stat), or null. */
-  label?: string | null;
   onSelect: (muscle: MuscleId) => void;
   /** Front / Back / Reset buttons; `n` changes with every press so the same command can repeat. */
   command: ViewCommand | null;
