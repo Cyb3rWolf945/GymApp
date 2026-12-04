@@ -22,6 +22,12 @@ export function scaleSeries(values: readonly number[], width: number, height: nu
   }));
 }
 
+/** The y-range for a chart: every value on it, and the reference line too, so the line is always inside the box. Undefined when there is nothing to draw. */
+export function chartRange(values: readonly number[], dots: readonly number[] = [], reference?: number | null): { min: number; max: number } | undefined {
+  const all = [...values, ...dots, ...(reference != null && Number.isFinite(reference) ? [reference] : [])];
+  return all.length ? { min: Math.min(...all), max: Math.max(...all) } : undefined;
+}
+
 export const toPath = (pts: readonly ChartPoint[]): string => pts.map((p, i) => `${i === 0 ? 'M' : 'L'} ${p.x.toFixed(1)} ${p.y.toFixed(1)}`).join(' ');
 
 /** The area under a line, closed down to the bottom of the box: the soft fill behind the stroke. Empty for no points. */
