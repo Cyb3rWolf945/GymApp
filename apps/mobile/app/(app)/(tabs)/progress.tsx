@@ -7,6 +7,7 @@ import {
 } from '@gymapp/shared';
 import { useFocusEffect } from 'expo-router';
 import { useAuth } from '../../../src/auth/AuthProvider';
+import { fetchProfileAnswers } from '../../../src/profile/api';
 import { FocusFade } from '../../../src/motion';
 import { en } from '../../../src/copy/en';
 import { fetchSets, fetchWeights, logWeight } from '../../../src/progress/api';
@@ -47,6 +48,16 @@ function ProgressTab() {
   const [weights, setWeights] = useState<WeightPoint[]>([]);
   const [sets, setSets] = useState<{ records: SetRecord[]; muscleSets: MuscleSet[] }>({ records: [], muscleSets: [] });
   const [failed, setFailed] = useState(false);
+  // The goal weight from the profile, drawn as a dashed line on the weight chart (none until there is one).
+  const [goalKg, setGoalKg] = useState<number | null>(null);
+  useEffect(() => {
+    if (!user) return;
+    let live = true;
+    void fetchProfileAnswers(user.id).then((a) => live && setGoalKg(typeof a?.targetWeightKg === 'number' && a.targetWeightKg > 0 ? a.targetWeightKg : null));
+    return () => {
+      live = false;
+    };
+  }, [user]);
 
   const [weightText, setWeightText] = useState('');
   const [weightError, setWeightError] = useState<string | null>(null);
@@ -182,7 +193,7 @@ function ProgressTab() {
               <>
                 <Text tone="muted">{p.weightNow(trend[trend.length - 1].avg)}</Text>
                 {change !== null ? <Text variant="small" tone="muted">{p.weightChange(change)}</Text> : null}
-                <LineChart values={trend.map((x) => x.avg)} dots={trend.map((x) => x.kg)} label={p.weightChart(trend.length)} />
+                <LineChart values={trend.map((x) => x.avg)} dots={trend.map((x) => x.kg)} label={p.weightChart(trend.length)} reference={goalKg ? { value: goalKg, label: p.goalLabel(goalKg) } : null} />
               </>
             )}
             <View style={{ flexDirection: 'row', gap: spacing.sm, alignItems: 'center' }}>
