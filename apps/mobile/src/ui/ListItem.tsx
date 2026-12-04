@@ -2,6 +2,7 @@ import type { ReactNode } from 'react';
 import { Animated, Pressable, View } from 'react-native';
 import { usePressSpring } from '../motion';
 import { motion, useTheme } from '../theme';
+import { AnimatedStrike } from './AnimatedStrike';
 import { Text } from './Text';
 
 interface Props {
@@ -52,7 +53,7 @@ export function ListItem({ title, subtitle, leading, trailing, trailingAction, o
       >
         {leading}
         <View style={{ flex: 1 }}>
-          <Text variant="bodyStrong">{title}</Text>
+          {checked === undefined ? <Text variant="bodyStrong">{title}</Text> : <AnimatedStrike active={checked}><Text variant="bodyStrong">{title}</Text></AnimatedStrike>}
           {subtitle ? <Text variant="small" tone="muted">{subtitle}</Text> : null}
         </View>
         {trailing}
