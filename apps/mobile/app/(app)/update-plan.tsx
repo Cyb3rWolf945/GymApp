@@ -8,7 +8,7 @@ import { notifyPlanChanged } from '../../src/home/planVersion';
 import { revertPlanUpdate } from '../../src/plan/api';
 import { useUpdatePlan } from '../../src/plan/useUpdatePlan';
 import { useTheme } from '../../src/theme';
-import { Button, Card, Icon, ListItem, Screen, Text, useToast } from '../../src/ui';
+import { Button, Card, Icon, ListItem, PageHeader, Screen, Text, useToast } from '../../src/ui';
 
 const t = en.home.update;
 
@@ -67,7 +67,7 @@ export default function UpdatePlan() {
       {view.kind === 'idle' || view.kind === 'needs_upgrade' ? (
         <FadeSlideIn direction="up" key="idle">
           <View testID="update-intro" style={{ gap: spacing.lg }}>
-            <Text variant="display">{t.pageTitle}</Text>
+            <PageHeader title={t.pageTitle} />
             <Text tone="muted">{t.pageIntro}</Text>
             <Card style={{ gap: spacing.sm }}>
               <Text variant="heading">{t.usesTitle}</Text>
@@ -113,7 +113,7 @@ export default function UpdatePlan() {
       ) : view.kind === 'error' ? (
         <FadeSlideIn direction="up" key="error">
           <View style={{ gap: spacing.lg }}>
-            <Text variant="display">{t.pageTitle}</Text>
+            <PageHeader title={t.pageTitle} />
             <Text tone="danger" accessibilityRole="alert">{view.reason === 'timeout' ? en.plan.generating.timeout : t.error}</Text>
             <Button label={en.plan.generating.retry} onPress={start} />
           </View>
@@ -121,7 +121,7 @@ export default function UpdatePlan() {
       ) : (
         <FadeSlideIn direction="up" key="working">
           <View style={{ gap: spacing.lg }}>
-            <Text variant="display">{t.title}</Text>
+            <PageHeader title={t.title} />
             <GenerationSteps steps={steps} />
           </View>
         </FadeSlideIn>

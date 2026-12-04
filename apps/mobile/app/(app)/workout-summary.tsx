@@ -9,7 +9,7 @@ import { supabase } from '../../src/supabase';
 import { shareSummary } from '../../src/workout/shareImage';
 import { useFeedback } from '../../src/motion';
 import { useTheme } from '../../src/theme';
-import { Button, Card, Celebration, ChipGroup, Screen, Text, TextField, useToast } from '../../src/ui';
+import { Button, Card, Celebration, ChipGroup, PageHeader, Screen, Text, TextField, useToast } from '../../src/ui';
 import { useWorkout } from '../../src/workout/WorkoutProvider';
 
 const t = en.workout.summary;
@@ -106,7 +106,7 @@ export default function WorkoutSummary() {
       }
     >
         {hasPr ? <Celebration /> : null}
-        <Text variant="display">{pickLine(en.coach.summaryTitle, style, seedOf(active.id))}</Text>
+        <PageHeader title={pickLine(en.coach.summaryTitle, style, seedOf(active.id))} />
 
         {stats.prs.map((p) => (
           <PrPop key={p.slug} id={`${active.id}:${p.slug}`}>

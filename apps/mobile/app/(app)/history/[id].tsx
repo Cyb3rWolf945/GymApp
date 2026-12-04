@@ -8,7 +8,7 @@ import { useAuth } from '../../../src/auth/AuthProvider';
 import { en } from '../../../src/copy/en';
 import { fetchSession } from '../../../src/history/api';
 import { useTheme } from '../../../src/theme';
-import { BottomSheet, Button, Card, ChipGroup, EmptyState, ListItem, Screen, ScreenSkeleton, Text, TextField, useToast } from '../../../src/ui';
+import { BottomSheet, Button, Card, ChipGroup, EmptyState, ListItem, PageHeader, Screen, ScreenSkeleton, Text, TextField, useToast } from '../../../src/ui';
 import { useWorkout } from '../../../src/workout/WorkoutProvider';
 
 const t = en.workout.history;
@@ -100,7 +100,7 @@ export default function HistoryDetail() {
   return (
     <Screen footer={<Button label={en.common.back} variant="ghost" onPress={() => router.back()} />}>
       <View style={{ gap: spacing.xs }}>
-        <Text variant="display" accessibilityRole="header">{detail.title ?? d.fallbackTitle}</Text>
+        <PageHeader title={detail.title ?? d.fallbackTitle} />
         <Text tone="muted">{date}</Text>
         <Text tone="muted">{d.stats(detail.minutes, detail.totalSets, detail.volume)}</Text>
         {detail.rating ? <Text tone="muted">{d.rating(en.workout.summary.ratings[detail.rating - 1] ?? String(detail.rating))}</Text> : null}
