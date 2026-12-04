@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import { Platform, View } from 'react-native';
 import { useRouter } from 'expo-router';
-import { BAR_RANGE, COACH_STYLES, LEGAL_KINDS, PLATE_CHOICES, WorkoutPlanSchema, sessionStats, type CoachStyle } from '@gymapp/shared';
+import { BAR_RANGE, COACH_STYLES, LEGAL_KINDS, PLATE_CHOICES, TRIAL_DAYS, WorkoutPlanSchema, sessionStats, type CoachStyle, type SubscriptionSummary } from '@gymapp/shared';
 import { type ExportFormat, deleteAccount, deliverExport, fetchExport } from '../../../src/account/api';
 import { signOut } from '../../../src/auth/authService';
 import { useAuth } from '../../../src/auth/AuthProvider';
@@ -11,7 +11,7 @@ import { FocusFade } from '../../../src/motion';
 import { en } from '../../../src/copy/en';
 import { useCoachStyle } from '../../../src/coach/useCoachStyle';
 import { usePlanData } from '../../../src/home/usePlanData';
-import { fetchAccess } from '../../../src/plan/api';
+import { fetchMySubscription } from '../../../src/plan/api';
 import { fetchFinishedSessions } from '../../../src/progress/api';
 import { useTips } from '../../../src/tour/useTips';
 import { usePlateConfig } from '../../../src/workout/plateSettings';
@@ -19,7 +19,7 @@ import { useWeeklyAdaptSetting } from '../../../src/plan/weekly';
 import { usePushReminders } from '../../../src/push/usePushReminders';
 import { supabase } from '../../../src/supabase';
 import { THEME_PREFERENCES, type ThemePreference, useTheme, useThemePreference } from '../../../src/theme';
-import { BottomSheet, Button, Card, ChipGroup, ListRow, ListSection, PageHeader, Screen, StatGrid, Text, TextField, useToast } from '../../../src/ui';
+import { BottomSheet, Button, Card, ChipGroup, ListRow, ListSection, PageHeader, PromoBanner, Screen, StatGrid, Text, TextField, useToast } from '../../../src/ui';
 
 const t = en.home;
 const d = t.data;
@@ -41,11 +41,11 @@ function SettingsTab() {
   const [coachError, setCoachError] = useState(false);
   const { state: planState } = usePlanData();
   const [summary, setSummary] = useState<{ count: number; avgMinutes: number | null } | null>(null);
-  const [pro, setPro] = useState<boolean | null>(null);
+  const [sub, setSub] = useState<SubscriptionSummary | null>(null);
   useEffect(() => {
     if (!user) return;
     void fetchFinishedSessions(user.id).then((rows) => setSummary(sessionStats(rows)), () => undefined);
-    void fetchAccess('nutrition').then(setPro, () => undefined);
+    void fetchMySubscription(user.id).then(setSub, () => undefined);
   }, [user]);
   const planDays = useMemo(() => {
     if (planState.status !== 'ready') return null;
@@ -92,9 +92,13 @@ function SettingsTab() {
               { icon: 'barbell-outline', value: String(summary.count), label: t.summary.workouts },
               { icon: 'time-outline', value: summary.avgMinutes === null ? '–' : t.summary.minutes(summary.avgMinutes), label: t.summary.average },
               { icon: 'calendar-outline', value: planDays === null ? '–' : t.summary.planDays(planDays), label: t.summary.plan },
-              { icon: 'ribbon-outline', value: pro === null ? '–' : pro ? t.summary.pro : t.summary.free, label: t.summary.subscription },
+              { icon: 'ribbon-outline', value: sub === null ? '–' : sub.trialing ? t.summary.trialing(t.summary.tiers[sub.tier]) : t.summary.tiers[sub.tier], label: t.summary.subscription },
             ]}
           />
+        ) : null}
+
+        {sub && !sub.paid ? (
+          <PromoBanner icon="ribbon-outline" title={t.summary.promoTitle} body={t.summary.promoBody(TRIAL_DAYS)} actionLabel={t.summary.promoCta} onAction={() => router.push('/paywall')} />
         ) : null}
 
         <Card style={{ gap: spacing.sm }}>
