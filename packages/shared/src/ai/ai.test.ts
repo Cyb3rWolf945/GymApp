@@ -1,5 +1,6 @@
 import type { PGlite } from '@electric-sql/pglite';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { z } from 'zod';
 import { applySeed, createDb } from '../db/harness';
 import {
   type AiCallLog,
@@ -231,5 +232,23 @@ describe('SQL candidate filters', () => {
       [['nuts']],
     );
     expect(leaked.rows).toEqual([]);
+  });
+});
+
+describe('vision calls (#139)', () => {
+  const cfg = (profile = 'dev') => ({ profile: getModelProfile(profile), apiKey: 'k', log: async () => undefined });
+  it('both profiles have vision models, and the dev ones are free', () => {
+    const dev = MODEL_PROFILES.dev.roles.vision;
+    const prod = MODEL_PROFILES.prod.roles.vision;
+    expect([dev.primary, ...dev.fallbacks].every((m) => m.endsWith(':free'))).toBe(true);
+    expect([prod.primary, ...prod.fallbacks].some((m) => m.endsWith(':free'))).toBe(false);
+  });
+  it('sends the photo as an image part next to the text, and the text alone otherwise', async () => {
+    const schema = z.object({ items: z.array(z.string()) });
+    const withImage = await buildRequestBody(cfg(), { role: 'vision', schemaName: 's', schema, system: 'sys', user: 'List the foods.', images: ['data:image/jpeg;base64,AAAA'], userId: null });
+    expect(withImage.model).toBe(MODEL_PROFILES.dev.roles.vision.primary);
+    expect(withImage.messages[1].content).toEqual([{ type: 'text', text: 'List the foods.' }, { type: 'image_url', image_url: { url: 'data:image/jpeg;base64,AAAA' } }]);
+    const textOnly = await buildRequestBody(cfg(), { role: 'light', schemaName: 's', schema, system: 'sys', user: 'hello', userId: null });
+    expect(textOnly.messages[1].content).toBe('hello');
   });
 });
