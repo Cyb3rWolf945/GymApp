@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { View } from 'react-native';
+import { useRouter } from 'expo-router';
 import {
   type FoodLog, type MealSlot, MEAL_SLOTS, WorkoutPlanSchema, dayProgress, groupBySlot, localDayRange, logRow, recentFoods, scheduleFor, slotForHour, weekdayOf,
 } from '@gymapp/shared';
@@ -28,6 +29,7 @@ function useTodayTarget(): { kcal: number | null; protein: number | null; carbs:
 
 function FoodTracker() {
   const { spacing } = useTheme();
+  const router = useRouter();
   const toast = useToast();
   const target = useTodayTarget();
   const [logs, setLogs] = useState<FoodLog[] | null>(null);
@@ -100,6 +102,7 @@ function FoodTracker() {
           </Card>
 
           <Button label={f.add} onPress={() => setSheet(true)} />
+          <Button label={f.scanCta} variant="secondary" onPress={() => router.push('/scan')} />
 
           {groups.length === 0 ? (
             <EmptyState kind="meals" title={f.emptyTitle} body={f.emptyBody} />

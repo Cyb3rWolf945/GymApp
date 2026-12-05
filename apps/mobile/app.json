@@ -16,6 +16,7 @@
       "expo-router",
       "expo-apple-authentication",
       "expo-notifications",
+      ["expo-camera", { "cameraPermission": "Fuelift uses the camera to scan food barcodes. Photos are not saved.", "recordAudioAndroid": false }],
       [
         "expo-splash-screen",
         {
