@@ -2,7 +2,7 @@ import { type ReactNode, useEffect, useMemo, useState } from 'react';
 import { View } from 'react-native';
 import { Redirect, useRouter } from 'expo-router';
 import { buildShareCard, detectPRs, pickLine, seedOf, shareCardText, volumeByExercise, volumeKg } from '@gymapp/shared';
-import { PopIn, useCelebrateOnce } from '../../src/motion';
+import { PopIn, useCelebrateOnce, useCountUp } from '../../src/motion';
 import { useCoachStyle } from '../../src/coach/useCoachStyle';
 import { en } from '../../src/copy/en';
 import { supabase } from '../../src/supabase';
@@ -51,6 +51,12 @@ export default function WorkoutSummary() {
   useEffect(() => {
     if (hasPr) feedback('pr');
   }, [hasPr, feedback]);
+
+  // The big numbers count up when the summary appears (reduced motion: the final value at once).
+  const countedSets = useCountUp(stats?.sets ?? 0);
+  const countedMinutes = useCountUp(stats?.minutes ?? 0);
+  const countedVolume = useCountUp(stats?.volume ?? 0);
+  const countedLine = t.stats(countedSets, countedMinutes, countedVolume);
 
   if (!hydrated) return null;
   if (!active || !stats) return <Redirect href="/" />;
@@ -118,7 +124,7 @@ export default function WorkoutSummary() {
           </PrPop>
         ))}
 
-        <Text tone="muted">{t.stats(stats.sets, stats.minutes, stats.volume)}</Text>
+        <Text tone="muted" accessibilityLabel={t.stats(stats.sets, stats.minutes, stats.volume)}>{countedLine}</Text>
         {pending > 0 ? <Text variant="small" tone="muted">{t.offline}</Text> : null}
         <Button label={t.share} variant="secondary" loading={sharing} onPress={() => void share()} />
 
