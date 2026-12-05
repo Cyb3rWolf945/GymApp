@@ -223,6 +223,14 @@ export async function installFakeBackend(page: Page, opts: { checkoutUrl: string
         }
         return json(route, { jobId: doneJob(kind).id }, 202); // the id the job in state has, so a caller that follows it finds it
       }
+      if (name === 'barcode-lookup') {
+        // Known codes: a muesli, one Open Food Facts does not have, and one where it does not answer.
+        const code = (parseBody(req) as { barcode?: string } | null)?.barcode ?? '';
+        functionCalls.push(`barcode-lookup:${code}`);
+        if (code === '4006381333931') return json(route, { found: true, product: { name: 'Muesli', brand: 'Acme', kcal100: 360, proteinG100: 9, carbsG100: 62, fatG100: 7 } });
+        if (code === '3017620422003') return json(route, { error: 'Open Food Facts did not answer.' }, 502);
+        return json(route, { found: false });
+      }
       if (name === 'export-data') {
         // Same builders as the real function, on the rows this fake holds.
         const format = (parseBody(req) as { format?: string } | null)?.format ?? 'zip';

@@ -65,3 +65,30 @@ export async function searchIngredients(text: string): Promise<IngredientHit[]> 
     per100: { kcal: num(r.kcal_per_100g), proteinG: num(r.protein_per_100g), carbsG: num(r.carbs_per_100g), fatG: num(r.fat_per_100g) },
   }));
 }
+
+export interface BarcodeProduct {
+  name: string;
+  brand?: string;
+  kcal100: number;
+  proteinG100: number;
+  carbsG100: number;
+  fatG100: number;
+}
+export type BarcodeResult =
+  | { status: 'found'; product: BarcodeProduct }
+  | { status: 'not_found' }
+  | { status: 'invalid' }
+  | { status: 'error' };
+
+/** Ask the `barcode-lookup` function (Open Food Facts) about a barcode. Never throws. */
+export async function lookupBarcodeRemote(barcode: string): Promise<BarcodeResult> {
+  const { data, error } = await supabase.functions.invoke('barcode-lookup', { body: { barcode } });
+  if (error) {
+    // A 400 means the code is not a valid barcode; anything else is "try again".
+    const status = (error as { context?: { status?: number } }).context?.status;
+    return status === 400 ? { status: 'invalid' } : { status: 'error' };
+  }
+  const body = data as { found?: boolean; product?: BarcodeProduct } | null;
+  if (body?.found && body.product) return { status: 'found', product: body.product };
+  return body?.found === false ? { status: 'not_found' } : { status: 'error' };
+}
