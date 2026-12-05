@@ -512,6 +512,13 @@ describe('exercise_edits (#220)', () => {
   });
 });
 
+describe('ai_call_logs role (#139)', () => {
+  it('accepts the vision role of the food scanner and still refuses an unknown one', async () => {
+    await db.exec(`insert into public.ai_call_logs(model, role, status) values ('m', 'vision', 'ok')`);
+    await expect(db.exec(`insert into public.ai_call_logs(model, role, status) values ('m', 'telepathy', 'ok')`)).rejects.toThrow(/check constraint/);
+  });
+});
+
 describe('food_logs (#139)', () => {
   const U1 = '00000000-0000-0000-0000-0000000000e1';
   const U2 = '00000000-0000-0000-0000-0000000000e2';

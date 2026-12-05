@@ -35,6 +35,8 @@ export interface StructuredCall<T> {
   /** Stable text first (cache-friendly). */
   system: string;
   user: string;
+  /** Images to send with the user message, as `data:` URLs (vision role). Never logged or stored. */
+  images?: string[];
   userId: string | null;
   jobId?: string | null;
   /** Use the escalation model instead of the role's models. */
@@ -87,7 +89,7 @@ export async function buildRequestBody<T>(cfg: OpenRouterConfig, call: Structure
     ...(models.length > 1 ? { models } : {}),
     messages: [
       { role: 'system', content: call.system },
-      { role: 'user', content: call.user },
+      { role: 'user', content: call.images?.length ? [{ type: 'text', text: call.user }, ...call.images.map((url) => ({ type: 'image_url', image_url: { url } }))] : call.user },
     ],
     response_format: {
       type: 'json_schema',
