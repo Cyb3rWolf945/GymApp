@@ -44,4 +44,10 @@ describe('muscle detail copy (E-75)', () => {
     }
     expect(p.detail.statusNote).toMatch(/general/i);
   });
+  it('has the muscle-status labels, empty state and guideline band (#292)', () => {
+    expect(Object.keys(p.muscleStatus).sort()).toEqual(['due', 'never', 'ready', 'recently']);
+    for (const k of Object.keys(p.muscleStatus)) expect(p.muscleStatus[k]).toBeTruthy();
+    expect(p.muscleEmpty).toMatch(/Not trained yet/);
+    expect(p.muscleGuidelineBand).toMatch(/10–20 sets/);
+  });
 });
