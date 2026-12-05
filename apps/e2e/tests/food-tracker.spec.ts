@@ -46,3 +46,13 @@ test('a bad amount is refused with a plain message and nothing is saved', async 
   await expect(shown(page, f.gramsError)).toBeVisible();
   expect(backend.state.foodLogs).toHaveLength(0);
 });
+
+test('when the food log cannot be read (for example the table is not there yet) it says so, with Try again, and does not crash', async ({ page }) => {
+  const backend = await signedInWithPlan(page);
+  backend.state.failing.push('food_logs');
+  await page.goto('/food');
+  await expect(shown(page, f.loadError)).toBeVisible();
+  backend.state.failing = backend.state.failing.filter((t) => t !== 'food_logs');
+  await button(page, en.common.retry).filter({ visible: true }).first().click();
+  await expect(shown(page, f.emptyTitle)).toBeVisible();
+});
