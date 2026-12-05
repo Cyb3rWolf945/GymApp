@@ -25,7 +25,7 @@ beforeAll(async () => {
 afterAll(() => db.close());
 
 const userTables = ['workout_plans','workout_days','planned_exercises','workout_sessions','set_logs',
-  'nutrition_plans','meals','shopping_list_items','body_metrics','profiles','entitlements','generation_jobs','memory_facts','plan_swaps','exercise_edits','meal_swaps','meal_ingredient_edits','food_preferences','consent_records','push_tokens','weekly_checkins'];
+  'nutrition_plans','meals','shopping_list_items','body_metrics','profiles','entitlements','generation_jobs','memory_facts','plan_swaps','exercise_edits','meal_swaps','meal_ingredient_edits','food_preferences','food_logs','consent_records','push_tokens','weekly_checkins'];
 const adminTables = ['ai_call_logs','guardrail_events','analytics_events','admins','admin_audit_log',
   'prompt_versions','eval_runs','ad_creatives','ad_insights_daily','cost_entries','revenue_daily','stripe_events'];
 const catalog = ['exercises','exercise_muscles','recipes','ingredients','recipe_ingredients','plan_prices'];
@@ -509,6 +509,51 @@ describe('exercise_edits (#220)', () => {
   it('the edits go when the plan job or the account goes', async () => {
     await db.exec(`delete from public.generation_jobs where id = '${J1}'`);
     expect((await db.query(`select 1 from public.exercise_edits where user_id = '${U1}'`)).rows).toHaveLength(0);
+  });
+});
+
+describe('food_logs (#139)', () => {
+  const U1 = '00000000-0000-0000-0000-0000000000e1';
+  const U2 = '00000000-0000-0000-0000-0000000000e2';
+  const add = (u: string, over: Record<string, string | number> = {}) => {
+    const row = { source: "'manual'", name: "'Cooked rice'", grams: 150, kcal: 195, ...over };
+    return `insert into public.food_logs(user_id, ${Object.keys(row).join(', ')}) values ('${u}', ${Object.values(row).join(', ')})`;
+  };
+  it('each user reads, adds, changes and deletes only their own logs', async () => {
+    await db.exec(`insert into auth.users(id) values ('${U1}'), ('${U2}') on conflict do nothing`);
+    await asUser(db, U1, () => db.query(add(U1)));
+    await asUser(db, U2, () => db.query(add(U2, { name: "'Oats'", kcal: 300 })));
+    const mine = await asUser(db, U1, async () => (await db.query<{ name: string }>('select name from public.food_logs')).rows);
+    expect(mine).toEqual([{ name: 'Cooked rice' }]);
+    await expect(asUser(db, U1, () => db.query(add(U2)))).rejects.toThrow(/row-level security/);
+    await asUser(db, U1, () => db.query(`update public.food_logs set grams = 1 where user_id = '${U2}'`));
+    expect((await db.query<{ grams: string }>(`select grams from public.food_logs where user_id = '${U2}'`)).rows[0].grams).toBe('150.0');
+    await asUser(db, U1, () => db.query(`update public.food_logs set grams = 200 where user_id = '${U1}'`));
+    expect((await db.query<{ grams: string }>(`select grams from public.food_logs where user_id = '${U1}'`)).rows[0].grams).toBe('200.0');
+    await expect(asUser(db, U1, () => db.query(`update public.food_logs set user_id = '${U2}' where user_id = '${U1}'`))).rejects.toThrow(/row-level security/);
+    await asUser(db, U1, () => db.query(`delete from public.food_logs where user_id = '${U2}'`));
+    expect((await db.query(`select 1 from public.food_logs where user_id = '${U2}'`)).rows).toHaveLength(1);
+    await asUser(db, U1, () => db.query(`delete from public.food_logs where user_id = '${U1}'`));
+    expect((await db.query(`select 1 from public.food_logs where user_id = '${U1}'`)).rows).toHaveLength(0);
+  });
+  it('defaults the slot to snack and the time to now; the signed-in user is the owner', async () => {
+    await asUser(db, U1, () => db.query(`insert into public.food_logs(source, name, grams, kcal) values ('barcode', 'Muesli', 40, 144)`));
+    const r = await db.query<{ meal_slot: string; user_id: string; logged_at: string }>(`select meal_slot, user_id, logged_at from public.food_logs where user_id = '${U1}'`);
+    expect(r.rows).toHaveLength(1);
+    expect(r.rows[0].meal_slot).toBe('snack');
+    expect(r.rows[0].user_id).toBe(U1);
+    expect(r.rows[0].logged_at).toBeTruthy();
+  });
+  it('keeps to its bounds: a known source and slot, a name, grams above 0 and at most 5000, sane kcal and macros', async () => {
+    const bad: Record<string, string | number>[] = [{ source: "'telepathy'" }, { meal_slot: "'brunch'" }, { name: "' '" }, { grams: 0 }, { grams: 5001 }, { kcal: -1 }, { kcal: 10001 }, { protein_g: -1 }, { fat_g: 1001 }];
+    for (const over of bad) {
+      await expect(asUser(db, U1, () => db.query(add(U1, over)))).rejects.toThrow(/check constraint/);
+    }
+    await asUser(db, U1, () => db.query(add(U1, { grams: 5000, kcal: 10000, protein_g: 1000 })));
+  });
+  it('the logs go when the account goes', async () => {
+    await db.exec(`delete from auth.users where id = '${U1}'`);
+    expect((await db.query(`select 1 from public.food_logs where user_id = '${U1}'`)).rows).toHaveLength(0);
   });
 });
 
