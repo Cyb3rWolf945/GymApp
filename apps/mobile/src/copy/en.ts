@@ -552,6 +552,15 @@ export const en = {
         previous: (name: string) => `Previous muscle: ${name}`,
         nextMuscle: (name: string) => `Next muscle: ${name}`,
       },
+      // Muscle recovery status by days since last trained (issue #185): short, no guilt.
+      muscleStatus: {
+        recently: 'Trained recently',
+        ready: 'Ready to train',
+        due: 'Due for a session',
+        never: 'Not trained yet',
+      } as Record<string, string>,
+      muscleEmpty: "Not trained yet. These are a good place to start.",
+      muscleGuidelineBand: 'General guideline: 10–20 sets a week',
       // Plain-language names and what each muscle does: no medical claims. Shown as "Quadriceps: the front of your thighs. They straighten…".
       muscles: {
         pectoralis_major: { plain: 'the main muscle of your chest', about: 'It pushes your arms forward in bench presses, push-ups and flies.' },
