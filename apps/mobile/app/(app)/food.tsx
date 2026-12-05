@@ -103,6 +103,7 @@ function FoodTracker() {
 
           <Button label={f.add} onPress={() => setSheet(true)} />
           <Button label={f.scanCta} variant="secondary" onPress={() => router.push('/scan')} />
+          <Button label={f.photoCta} variant="secondary" onPress={() => router.push('/scan-photo')} />
 
           {groups.length === 0 ? (
             <EmptyState kind="meals" title={f.emptyTitle} body={f.emptyBody} />
