@@ -37,7 +37,7 @@ export interface Backend {
   functionCalls: string[];
   /** Table reads made by the app, by table (to check that polling stops). */
   reads: Record<string, number>;
-  state: { entitled: boolean; jobs: unknown[]; profile: Record<string, unknown> | null; checked: string[]; /** Weights, sets and workouts from the last weeks (Progress screen, store screenshots). Off by default. */ history: Date | null; /** Answers of `rpc` calls by function name (default: an empty list). */ rpc: Record<string, unknown>; /** One workout whose sets can be corrected and deleted (History). Writes to `set_logs` / `workout_sessions` change it. */ editable: ReturnType<typeof editableWorkout> | null; /** Writes to the tables fail (no connection); reads still work. */ offline: boolean; /** Weekly check-ins already sent (`weekly-checkin` adds one). */ checkins: { week_start: string }[]; /** Tables whose reads fail with a 500 (a request that fails). Remove a name to let "Try again" succeed. */ failing: string[]; /** Milliseconds to hold table reads, by table (to see the loading skeletons). */ delay: Record<string, number>; /** What `generate-plan` does: `ok` (plans ready at once), `fail-once` (the first pair of calls end as failed jobs), `stuck` (jobs stay `running`). */ generation: 'ok' | 'fail-once' | 'stuck'; /** Meal swaps the app recorded (`meal_swaps`): inserts add a row, deletes (Undo) remove it. */ mealSwaps: Record<string, unknown>[]; /** Foods the user likes or avoids (`food_preferences`). */ foodPreferences: Record<string, unknown>[]; /** Sets and reps the user changed (`exercise_edits`): inserts add a row, deletes (Undo) remove it. */ exerciseEdits: Record<string, unknown>[]; /** Ingredient swaps in meals (`meal_ingredient_edits`): inserts add a row, deletes (Undo) remove it. */ ingredientEdits: Record<string, unknown>[]; /** How many `generate-plan` calls were made, to run `fail-once` once. */ generateCalls: number };
+  state: { entitled: boolean; jobs: unknown[]; profile: Record<string, unknown> | null; checked: string[]; /** Weights, sets and workouts from the last weeks (Progress screen, store screenshots). Off by default. */ history: Date | null; /** Answers of `rpc` calls by function name (default: an empty list). */ rpc: Record<string, unknown>; /** One workout whose sets can be corrected and deleted (History). Writes to `set_logs` / `workout_sessions` change it. */ editable: ReturnType<typeof editableWorkout> | null; /** Writes to the tables fail (no connection); reads still work. */ offline: boolean; /** Weekly check-ins already sent (`weekly-checkin` adds one). */ checkins: { week_start: string }[]; /** Tables whose reads fail with a 500 (a request that fails). Remove a name to let "Try again" succeed. */ failing: string[]; /** Milliseconds to hold table reads, by table (to see the loading skeletons). */ delay: Record<string, number>; /** What `generate-plan` does: `ok` (plans ready at once), `fail-once` (the first pair of calls end as failed jobs), `stuck` (jobs stay `running`). */ generation: 'ok' | 'fail-once' | 'stuck'; /** Meal swaps the app recorded (`meal_swaps`): inserts add a row, deletes (Undo) remove it. */ mealSwaps: Record<string, unknown>[]; /** Foods the user likes or avoids (`food_preferences`). */ foodPreferences: Record<string, unknown>[]; /** Sets and reps the user changed (`exercise_edits`): inserts add a row, deletes (Undo) remove it. */ exerciseEdits: Record<string, unknown>[]; /** Ingredient swaps in meals (`meal_ingredient_edits`): inserts add a row, deletes (Undo) remove it. */ ingredientEdits: Record<string, unknown>[]; /** Foods the user logged (`food_logs`): inserts add rows, deletes remove them. */ foodLogs: Record<string, unknown>[]; /** How many `generate-plan` calls were made, to run `fail-once` once. */ generateCalls: number };
   /** What the Stripe webhook would do after a successful payment. */
   completeCheckout(): void;
   writesTo(path: string): Recorded[];
@@ -72,6 +72,12 @@ export function applyFilters(rows: unknown[], params: URLSearchParams): unknown[
   let out = rows as Record<string, unknown>[];
   for (const [col, expr] of params) {
     if (RESERVED.has(col)) continue;
+    const like = /^ilike\.%?(.*?)%?$/.exec(expr);
+    if (like) {
+      const needle = like[1].toLowerCase();
+      out = out.filter((r) => !(col in r) || String(r[col]).toLowerCase().includes(needle));
+      continue;
+    }
     const eq = /^eq\.(.*)$/.exec(expr);
     const inn = /^in\.\((.*)\)$/.exec(expr);
     if (!eq && !inn) continue;
@@ -82,7 +88,7 @@ export function applyFilters(rows: unknown[], params: URLSearchParams): unknown[
 }
 
 export async function installFakeBackend(page: Page, opts: { checkoutUrl: string }): Promise<Backend> {
-  const state: Backend['state'] = { entitled: false, jobs: [], profile: null, checked: [], history: null, rpc: {}, editable: null, offline: false, checkins: [], failing: [], delay: {}, generation: 'ok', generateCalls: 0, mealSwaps: [], foodPreferences: [], exerciseEdits: [], ingredientEdits: [] };
+  const state: Backend['state'] = { entitled: false, jobs: [], profile: null, checked: [], history: null, rpc: {}, editable: null, offline: false, checkins: [], failing: [], delay: {}, generation: 'ok', generateCalls: 0, mealSwaps: [], foodPreferences: [], exerciseEdits: [], ingredientEdits: [], foodLogs: [] };
   const reads: Record<string, number> = {};
   const writes: Recorded[] = [];
   const functionCalls: string[] = [];
@@ -113,6 +119,7 @@ export async function installFakeBackend(page: Page, opts: { checkoutUrl: string
     food_preferences: () => state.foodPreferences,
     exercise_edits: () => state.exerciseEdits,
     meal_ingredient_edits: () => state.ingredientEdits,
+    food_logs: () => state.foodLogs,
     ingredients: () => INGREDIENT_FACTS,
     plan_prices: () => PLAN_PRICES,
     shopping_list_items: () => state.checked.map((label) => ({ label, checked: true })),
@@ -297,6 +304,17 @@ export async function installFakeBackend(page: Page, opts: { checkoutUrl: string
           const row = { id: `60000000-0000-4000-8000-${String(state.ingredientEdits.length + 1).padStart(12, '0')}`, created_at: new Date().toISOString(), ...(body as object) };
           state.ingredientEdits.push(row);
           return route.fulfill({ status: 201, headers: { ...CORS, 'content-type': 'application/json' }, body: JSON.stringify(row) });
+        }
+      }
+      if (table === 'food_logs') {
+        if (method === 'DELETE') {
+          const wanted = /^eq\.(.*)$/.exec(url.searchParams.get('id') ?? '')?.[1];
+          state.foodLogs = state.foodLogs.filter((r) => r.id !== wanted);
+        } else if (body) {
+          for (const raw of Array.isArray(body) ? body : [body]) {
+            state.foodLogs.push({ id: `70000000-0000-4000-8000-${String(state.foodLogs.length + 1).padStart(12, '0')}`, logged_at: new Date().toISOString(), ...(raw as object) });
+          }
+          return route.fulfill({ status: 201, headers: { ...CORS, 'content-type': 'application/json' }, body: '[]' });
         }
       }
       if (table === 'exercise_edits') {
