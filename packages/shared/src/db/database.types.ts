@@ -304,6 +304,39 @@ export type Database = {
         };
         Update: Partial<Database['public']['Tables']['exercises']['Insert']>;
       };
+      food_logs: {
+        Row: {
+          id: string;
+          user_id: string;
+          logged_at: string;
+          meal_slot: string;
+          source: string;
+          name: string;
+          grams: number;
+          kcal: number;
+          protein_g: number;
+          carbs_g: number;
+          fat_g: number;
+          food_ref: string | null;
+          created_at: string;
+        };
+        Insert: {
+          id?: string;
+          user_id?: string;
+          logged_at?: string;
+          meal_slot?: string;
+          source: string;
+          name: string;
+          grams: number;
+          kcal: number;
+          protein_g?: number;
+          carbs_g?: number;
+          fat_g?: number;
+          food_ref?: string | null;
+          created_at?: string;
+        };
+        Update: Partial<Database['public']['Tables']['food_logs']['Insert']>;
+      };
       food_preferences: {
         Row: {
           id: string;
