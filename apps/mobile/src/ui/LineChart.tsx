@@ -34,8 +34,9 @@ export function LineChart({ values, dots, label, reference }: Props) {
   const refY = reference && values.length > 0 ? scaleSeries([reference.value], W, H, 8, range)[0]?.y : undefined;
   const line = scaleSeries(values, W, H, 8, range);
   const raw = scaleSeries(dots ?? [], W, H, 8, range);
-  // The line draws left to right, then the points appear. New data (a newly logged weight) draws it again, ending on the new last point.
-  const t = useRunProgress(`${values.length}:${values[values.length - 1] ?? ''}`, 700);
+  // The line draws left to right and the points fade in, once on mount. Later data changes don't replay it.
+  const mountKey = useState('mount')[0];
+  const t = useRunProgress(mountKey, 500);
   const dash = drawDash(polylineLength(line), lineProgress(t));
   const dotsOpacity = pointsOpacity(t);
   return (
