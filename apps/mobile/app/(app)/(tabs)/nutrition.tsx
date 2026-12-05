@@ -133,6 +133,7 @@ function Nutrition({ data }: { data: PlanData }) {
         {plan && usedStarterPlan(data.nutritionResult) ? <StarterPlanNote /> : null}
         {plan ? <Text tone="muted">{n.swapNote}</Text> : null}
         {plan ? <View style={{ alignItems: 'flex-start' }}><IconAction icon="cart-outline" label={n.shoppingList} onPress={() => router.push('/shopping')} /></View> : null}
+        {plan ? <Button label={en.food.logCta} variant="secondary" onPress={() => router.push('/food')} /> : null}
         {plan ? <FoodPreferences onChange={() => setPrefsVersion((v) => v + 1)} /> : null}
         {plan ? (
           <SegmentedControl

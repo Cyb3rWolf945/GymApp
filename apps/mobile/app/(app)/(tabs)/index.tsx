@@ -193,6 +193,7 @@ function Today({ data }: { data: PlanData }) {
               <StatTile compact label={en.plan.preview.carbs} value={n(progress.eaten.carbsG)} unit="g" hint={data.targets ? `of ${data.targets[meals.dayType].carbsG} g` : undefined} />
               <StatTile compact label={en.plan.preview.fat} value={n(progress.eaten.fatG)} unit="g" hint={data.targets ? `of ${data.targets[meals.dayType].fatG} g` : undefined} />
             </View>
+            <Button label={en.food.logCta} variant="secondary" onPress={() => router.push('/food')} />
             {/* The meals sit together in one rounded group. */}
             <View style={{ backgroundColor: colors.surfaceAlt, borderRadius: radius.md, paddingHorizontal: spacing.md, gap: spacing.sm }}>
             {meals.meals.map((m, i) => {

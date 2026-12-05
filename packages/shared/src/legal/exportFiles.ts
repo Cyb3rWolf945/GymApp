@@ -28,6 +28,7 @@ export const EXPORT_FILES: Record<ExportTable, { file: string; area: ExportArea;
   meal_swaps: { file: 'meal_swaps.csv', area: 'Swaps', title: 'Meal swaps' },
   meal_ingredient_edits: { file: 'meal_ingredient_swaps.csv', area: 'Swaps', title: 'Ingredients you swapped' },
   food_preferences: { file: 'food_preferences.csv', area: 'Food', title: 'Food preferences' },
+  food_logs: { file: 'food_logs.csv', area: 'Food', title: 'Food you logged' },
   shopping_list_items: { file: 'shopping_list.csv', area: 'Food', title: 'Shopping list' },
   memory_facts: { file: 'memory_facts.csv', area: 'Memory', title: 'Memory facts' },
   push_tokens: { file: 'devices.csv', area: 'Activity', title: 'Devices for reminders' },
