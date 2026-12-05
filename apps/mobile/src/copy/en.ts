@@ -552,11 +552,11 @@ export const en = {
         previous: (name: string) => `Previous muscle: ${name}`,
         nextMuscle: (name: string) => `Next muscle: ${name}`,
       },
-      // Muscle recovery status by days since last trained (issue #185): short, no guilt.
+      // Muscle recovery status by days since last trained: short, no guilt.
       muscleStatus: {
         recently: 'Trained recently',
         ready: 'Ready to train',
-        due: 'Due for a session',
+        due: 'Due for a workout',
         never: 'Not trained yet',
       } as Record<string, string>,
       muscleEmpty: "Not trained yet. These are a good place to start.",
