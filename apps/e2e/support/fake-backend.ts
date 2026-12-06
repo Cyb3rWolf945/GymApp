@@ -223,6 +223,13 @@ export async function installFakeBackend(page: Page, opts: { checkoutUrl: string
         }
         return json(route, { jobId: doneJob(kind).id }, 202); // the id the job in state has, so a caller that follows it finds it
       }
+      if (name === 'scan-food') {
+        // A plate with rice (known) and a sauce that is not in the catalogue. `state.rpc['scan-food']` = an HTTP status makes it fail that way.
+        const forced = Number((state.rpc as Record<string, unknown>)['scan-food'] ?? 0);
+        if (forced) return json(route, { error: forced === 402 ? 'Photo scans come with the Pro plan.' : 'Wait a minute before the next scan.' }, forced);
+        const rice = { id: 'Cooked rice', name: 'Cooked rice', per100: { kcal: 130, proteinG: 2.7, carbsG: 28, fatG: 0.3 } };
+        return json(route, { items: [{ name: 'white rice', grams: 150, confidence: 'high', match: { ...rice, macros: { kcal: 195, proteinG: 4.1, carbsG: 42, fatG: 0.5 } } }, { name: 'mystery sauce', grams: 40, confidence: 'low', match: null }], left: 59 });
+      }
       if (name === 'barcode-lookup') {
         // Known codes: a muesli, one Open Food Facts does not have, and one where it does not answer.
         const code = (parseBody(req) as { barcode?: string } | null)?.barcode ?? '';

@@ -1,4 +1,4 @@
-import type { FoodLog, FoodLogInsert, MacroProfile } from '@gymapp/shared';
+import type { FoodLog, FoodLogInsert, MacroProfile, ScannedItem } from '@gymapp/shared';
 import { supabase } from '../supabase';
 
 const COLUMNS = 'id,logged_at,meal_slot,source,name,grams,kcal,protein_g,carbs_g,fat_g,food_ref';
@@ -91,4 +91,28 @@ export async function lookupBarcodeRemote(barcode: string): Promise<BarcodeResul
   const body = data as { found?: boolean; product?: BarcodeProduct } | null;
   if (body?.found && body.product) return { status: 'found', product: body.product };
   return body?.found === false ? { status: 'not_found' } : { status: 'error' };
+}
+
+export type PhotoScanResult =
+  | { status: 'ok'; items: ScannedItem[]; left: number }
+  | { status: 'no_plan' | 'too_large' | 'bad_photo' | 'limit' | 'error'; message: string | null };
+
+/**
+ * Send one photo (base64, at most 1.5 MB) to the `scan-food` function: it names the foods and guesses the grams, and the calories come
+ * from our catalogue. The photo is not kept. Never throws; `message` is the server's own sentence when it sent one.
+ */
+export async function scanPhotoRemote(base64: string): Promise<PhotoScanResult> {
+  const { data, error } = await supabase.functions.invoke('scan-food', { body: { image: base64 } });
+  if (error) {
+    const ctx = (error as { context?: Response }).context;
+    const status = ctx?.status;
+    const message = ctx ? (((await ctx.json().catch(() => null)) as { error?: string } | null)?.error ?? null) : null;
+    if (status === 402) return { status: 'no_plan', message };
+    if (status === 413) return { status: 'too_large', message };
+    if (status === 400) return { status: 'bad_photo', message };
+    if (status === 429) return { status: 'limit', message };
+    return { status: 'error', message: null };
+  }
+  const body = data as { items?: ScannedItem[]; left?: number } | null;
+  return Array.isArray(body?.items) ? { status: 'ok', items: body.items, left: body.left ?? 0 } : { status: 'error', message: null };
 }
