@@ -14,6 +14,8 @@ export const AUDIT_ACTIONS = [
   'delete_user',
   'review_guardrail',
   'edit_content',
+  'add_cost_entry',
+  'delete_cost_entry',
   'create_prompt_version',
   'activate_prompt_version',
   'admin_action',

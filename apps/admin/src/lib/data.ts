@@ -60,6 +60,30 @@ export async function adInsights(days = 30) {
   const { data } = await db().from('ad_insights_daily').select('spend,trials').gte('day', daysAgo(days));
   return (data ?? []) as { spend: number | null; trials: number | null }[];
 }
+// ---------- E-35: Costs & revenue
+/** Every call's user and cost over the period, to rank users by AI cost. Capped; the page says so when it hits the cap. */
+export const AI_USER_ROWS_CAP = 20_000;
+export async function aiUserCosts(days = 30) {
+  await requireAdmin();
+  const { data } = await db().from('ai_call_logs').select('user_id,cost_usd').gte('created_at', daysAgo(days)).limit(AI_USER_ROWS_CAP);
+  return (data ?? []) as { user_id: string | null; cost_usd: number | null }[];
+}
+export async function renewalRows() {
+  await requireAdmin();
+  const { data } = await db().from('entitlements').select('tier,status,price_key,current_period_end,cancel_at_period_end,source');
+  return (data ?? []) as { tier: string; status: string; price_key: string | null; current_period_end: string | null; cancel_at_period_end: boolean | null; source: string | null }[];
+}
+export async function entitlementTiers() {
+  await requireAdmin();
+  const { data } = await db().from('entitlements').select('user_id,tier,status');
+  return (data ?? []) as { user_id: string; tier: string; status: string }[];
+}
+export async function costEntryRows() {
+  await requireAdmin();
+  const { data } = await db().from('cost_entries').select('id,category,amount_usd,recurrence,incurred_on,note').order('incurred_on', { ascending: false }).limit(200);
+  return (data ?? []) as { id: string; category: string; amount_usd: number; recurrence: string; incurred_on: string; note: string | null }[];
+}
+
 /** Funnel steps per day and source. Filter by source with `source`. */
 export async function funnelBySource(days = 30, source?: string) {
   await requireAdmin();
