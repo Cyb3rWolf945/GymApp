@@ -243,8 +243,14 @@ describe('instrumentation (E-29)', () => {
     // One of the two blocked rows was backdated 40 days, so the view has one row per day.
     const guard = await db.query<{ day: string; events: number }>(`select day::text, events from public.guardrail_daily where category = 'injection' and action = 'blocked' order by day`);
     expect(guard.rows.map((r) => r.events)).toEqual([1, 1]);
-    const rev = await db.query<{ net_usd: string }>(`select net_usd from public.revenue_net_daily`);
+    const rev = await db.query<{ net_usd: string; currency: string; gross_local: string }>(`select net_usd, currency, gross_local from public.revenue_net_daily`);
     expect(Number(rev.rows[0].net_usd)).toBe(85);
+    // The row above is USD by default; a EUR row for the same day and tier is a separate row, and the key rejects a duplicate.
+    expect(rev.rows[0].currency).toBe('usd');
+    await db.exec(`insert into public.revenue_daily(day, tier, currency, gross_usd, fees_usd, refunds_usd, gross_local) values (current_date, 'pro', 'eur', 21.8, 1, 0, 19.99)`);
+    expect((await db.query(`select 1 from public.revenue_net_daily where tier = 'pro'`)).rows).toHaveLength(2);
+    await expect(db.exec(`insert into public.revenue_daily(day, tier, currency) values (current_date, 'pro', 'eur')`)).rejects.toThrow(/duplicate key/);
+    await expect(db.exec(`insert into public.revenue_daily(day, tier, currency) values (current_date, 'pro', 'gbp')`)).rejects.toThrow(/check/);
     for (const v of ['analytics_funnel_daily', 'ai_usage_daily', 'guardrail_daily', 'revenue_net_daily']) {
       // No grant for signed-in users, on the views or on the admin tables under them.
       await expect(asUser(db, A, () => db.query(`select * from public.${v}`)), v).rejects.toThrow(/permission denied/);

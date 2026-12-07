@@ -138,9 +138,33 @@ describe('aggregateRevenue', () => {
       tier,
     );
     expect(rows).toEqual([
-      { day: new Date(d1 * 1000).toISOString().slice(0, 10), tier: 'pro', gross_usd: 39.98, fees_usd: 1.76, refunds_usd: 0 },
-      { day: new Date(d2 * 1000).toISOString().slice(0, 10), tier: 'pro', gross_usd: 0, fees_usd: 0, refunds_usd: 19.99 },
+      { day: new Date(d1 * 1000).toISOString().slice(0, 10), tier: 'pro', currency: 'usd', gross_usd: 39.98, fees_usd: 1.76, refunds_usd: 0, gross_local: 39.98, refunds_local: 0 },
+      { day: new Date(d2 * 1000).toISOString().slice(0, 10), tier: 'pro', currency: 'usd', gross_usd: 0, fees_usd: 0, refunds_usd: 19.99, gross_local: 0, refunds_local: 19.99 },
     ]);
+  });
+});
+
+describe('aggregateRevenue by currency', () => {
+  const day = new Date(T0 * 1000).toISOString().slice(0, 10);
+  const pro = () => 'pro' as const;
+  it('keeps the settled USD amounts and what the customer paid, per currency', () => {
+    const rows = aggregateRevenue(
+      [
+        // A EUR 19.99 charge that Stripe settled as USD 21.80 (its own conversion), and a USD one.
+        { type: 'charge', amount: 2180, fee: 95, created: T0, customer: 'cus_1', currency: 'eur', sourceAmount: 1999 },
+        { type: 'charge', amount: 1999, fee: 88, created: T0, customer: 'cus_2', currency: 'usd', sourceAmount: 1999 },
+        { type: 'refund', amount: -2180, fee: 0, created: T0, customer: 'cus_1', currency: 'eur', sourceAmount: 1999 },
+      ],
+      pro,
+    );
+    expect(rows).toEqual([
+      { day, tier: 'pro', currency: 'eur', gross_usd: 21.8, fees_usd: 0.95, refunds_usd: 21.8, gross_local: 19.99, refunds_local: 19.99 },
+      { day, tier: 'pro', currency: 'usd', gross_usd: 19.99, fees_usd: 0.88, refunds_usd: 0, gross_local: 19.99, refunds_local: 0 },
+    ]);
+  });
+  it('treats a missing or unknown currency as USD', () => {
+    const rows = aggregateRevenue([{ type: 'charge', amount: 1000, fee: 0, created: T0, customer: 'c', currency: 'gbp' }, { type: 'charge', amount: 500, fee: 0, created: T0, customer: 'c' }], pro);
+    expect(rows).toEqual([{ day, tier: 'pro', currency: 'usd', gross_usd: 15, fees_usd: 0, refunds_usd: 0, gross_local: 15, refunds_local: 0 }]);
   });
 });
 

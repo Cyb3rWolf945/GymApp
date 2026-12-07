@@ -781,6 +781,9 @@ export type Database = {
           gross_usd: number;
           fees_usd: number;
           refunds_usd: number;
+          currency: string;
+          gross_local: number;
+          refunds_local: number;
         };
         Insert: {
           day: string;
@@ -788,6 +791,9 @@ export type Database = {
           gross_usd?: number;
           fees_usd?: number;
           refunds_usd?: number;
+          currency?: string;
+          gross_local?: number;
+          refunds_local?: number;
         };
         Update: Partial<Database['public']['Tables']['revenue_daily']['Insert']>;
       };

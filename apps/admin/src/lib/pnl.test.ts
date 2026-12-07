@@ -166,3 +166,24 @@ describe('plan prices are read in USD only', () => {
     expect(src).toMatch(/from\('plan_prices'\)\.select\([^)]*\)\.eq\('currency', 'usd'\)/);
   });
 });
+
+import { revenueByCurrency } from './pnl';
+
+describe('revenueByCurrency', () => {
+  const row = (currency: string | undefined, gross_usd: number, fees_usd: number, refunds_usd: number, gross_local?: number, refunds_local?: number): RevenueRow => ({
+    day: '2026-12-01', tier: 'pro', gross_usd, fees_usd, refunds_usd, net_usd: gross_usd - fees_usd - refunds_usd, currency, gross_local, refunds_local,
+  });
+  it('shows what was paid in each currency and adds the settled USD into one total', () => {
+    const r = revenueByCurrency([row('usd', 100, 5, 0, 100, 0), row('eur', 54.5, 2, 21.8, 50, 20), row('eur', 21.8, 1, 0, 20, 0)]);
+    expect(r.byCurrency).toEqual([
+      { currency: 'usd', gross: 100, refunds: 0, grossUsd: 100, feesUsd: 5, refundsUsd: 0, netUsd: 95 },
+      { currency: 'eur', gross: 70, refunds: 20, grossUsd: 76.3, feesUsd: 3, refundsUsd: 21.8, netUsd: 51.5 },
+    ]);
+    expect(r.totalUsd).toEqual({ gross: 176.3, fees: 8, refunds: 21.8, net: 146.5 });
+  });
+  it('treats rows without a currency as USD paid in USD', () => {
+    const r = revenueByCurrency([row(undefined, 40, 1, 4)]);
+    expect(r.byCurrency).toEqual([{ currency: 'usd', gross: 40, refunds: 4, grossUsd: 40, feesUsd: 1, refundsUsd: 4, netUsd: 35 }]);
+  });
+  it('is empty with no revenue', () => expect(revenueByCurrency([]).totalUsd).toEqual({ gross: 0, fees: 0, refunds: 0, net: 0 }));
+});

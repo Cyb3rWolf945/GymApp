@@ -30,7 +30,48 @@ export interface RevenueRow {
   fees_usd: number;
   refunds_usd: number;
   net_usd: number;
+  /** What the customer paid in ('usd' | 'eur'), and the same charges and refunds in that currency. Missing = USD. */
+  currency?: string;
+  gross_local?: number;
+  refunds_local?: number;
 }
+
+export interface CurrencyRevenue {
+  currency: 'usd' | 'eur';
+  /** In the currency the customer paid in. */
+  gross: number;
+  refunds: number;
+  /** Settled in USD (Stripe's own conversion): the numbers that add up to the reporting total. */
+  grossUsd: number;
+  feesUsd: number;
+  refundsUsd: number;
+  netUsd: number;
+}
+
+/**
+ * Revenue per currency (as paid), each with its settled USD figures, and the total in one reporting currency (USD, summed from
+ * Stripe's settled amounts, never from our own exchange rates). A row without a currency is USD paid in USD.
+ */
+export function revenueByCurrency(rows: readonly RevenueRow[]): { byCurrency: CurrencyRevenue[]; totalUsd: { gross: number; fees: number; refunds: number; net: number } } {
+  const m = new Map<'usd' | 'eur', CurrencyRevenue>();
+  for (const r of rows) {
+    const currency = r.currency === 'eur' ? 'eur' : 'usd';
+    const c = m.get(currency) ?? { currency, gross: 0, refunds: 0, grossUsd: 0, feesUsd: 0, refundsUsd: 0, netUsd: 0 };
+    c.gross += Number(r.gross_local ?? r.gross_usd);
+    c.refunds += Number(r.refunds_local ?? r.refunds_usd);
+    c.grossUsd += Number(r.gross_usd);
+    c.feesUsd += Number(r.fees_usd);
+    c.refundsUsd += Number(r.refunds_usd);
+    c.netUsd += Number(r.net_usd);
+    m.set(currency, c);
+  }
+  const byCurrency = (['usd', 'eur'] as const).flatMap((k) => m.get(k) ?? []).map((c) => ({
+    ...c, gross: r2(c.gross), refunds: r2(c.refunds), grossUsd: r2(c.grossUsd), feesUsd: r2(c.feesUsd), refundsUsd: r2(c.refundsUsd), netUsd: r2(c.netUsd),
+  }));
+  const sumOf = (k: 'grossUsd' | 'feesUsd' | 'refundsUsd' | 'netUsd') => r2(byCurrency.reduce((n, c) => n + c[k], 0));
+  return { byCurrency, totalUsd: { gross: sumOf('grossUsd'), fees: sumOf('feesUsd'), refunds: sumOf('refundsUsd'), net: sumOf('netUsd') } };
+}
+
 export interface RevenueTotals {
   gross: number;
   fees: number;

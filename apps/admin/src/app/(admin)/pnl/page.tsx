@@ -8,7 +8,7 @@ import {
 import { monthlyChurn, otherCosts, subscriptions } from '@/lib/kpis';
 import { pct, sum, usd } from '@/lib/metrics';
 import {
-  COST_CATEGORIES, TIERS, aiCostBy, aiCostByUser, aiCostPerPayingUserByTier, dailyRevenueVsCosts, dayRange, finite, kpis, pnlAlerts, renewalForecast, revenueTotals,
+  COST_CATEGORIES, TIERS, aiCostBy, aiCostByUser, aiCostPerPayingUserByTier, dailyRevenueVsCosts, dayRange, finite, kpis, pnlAlerts, renewalForecast, revenueByCurrency, revenueTotals,
 } from '@/lib/pnl';
 import { requireAdmin } from '@/lib/session';
 import { addCostEntry, deleteCostEntry } from './actions';
@@ -31,6 +31,9 @@ export default async function PnlPage({ searchParams }: { searchParams: Promise<
   ]);
 
   const rev = revenueTotals(revenue);
+  const perCurrency = revenueByCurrency(revenue);
+  const symbol = { usd: '$', eur: '€' } as const;
+  const inCurrency = (n: number, c: 'usd' | 'eur') => `${symbol[c]}${n.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
   const s = subscriptions(subs, prices);
   const churn = monthlyChurn(subs, now);
   const forecast = renewalForecast(renewals, prices, now, 30);
@@ -102,6 +105,19 @@ export default async function PnlPage({ searchParams }: { searchParams: Promise<
         {tile('Next 30 days', usd(forecast.usd), `${forecast.renewals} renewals from period ends`)}
         {tile('Churn this month', pct(churn.rate), `${churn.churned} ended`)}
       </div>
+      <h2 className={h2}>Revenue by currency</h2>
+      <div className="mb-2">
+        <Table
+          head={['Paid in', 'Gross', 'Refunds', 'Gross (USD)', 'Fees (USD)', 'Refunds (USD)', 'Net (USD)']}
+          rows={[
+            ...perCurrency.byCurrency.map((c) => [c.currency.toUpperCase(), inCurrency(c.gross, c.currency), inCurrency(c.refunds, c.currency), usd(c.grossUsd), usd(c.feesUsd), usd(c.refundsUsd), usd(c.netUsd)]),
+            ...(perCurrency.byCurrency.length > 1
+              ? [[<strong key="t">Total (USD)</strong>, '', '', usd(perCurrency.totalUsd.gross), usd(perCurrency.totalUsd.fees), usd(perCurrency.totalUsd.refunds), <strong key="n">{usd(perCurrency.totalUsd.net)}</strong>]]
+              : []),
+          ]}
+        />
+      </div>
+      <p className="mb-6 text-xs text-neutral-600">The USD columns are what Stripe settled (its own conversion at the day's rate), so the total adds up to the payouts. No exchange rate of ours is used.</p>
       <div className="mb-6">
         <Table
           head={['Tier', 'Paying', 'MRR', 'Gross, 30 days', 'Net, 30 days', 'AI cost per paying user']}
