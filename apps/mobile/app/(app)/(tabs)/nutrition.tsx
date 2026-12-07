@@ -12,7 +12,7 @@ import { type PlanData, usePlanData } from '../../../src/home/usePlanData';
 import { fetchAccess, recordMealSwapOrQueue } from '../../../src/plan/api';
 import { FoodPreferences } from '../../../src/plan/FoodPreferences';
 import { IngredientsSheet, type IngredientTarget } from '../../../src/plan/IngredientsSheet';
-import { newRowId, optionsForSlot, useOptionSources } from '../../../src/home/useMealOptions';
+import { newRowId, slotOptions, useOptionSources } from '../../../src/home/useMealOptions';
 import { trackEvent } from '../../../src/analytics/track';
 import { StarterPlanNote } from '../../../src/plan/StarterPlanNote';
 import { useTheme } from '../../../src/theme';
@@ -86,7 +86,7 @@ function Nutrition({ data }: { data: PlanData }) {
   const compute = (tg: Target, wanted?: string) => {
     const inDay = plan?.days[tg.dayIndex].meals.map((m) => m.recipeSlug) ?? [];
     const cur = bySlug.get(tg.slug);
-    return optionsForSlot(sources, user?.id, { current: { slug: tg.slug, kcal: cur?.kcal ?? null, portions: tg.portions, proteinG: cur?.protein_g ?? null }, slotName: tg.slot, profile: data.mealProfile, usedInDay: inDay, request: wanted });
+    return slotOptions(sources, user?.id, { current: { slug: tg.slug, kcal: cur?.kcal ?? null, portions: tg.portions, proteinG: cur?.protein_g ?? null }, slotName: tg.slot, profile: data.mealProfile, usedInDay: inDay, request: wanted }, { result: data.nutritionResult, dayIndex: tg.dayIndex, mealIndex: tg.mealIndex });
   };
   const findRequested = () => {
     if (!target || !request.trim()) return;
