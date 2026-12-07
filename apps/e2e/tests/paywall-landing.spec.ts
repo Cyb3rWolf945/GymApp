@@ -25,7 +25,8 @@ test('the paywall compares Basic, Pro and Elite, a row per feature, readable as 
   );
   await expect(table.getByTestId('compare-row').filter({ hasText: 'Plan generation' }).first()).toHaveAttribute('aria-label', /Basic 1 a month, Pro Any time, Elite Any time, priority/);
   // The plan cards are still there and selectable.
-  await expect(page.getByRole('radio').filter({ visible: true })).toHaveCount(3);
+  // The plan cards only: the currency switch is its own radio group.
+  await expect(page.getByRole('radiogroup', { name: en.paywall.title }).getByRole('radio').filter({ visible: true })).toHaveCount(3);
 });
 
 test('the landing page: a "How it works" strip, the benefits, and no reviews section until there are real reviews', async ({ page }) => {

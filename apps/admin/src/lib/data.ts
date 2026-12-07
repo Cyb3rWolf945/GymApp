@@ -41,7 +41,8 @@ export async function subscriptionRows() {
 }
 export async function priceRows() {
   await requireAdmin();
-  const { data } = await db().from('plan_prices').select('lookup_key,tier,interval,cents,variant');
+  // USD rows only: plan_prices has one row per currency since E-69 (the EUR amounts mirror USD), and MRR is estimated in USD.
+  const { data } = await db().from('plan_prices').select('lookup_key,tier,interval,cents,variant').eq('currency', 'usd');
   return (data ?? []) as { lookup_key: string; tier: string; interval: string; cents: number; variant: string }[];
 }
 /** Trial starts and purchases, for the trial to paid rate. */

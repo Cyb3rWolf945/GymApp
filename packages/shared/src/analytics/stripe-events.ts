@@ -1,5 +1,6 @@
 import { type EventOutcome, type StripeEvent } from '../payments/entitlements.ts';
 import { priceByKey } from '../payments/pricing.ts';
+import { parseCurrency } from '../payments/currency.ts';
 import type { AnalyticsEventName, EventProps } from './events.ts';
 
 export interface DerivedEvent<N extends AnalyticsEventName = AnalyticsEventName> {
@@ -27,10 +28,13 @@ export function analyticsFromStripeEvent(event: StripeEvent, outcome: EventOutco
     const key = (obj.lines?.data as { price?: { lookup_key?: string | null } }[] | undefined)?.[0]?.price?.lookup_key;
     const price = key ? priceByKey(key) : undefined;
     if (!price) return null;
+    // `amount` is in the invoice currency (usd or eur); `amount_usd` stays for USD invoices only (it is not a conversion).
+    const currency = parseCurrency(obj.currency) ?? 'usd';
+    const amount = Number(obj.amount_paid) / 100;
     return {
       userId: outcome.userId,
       name: 'purchase',
-      props: { tier: price.tier, interval: price.interval, amount_usd: Number(obj.amount_paid) / 100, reason: String(obj.billing_reason ?? 'unknown').slice(0, 40) },
+      props: { tier: price.tier, interval: price.interval, amount, currency, ...(currency === 'usd' ? { amount_usd: amount } : {}), reason: String(obj.billing_reason ?? 'unknown').slice(0, 40) },
       sourceId: String(obj.id ?? '') || undefined,
     };
   }

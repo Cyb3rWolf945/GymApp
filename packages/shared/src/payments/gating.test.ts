@@ -2,7 +2,8 @@ import { describe, expect, it } from 'vitest';
 import { hasAccess } from './entitlements.ts';
 import { MONTHLY_GENERATION_QUOTA, decideGeneration, startOfMonthUtc } from './gating.ts';
 import { FEATURES, FEATURE_MIN_TIER, PRICES, tierIncludes } from './pricing.ts';
-import { type PlanPriceRow, annualSavingsPercent, formatUsd, perDayUsd, resolvePrices } from './variants.ts';
+import { formatMoney, perDayMoney } from './currency.ts';
+import { type PlanPriceRow, annualSavingsPercent, resolvePrices } from './variants.ts';
 
 const now = new Date('2026-12-10T12:00:00Z');
 const ent = (tier: 'basic' | 'pro' | 'elite', over: Record<string, unknown> = {}) => ({ tier, status: 'active', current_period_end: '2027-01-01T00:00:00Z', past_due_since: null, ...over });
@@ -76,9 +77,9 @@ describe('price variants', () => {
 
 describe('price display', () => {
   it('formats prices, per-day cost and annual savings', () => {
-    expect(formatUsd(2499)).toBe('$24.99');
-    expect(perDayUsd(2499, 'month')).toBe('$0.82');
-    expect(perDayUsd(14999, 'year')).toBe('$0.41');
+    expect(formatMoney(2499, 'usd')).toBe('$24.99');
+    expect(perDayMoney(2499, 'month', 'usd')).toBe('$0.82');
+    expect(perDayMoney(14999, 'year', 'eur')).toBe('€0.41');
     expect(annualSavingsPercent(1999, 11999)).toBe(50);
     expect(annualSavingsPercent(999, 5999)).toBe(50);
   });

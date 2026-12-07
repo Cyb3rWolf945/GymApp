@@ -59,11 +59,15 @@ const day = (dayType: 'training' | 'rest') => ({
 
 export const NUTRITION_PLAN = { days: [day('training'), day('rest')], rationale: 'Three meals a day that match your calories on training and rest days.' };
 
-export const PLAN_PRICES = [
+const PRICE_LIST = [
   ['basic_monthly', 'basic', 'month', 999], ['basic_annual', 'basic', 'year', 5999],
   ['pro_monthly', 'pro', 'month', 1999], ['pro_annual', 'pro', 'year', 11999],
   ['elite_monthly', 'elite', 'month', 2499], ['elite_annual', 'elite', 'year', 14999],
-].map(([lookup_key, tier, interval, cents]) => ({ lookup_key, tier, interval, cents, variant: 'default', stripe_price_id: null, active: true }));
+] as const;
+/** The same six plans in USD and in EUR (the EUR amounts mirror USD, as in the migration). */
+export const PLAN_PRICES = (['usd', 'eur'] as const).flatMap((currency) =>
+  PRICE_LIST.map(([lookup_key, tier, interval, cents]) => ({ lookup_key, tier, interval, cents, variant: 'default', stripe_price_id: null, active: true, currency })),
+);
 
 /** An unsigned JWT-shaped token that expires in 2100: enough for supabase-js, which only reads the claims. */
 export function fakeSession(): Record<string, unknown> {

@@ -1069,7 +1069,10 @@ export const en = {
     perYear: (price: string) => `${price}/year`,
     perDay: (price: string) => `${price}/day`,
     popular: 'Most popular',
-    eliteHighlight: '+$5 for weekly auto-adjustments',
+    eliteHighlight: (extra: string) => `+${extra} for weekly auto-adjustments`,
+    currencyLabel: 'Currency',
+    currencies: { usd: '$ USD', eur: '€ EUR' },
+    currencyLocked: (code: string) => `Your account bills in ${code}.`,
     compare: {
       title: 'Compare plans',
       included: 'Included',

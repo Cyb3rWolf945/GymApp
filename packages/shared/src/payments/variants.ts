@@ -45,10 +45,5 @@ export function lowestMonthlyCents(prices: readonly PlanPriceRow[]): number | nu
   return monthly.length ? Math.min(...monthly) : null;
 }
 
-export const formatUsd = (cents: number): string => `$${(cents / 100).toFixed(2)}`;
-
-/** Price per day for the paywall ("$0.82/day"): monthly over 30.4 days, annual over 365. */
-export const perDayUsd = (cents: number, interval: Interval): string => formatUsd(cents / (interval === 'month' ? 30.4 : 365));
-
 /** How much cheaper annual is than twelve months, in whole percent. */
 export const annualSavingsPercent = (monthlyCents: number, annualCents: number): number => Math.round((1 - annualCents / (monthlyCents * 12)) * 100);

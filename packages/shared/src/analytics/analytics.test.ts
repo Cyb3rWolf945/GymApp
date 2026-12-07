@@ -70,9 +70,11 @@ describe('analyticsFromStripeEvent', () => {
     expect(analyticsFromStripeEvent(ev('customer.subscription.updated', {}), { kind: 'update', userId: 'u1', patch: { status: 'trialing', tier: 'pro' } })).toBeNull();
   });
   it('records purchase for paid invoices only', () => {
-    const invoice = (amount_paid: number) => ev('invoice.paid', { id: 'in_7', amount_paid, billing_reason: 'subscription_create', lines: { data: [{ price: { lookup_key: 'elite_monthly' } }] } });
+    const invoice = (amount_paid: number, currency?: string) => ev('invoice.paid', { id: 'in_7', amount_paid, currency, billing_reason: 'subscription_create', lines: { data: [{ price: { lookup_key: 'elite_monthly' } }] } });
     const outcome = { kind: 'update' as const, userId: 'u1', patch: { status: 'active' } };
-    expect(analyticsFromStripeEvent(invoice(2499), outcome)).toEqual({ userId: 'u1', name: 'purchase', props: { tier: 'elite', interval: 'month', amount_usd: 24.99, reason: 'subscription_create' }, sourceId: 'in_7' });
+    expect(analyticsFromStripeEvent(invoice(2499), outcome)).toEqual({ userId: 'u1', name: 'purchase', props: { tier: 'elite', interval: 'month', amount: 24.99, currency: 'usd', amount_usd: 24.99, reason: 'subscription_create' }, sourceId: 'in_7' });
+    // A EUR invoice keeps its own currency and is never passed off as dollars.
+    expect(analyticsFromStripeEvent(invoice(2499, 'eur'), outcome)?.props).toEqual({ tier: 'elite', interval: 'month', amount: 24.99, currency: 'eur', reason: 'subscription_create' });
     expect(analyticsFromStripeEvent(invoice(0), outcome)).toBeNull();
     expect(analyticsFromStripeEvent(ev('invoice.paid', { amount_paid: 100, lines: { data: [] } }), outcome)).toBeNull();
     expect(analyticsFromStripeEvent(invoice(2499), { kind: 'ignored', reason: 'x' })).toBeNull();

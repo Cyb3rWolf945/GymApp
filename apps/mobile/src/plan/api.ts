@@ -1,4 +1,4 @@
-import { isNetworkFailure, summarizeSubscription, type SubscriptionSummary, type Allergen, type FoodPreference, type PreferenceKind, type JobRow, type PlanPriceRow, resolvePrices, type ShoppingRecipe, type PlanKind, type RecipeCandidate, PLAN_KINDS, deriveAllergens, expandEquipment, trainingSet, type EditableRecipe, type IngredientEditRow, type IngredientFacts } from '@gymapp/shared';
+import { isNetworkFailure, summarizeSubscription, type SubscriptionSummary, type Allergen, type FoodPreference, type PreferenceKind, type JobRow, type PlanPriceRow, resolvePrices, type Currency, parseCurrency, type ShoppingRecipe, type PlanKind, type RecipeCandidate, PLAN_KINDS, deriveAllergens, expandEquipment, trainingSet, type EditableRecipe, type IngredientEditRow, type IngredientFacts } from '@gymapp/shared';
 import { supabase } from '../supabase';
 import { queueMealSwap } from './mealSwapQueue';
 
@@ -258,38 +258,64 @@ export async function clearCheckedItems(jobId: string): Promise<boolean> {
 }
 
 export interface PaywallData {
-  variant: string;
-  prices: PlanPriceRow[];
+  /** Every active price row, in every currency; the picker resolves one set with `resolvePrices(rows, userId, currency)`. */
+  rows: PlanPriceRow[];
   /** Subscription is past due: show the "update your payment method" banner. */
   pastDue: boolean;
+  /** The Stripe billing currency of the account, when it has one (it cannot change). */
+  locked: Currency | null;
+  /** The currency saved on the profile. */
+  saved: Currency | null;
 }
 
-/** Prices (with the user's A/B variant) from `plan_prices`, plus the billing state for the banner. */
+const PRICE_COLUMNS = 'lookup_key,tier,interval,cents,variant,stripe_price_id,active,currency';
+
+/** Prices from `plan_prices` (USD and EUR), plus the billing state for the banner and the currency lock. */
 export async function fetchPaywall(userId: string): Promise<PaywallData> {
-  const [prices, ent] = await Promise.all([
-    supabase.from('plan_prices').select('lookup_key,tier,interval,cents,variant,stripe_price_id,active'),
-    supabase.from('entitlements').select('status').eq('user_id', userId).maybeSingle(),
+  const [prices, ent, profile] = await Promise.all([
+    supabase.from('plan_prices').select(PRICE_COLUMNS),
+    supabase.from('entitlements').select('status,currency').eq('user_id', userId).maybeSingle(),
+    supabase.from('profiles').select('currency').eq('user_id', userId).maybeSingle(),
   ]);
   if (prices.error) throw prices.error;
-  const { variant, prices: rows } = resolvePrices((prices.data ?? []) as unknown as PlanPriceRow[], userId);
-  return { variant, prices: rows, pastDue: (ent.data as { status?: string } | null)?.status === 'past_due' };
+  const e = ent.data as { status?: string; currency?: string | null } | null;
+  return {
+    rows: (prices.data ?? []) as unknown as PlanPriceRow[],
+    pastDue: e?.status === 'past_due',
+    locked: parseCurrency(e?.currency),
+    saved: parseCurrency((profile.data as { currency?: string | null } | null)?.currency),
+  };
 }
 
-/** Stripe Checkout (web) or Customer Portal URL from the Edge Functions. Null on failure. */
-export async function startCheckout(priceKey: string, founding = false, returnTo?: 'account_modal'): Promise<string | null> {
-  const { data, error } = await supabase.functions.invoke('stripe-checkout', { body: { priceKey, founding, ...(returnTo ? { returnTo } : {}) } });
-  return error ? null : ((data as { url?: string } | null)?.url ?? null);
+/** Remembers the chosen currency on the profile (best effort: the device copy is what the next visit reads first). */
+export async function saveCurrency(userId: string, currency: Currency): Promise<void> {
+  await supabase.from('profiles').update({ currency } as never).eq('user_id', userId);
+}
+
+export type CheckoutResult = { url: string } | { error: string; locked?: Currency };
+
+/** Stripe Checkout (web) from the Edge Function. The server validates the currency and may refuse it (a locked account). */
+export async function startCheckout(priceKey: string, currency: Currency, founding = false, returnTo?: 'account_modal'): Promise<CheckoutResult | null> {
+  const { data, error } = await supabase.functions.invoke('stripe-checkout', { body: { priceKey, currency, founding, ...(returnTo ? { returnTo } : {}) } });
+  if (error) {
+    // A refusal (409 "Your account bills in EUR.") carries its reason in the response body.
+    const body = await (error as { context?: Response }).context?.json?.().catch(() => null);
+    const b = body as { error?: string; locked?: string } | null;
+    return b?.error ? { error: b.error, locked: parseCurrency(b.locked) ?? undefined } : null;
+  }
+  const url = (data as { url?: string } | null)?.url;
+  return url ? { url } : null;
 }
 export async function openPortal(): Promise<string | null> {
   const { data, error } = await supabase.functions.invoke('stripe-portal', { body: {} });
   return error ? null : ((data as { url?: string } | null)?.url ?? null);
 }
 
-/** The default price set, readable without an account (`plan_prices` is public): for the "Plans from $X a month" line before sign-up. */
-export async function fetchPublicPrices(): Promise<PlanPriceRow[]> {
-  const { data, error } = await supabase.from('plan_prices').select('lookup_key,tier,interval,cents,variant,stripe_price_id,active');
+/** The default price set in a currency, readable without an account (`plan_prices` is public): for the "Plans from X a month" line before sign-up. */
+export async function fetchPublicPrices(currency: Currency = 'usd'): Promise<PlanPriceRow[]> {
+  const { data, error } = await supabase.from('plan_prices').select(PRICE_COLUMNS);
   if (error) throw error;
-  return resolvePrices((data ?? []) as unknown as PlanPriceRow[], '').prices;
+  return resolvePrices((data ?? []) as unknown as PlanPriceRow[], '', currency).prices;
 }
 
 /** The signed-in user's own subscription (own row, RLS), for Settings. */

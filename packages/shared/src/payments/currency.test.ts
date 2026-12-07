@@ -115,3 +115,19 @@ describe('priceRowFor', () => {
     expect(priceRowFor(rows, 'basic_monthly', 'eur')).toBeUndefined();
   });
 });
+
+import { pickCurrency } from './currency';
+
+describe('pickCurrency', () => {
+  it('a billing currency wins and locks the picker', () => {
+    expect(pickCurrency({ locked: 'eur', stored: 'usd', saved: 'usd', fallback: 'usd' })).toEqual({ currency: 'eur', locked: true });
+  });
+  it('then the device choice, the saved profile choice and the regional default', () => {
+    expect(pickCurrency({ stored: 'usd', saved: 'eur', fallback: 'eur' })).toEqual({ currency: 'usd', locked: false });
+    expect(pickCurrency({ saved: 'usd', fallback: 'eur' })).toEqual({ currency: 'usd', locked: false });
+    expect(pickCurrency({ fallback: 'eur' })).toEqual({ currency: 'eur', locked: false });
+  });
+  it('ignores values it does not sell in', () => {
+    expect(pickCurrency({ locked: 'gbp', stored: 'jpy', saved: '', fallback: 'usd' })).toEqual({ currency: 'usd', locked: false });
+  });
+});

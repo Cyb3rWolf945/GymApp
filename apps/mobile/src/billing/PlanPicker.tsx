@@ -1,16 +1,17 @@
 import { type ReactNode, useEffect, useMemo, useRef, useState } from 'react';
 import { Animated, Linking, Platform, Pressable, View } from 'react-native';
 import {
-  DEFAULT_SELECTION, FOUNDING_COUPON, PAID_TIERS, type PaidTier, type PlanInterval, type PlanSelection, TRIAL_DAYS, annualSavingsPercent, formatUsd, isSelected,
-  moveSelection, perDayUsd, selectInterval, selectTier,
+  DEFAULT_SELECTION, FOUNDING_COUPON, PAID_TIERS, type PaidTier, type PlanInterval, type PlanSelection, TRIAL_DAYS, annualSavingsPercent, formatMoney, isSelected,
+  moveSelection, perDayMoney, pickCurrency, CURRENCIES, resolvePrices, selectInterval, selectTier, type Currency,
 } from '@gymapp/shared';
 import { trackEvent } from '../analytics/track';
 import { useAuth } from '../auth/AuthProvider';
 import { en } from '../copy/en';
-import { type PaywallData, fetchPaywall, startCheckout } from '../plan/api';
+import { type PaywallData, fetchPaywall, saveCurrency, startCheckout } from '../plan/api';
+import { deviceCurrency, readStoredCurrency, storeCurrency } from './deviceCurrency';
 import { FadeSlideIn, durationFor, easing, useHaptics, usePressSpring, useReducedMotion } from '../motion';
 import { mixColors, useBreakpoint, useTheme } from '../theme';
-import { Button, EmptyState, Icon, ResponsiveGrid, ScreenSkeleton, Text } from '../ui';
+import { Button, EmptyState, Icon, ResponsiveGrid, ScreenSkeleton, SegmentedControl, Text } from '../ui';
 
 const t = en.paywall;
 
@@ -41,6 +42,8 @@ export function usePlanPicker({ placement, initial = DEFAULT_SELECTION, onChecko
   const [failed, setFailed] = useState(false);
   const [attempt, setAttempt] = useState(0);
   const [selection, setSelection] = useState<PlanSelection>(initial);
+  // The currency: the account's billing currency (locked) > this device's choice > the profile's > the region's default.
+  const [chosenCurrency, setChosenCurrency] = useState<Currency | null>(readStoredCurrency);
   const [busy, setBusy] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const web = Platform.OS === 'web';
@@ -56,7 +59,7 @@ export function usePlanPicker({ placement, initial = DEFAULT_SELECTION, onChecko
       (d) => {
         if (!active) return;
         setData(d);
-        trackEvent('paywall_view', { variant: d.variant, placement });
+        trackEvent('paywall_view', { variant: resolvePrices(d.rows, user.id, pickCurrency({ locked: d.locked, stored: readStoredCurrency(), saved: d.saved, fallback: deviceCurrency() }).currency).variant, placement });
       },
       () => active && setFailed(true),
     );
@@ -65,26 +68,45 @@ export function usePlanPicker({ placement, initial = DEFAULT_SELECTION, onChecko
     };
   }, [user, placement, attempt]);
 
+  // Only currencies with a complete price set are offered, so a half-configured currency never shows an empty paywall.
+  const available = useMemo(() => CURRENCIES.filter((c) => data && user && resolvePrices(data.rows, user.id, c).prices.length > 0), [data, user]);
+  const picked = pickCurrency({ locked: data?.locked, stored: chosenCurrency, saved: data?.saved, fallback: deviceCurrency() });
+  const currency: Currency = available.includes(picked.currency) ? picked.currency : (available[0] ?? 'usd');
+  const locked = picked.locked;
+  const resolved = useMemo(() => (data && user ? resolvePrices(data.rows, user.id, currency) : { variant: 'default', prices: [] }), [data, user, currency]);
   const price = useMemo(() => {
-    const byKey = new Map(data?.prices.map((p) => [p.lookup_key, p]) ?? []);
+    const byKey = new Map(resolved.prices.map((p) => [p.lookup_key, p]));
     return (tier: PaidTier, i: 'month' | 'year') => byKey.get(`${tier}_${i === 'month' ? 'monthly' : 'annual'}`);
-  }, [data]);
+  }, [resolved]);
+  const money = (cents: number) => formatMoney(cents, currency);
+
+  const switchCurrency = (next: Currency) => {
+    if (locked || next === currency) return;
+    setChosenCurrency(next);
+    storeCurrency(next);
+    if (user) void saveCurrency(user.id, next);
+  };
 
   const subscribe = async (tier: PaidTier) => {
     const key = price(tier, interval)?.lookup_key;
     if (!key) return;
     setBusy(tier);
     setError(null);
-    trackEvent('checkout_start', { price_key: key, variant: data?.variant, placement });
+    trackEvent('checkout_start', { price_key: key, variant: resolved.variant, placement });
     onCheckoutStart?.({ tier, interval });
     // The founding offer only applies to Pro annual; the server enforces that too.
-    const url = await startCheckout(key, key === FOUNDING_COUPON.lookupKey, placement === 'account_modal' ? 'account_modal' : undefined);
+    const result = await startCheckout(key, currency, key === FOUNDING_COUPON.lookupKey, placement === 'account_modal' ? 'account_modal' : undefined);
     setBusy(null);
-    if (!url) return setError(t.checkoutError);
-    await Linking.openURL(url);
+    if (!result) return setError(t.checkoutError);
+    if ('error' in result) {
+      // The server decides: a locked account is sent to its own currency.
+      if (result.locked) setChosenCurrency(result.locked);
+      return setError(result.error);
+    }
+    await Linking.openURL(result.url);
   };
 
-  if (failed || (data && data.prices.length === 0)) {
+  if (failed || (data && resolved.prices.length === 0)) {
     return { body: <EmptyState kind="error" title={t.loadError} actionLabel={en.common.retry} onAction={() => setAttempt((n) => n + 1)} />, footer: null };
   }
   if (!data) return { body: <ScreenSkeleton title={false} cards={2} label={en.common.loading} />, footer: null };
@@ -107,6 +129,10 @@ export function usePlanPicker({ placement, initial = DEFAULT_SELECTION, onChecko
 
   const body = (
     <>
+      {available.length > 1 && !locked ? (
+        <SegmentedControl label={t.currencyLabel} options={available.map((c) => ({ value: c, label: t.currencies[c] }))} value={currency} onChange={switchCurrency} />
+      ) : null}
+      {locked ? <Text variant="small" tone="muted" accessibilityLiveRegion="polite">{t.currencyLocked(currency.toUpperCase())}</Text> : null}
       <IntervalToggle interval={interval} onChange={(i) => setSelection((s) => selectInterval(s, i))} />
       {/* The cards are one single-choice group. Tiers side by side from `medium`, stacked on phones. */}
       <View accessibilityRole="radiogroup" accessibilityLabel={t.title}>
@@ -133,10 +159,10 @@ export function usePlanPicker({ placement, initial = DEFAULT_SELECTION, onChecko
                   {tier === 'pro' ? <Text variant="small" tone="accent">{t.popular}</Text> : null}
                 </View>
                 <FadeSlideIn key={`price-${interval}`}>
-                  <Text variant={priceVariant}>{interval === 'month' ? t.perMonth(formatUsd(p.cents)) : t.perYear(formatUsd(p.cents))}</Text>
-                  <Text tone="muted">{t.perDay(perDayUsd(p.cents, interval))}{savings > 0 ? ` · ${t.savings(savings)}` : ''}</Text>
+                  <Text variant={priceVariant}>{interval === 'month' ? t.perMonth(money(p.cents)) : t.perYear(money(p.cents))}</Text>
+                  <Text tone="muted">{t.perDay(perDayMoney(p.cents, interval, currency))}{savings > 0 ? ` · ${t.savings(savings)}` : ''}</Text>
                 </FadeSlideIn>
-                {tier === 'elite' ? <Text tone="accent">{t.eliteHighlight}</Text> : null}
+                {tier === 'elite' ? <Text tone="accent">{t.eliteHighlight(money(Math.max(0, (price('elite', 'month')?.cents ?? 0) - (price('pro', 'month')?.cents ?? 0))).replace(/[.,]00$/, ''))}</Text> : null}
                 {t.plans[tier].features.map((f) => (
                   <Text key={f}>{`• ${f}`}</Text>
                 ))}
@@ -164,7 +190,7 @@ export function usePlanPicker({ placement, initial = DEFAULT_SELECTION, onChecko
       {web && chosen ? (
         <View style={{ gap: spacing.xs }}>
           <FadeSlideIn key={`fine-${selection.tier}-${interval}`}>
-            <Text variant="small" tone="muted">{interval === 'year' ? t.afterTrial(formatUsd(chosen.cents)) : t.cancelAnytime}</Text>
+            <Text variant="small" tone="muted">{interval === 'year' ? t.afterTrial(money(chosen.cents)) : t.cancelAnytime}</Text>
           </FadeSlideIn>
           <View style={{ flexDirection: 'row', gap: spacing.md }}>
             <Pressable accessibilityRole="link" onPress={() => openLegal('terms')}><Text variant="small" tone="accent">{t.terms}</Text></Pressable>
