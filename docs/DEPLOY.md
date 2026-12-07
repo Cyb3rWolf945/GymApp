@@ -83,7 +83,7 @@ The prod run must print `6/6 passed` with the paid models listed. It exits 1 oth
 
 Do this only after you have asked for and given approval in the "MVP status" issue (#36).
 
-1. Test mode first: `STRIPE_SECRET_KEY=sk_test_... pnpm tsx scripts/stripe-setup.ts`, a test checkout and a refund.
+1. Test mode first: `STRIPE_SECRET_KEY=sk_test_... pnpm tsx supabase/scripts/stripe-prices.ts`, a test checkout and a refund.
 2. For live: create the live products and prices (the script refuses non-test keys on purpose, so create them in the
    Stripe dashboard with the same lookup keys, see `packages/shared/src/payments/pricing.ts`), the `FOUNDING` coupon,
    the live webhook endpoint (`stripe-webhook`, events in the README), and the Customer Portal settings.

@@ -163,3 +163,16 @@ describe('lowestMonthlyCents', () => {
     expect(lowestMonthlyCents([row('c', 'year', 500)])).toBeNull();
   });
 });
+
+describe('subscription currency', () => {
+  const sub = (o: Record<string, unknown> = {}) => ({ id: 'sub_1', customer: 'cus_1', status: 'active', current_period_end: 1_800_000_000, items: { data: [{ price: { lookup_key: 'pro_monthly' } }] }, ...o });
+  it('stores the currency of the subscription', () => {
+    expect(patchFromSubscription(sub({ currency: 'eur' }) as never)).toMatchObject({ currency: 'eur' });
+    expect(patchFromSubscription(sub({ currency: 'USD' }) as never)).toMatchObject({ currency: 'usd' });
+  });
+  it('keeps the stored currency when the subscription ends and when the currency is unknown', () => {
+    expect(patchFromSubscription(sub({ status: 'canceled', currency: 'eur' }) as never)).toMatchObject({ tier: 'none', currency: 'eur' });
+    expect(patchFromSubscription(sub({ currency: 'gbp' }) as never)).not.toHaveProperty('currency');
+    expect(patchFromSubscription(sub() as never)).not.toHaveProperty('currency');
+  });
+});

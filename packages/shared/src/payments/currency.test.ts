@@ -29,3 +29,89 @@ describe('formatPrice', () => {
     expect(formatPrice(123456789, 'USD')).toBe('$1,234,567.89');
   });
 });
+
+import { type Currency, checkoutCurrency, currencyFor, formatMoney, parseCurrency, perDayMoney, priceRowFor, regionOfLocale } from './currency';
+
+describe('regionOfLocale', () => {
+  it('reads the region of a locale tag', () => {
+    expect(regionOfLocale('pt-PT')).toBe('PT');
+    expect(regionOfLocale('en_US')).toBe('US');
+    expect(regionOfLocale('zh-Hant-TW')).toBe('TW');
+  });
+  it('is undefined without a region', () => {
+    expect(regionOfLocale('en')).toBeUndefined();
+    expect(regionOfLocale('es-419')).toBeUndefined();
+    expect(regionOfLocale(undefined)).toBeUndefined();
+  });
+});
+
+describe('currencyFor', () => {
+  it('uses the country first, then the region of the language, then the time zone', () => {
+    expect(currencyFor('en-US', 'Europe/Berlin', 'DE')).toBe('eur');
+    expect(currencyFor('de-DE')).toBe('eur');
+    expect(currencyFor('en-GB', 'Europe/London')).toBe('usd');
+    expect(currencyFor('en', 'Europe/Lisbon')).toBe('eur');
+    expect(currencyFor('en', 'America/New_York')).toBe('usd');
+    expect(currencyFor('pt-BR', 'Europe/Paris')).toBe('usd'); // the language says Brazil: believe the region over the zone
+  });
+  it('is USD with nothing to go on', () => {
+    expect(currencyFor()).toBe('usd');
+    expect(currencyFor('', '')).toBe('usd');
+  });
+  it('includes Bulgaria, which joined the euro in 2026', () => expect(currencyFor('bg-BG')).toBe('eur'));
+});
+
+describe('parseCurrency', () => {
+  it('accepts usd and eur in any case and refuses the rest', () => {
+    expect(parseCurrency('EUR')).toBe('eur');
+    expect(parseCurrency(' usd ')).toBe('usd');
+    for (const bad of ['gbp', '', null, undefined, 5, {}, 'eur;drop']) expect(parseCurrency(bad), String(bad)).toBeNull();
+  });
+});
+
+describe('formatMoney and perDayMoney', () => {
+  it('shows the right symbol', () => {
+    expect(formatMoney(999, 'eur')).toBe('€9.99');
+    expect(formatMoney(999, 'usd')).toBe('$9.99');
+  });
+  it('per day: monthly over 30.4 days, annual over 365', () => {
+    expect(perDayMoney(1999, 'month', 'usd')).toBe('$0.66');
+    expect(perDayMoney(11999, 'year', 'eur')).toBe('€0.33');
+  });
+});
+
+describe('checkoutCurrency (the server decides)', () => {
+  it('uses the requested currency for a new customer', () => {
+    expect(checkoutCurrency('eur', null)).toEqual({ ok: true, currency: 'eur' });
+    expect(checkoutCurrency('USD', undefined)).toEqual({ ok: true, currency: 'usd' });
+  });
+  it('defaults to the customer currency, else USD', () => {
+    expect(checkoutCurrency(undefined, 'eur')).toEqual({ ok: true, currency: 'eur' });
+    expect(checkoutCurrency(undefined, null)).toEqual({ ok: true, currency: 'usd' });
+  });
+  it('refuses an unknown currency', () => {
+    expect(checkoutCurrency('gbp', null)).toEqual({ ok: false, status: 400, error: 'Pick EUR or USD.' });
+    expect(checkoutCurrency(42, 'eur')).toMatchObject({ ok: false, status: 400 });
+  });
+  it('locks to the currency of an existing customer', () => {
+    expect(checkoutCurrency('usd', 'eur')).toEqual({ ok: false, status: 409, error: 'Your account bills in EUR.', locked: 'eur' });
+    expect(checkoutCurrency('eur', 'eur')).toEqual({ ok: true, currency: 'eur' });
+  });
+  it('ignores a customer currency it does not sell in', () => expect(checkoutCurrency('eur', 'gbp')).toEqual({ ok: true, currency: 'eur' }));
+});
+
+describe('priceRowFor', () => {
+  const rows: { lookup_key: string; currency?: Currency; cents: number }[] = [
+    { lookup_key: 'pro_monthly', currency: 'usd', cents: 1999 },
+    { lookup_key: 'pro_monthly', currency: 'eur', cents: 1899 },
+    { lookup_key: 'basic_monthly', cents: 999 },
+  ];
+  it('finds the row of the currency', () => {
+    expect(priceRowFor(rows, 'pro_monthly', 'eur')?.cents).toBe(1899);
+    expect(priceRowFor(rows, 'pro_monthly', 'usd')?.cents).toBe(1999);
+  });
+  it('treats a row without a currency as USD', () => {
+    expect(priceRowFor(rows, 'basic_monthly', 'usd')?.cents).toBe(999);
+    expect(priceRowFor(rows, 'basic_monthly', 'eur')).toBeUndefined();
+  });
+});
