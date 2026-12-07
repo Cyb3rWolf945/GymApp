@@ -29,7 +29,7 @@ export async function guardrailRows(days = 30) {
 export async function revenueRows(days = 30) {
   await requireAdmin();
   const { data } = await db().from('revenue_net_daily').select('*').gte('day', daysAgo(days)).order('day');
-  return (data ?? []) as { day: string; tier: string; gross_usd: number; fees_usd: number; refunds_usd: number; net_usd: number }[];
+  return (data ?? []) as { day: string; tier: string; gross_usd: number; fees_usd: number; refunds_usd: number; net_usd: number; currency: string; gross_local: number; refunds_local: number }[];
 }
 
 // ---------- E-31: Overview, Funnel, AI health

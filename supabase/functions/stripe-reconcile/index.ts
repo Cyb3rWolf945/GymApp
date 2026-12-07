@@ -1,6 +1,7 @@
 // Edge Function: stripe-reconcile. Run daily (Supabase cron / scheduled invocation) with the service-role key as bearer token.
 // 1) Re-reads every subscription from Stripe and corrects `entitlements` if a webhook was missed.
-// 2) Rebuilds `revenue_daily` for the last 3 days from balance transactions (gross, fees, refunds).
+// 2) Rebuilds `revenue_daily` for the last 3 days from balance transactions (gross, fees, refunds), per currency:
+//    settled USD amounts (Stripe's conversion) plus the amounts in the currency the customer paid in.
 import { createClient } from '@supabase/supabase-js';
 import {
   type StripeSubscription, type Tier, aggregateRevenue, patchFromSubscription, stripeClient,
@@ -33,8 +34,8 @@ Deno.serve(async (req) => {
   const tierByCustomer = new Map<string, Tier>((ents ?? []).map((e) => [e.stripe_customer_id as string, e.tier as Tier]));
   // From the start of a UTC day, so every rebuilt day is complete.
   const since = Math.floor(Date.now() / 86_400_000) * 86400 - DAYS * 86400;
-  type Bt = { type: string; amount: number; fee: number; created: number; source?: { customer?: string | null; charge?: { customer?: string | null } | string | null } | string | null };
-  const txs: { type: string; amount: number; fee: number; created: number; customer: string | null }[] = [];
+  type Bt = { type: string; amount: number; fee: number; created: number; source?: { customer?: string | null; currency?: string | null; amount?: number | null; charge?: { customer?: string | null } | string | null } | string | null };
+  const txs: { type: string; amount: number; fee: number; created: number; customer: string | null; currency: string | null; sourceAmount: number | null }[] = [];
   let startingAfter: string | undefined;
   for (;;) {
     const page = await stripe<{ data: (Bt & { id: string })[]; has_more: boolean }>('GET', '/balance_transactions', {
@@ -43,12 +44,13 @@ Deno.serve(async (req) => {
     for (const t of page.data) {
       const s = typeof t.source === 'object' && t.source ? t.source : null;
       const charge = s && typeof s.charge === 'object' ? s.charge : null;
-      txs.push({ type: t.type, amount: t.amount, fee: t.fee, created: t.created, customer: s?.customer ?? charge?.customer ?? null });
+      // `amount` and `fee` are Stripe's settled amounts; the source (charge or refund) holds what the customer paid, in their currency.
+      txs.push({ type: t.type, amount: t.amount, fee: t.fee, created: t.created, customer: s?.customer ?? charge?.customer ?? null, currency: s?.currency ?? null, sourceAmount: s?.amount ?? null });
     }
     if (!page.has_more) break;
     startingAfter = page.data[page.data.length - 1].id;
   }
   const rows = aggregateRevenue(txs, (c) => (c ? tierByCustomer.get(c) : undefined) ?? 'none');
-  if (rows.length) await admin.from('revenue_daily').upsert(rows as never, { onConflict: 'day,tier' });
+  if (rows.length) await admin.from('revenue_daily').upsert(rows as never, { onConflict: 'day,tier,currency' });
   return json(200, { ok: true, checked: ents?.length ?? 0, fixed, revenueRows: rows.length });
 });
