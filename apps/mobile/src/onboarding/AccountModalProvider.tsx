@@ -2,13 +2,14 @@ import { type ReactNode, createContext, useCallback, useContext, useEffect, useM
 import { Platform, View } from 'react-native';
 import { useRouter } from 'expo-router';
 import AsyncStorage from '@react-native-async-storage/async-storage';
-import { PAID_TIERS, TRIAL_DAYS, formatUsd, lowestMonthlyCents } from '@gymapp/shared';
+import { PAID_TIERS, TRIAL_DAYS, formatMoney, lowestMonthlyCents, pickCurrency } from '@gymapp/shared';
 import { trackEvent } from '../analytics/track';
 import { useAuth } from '../auth/AuthProvider';
 import { SignInForm, type SignInMethod } from '../auth/SignInForm';
 import { DEFAULT_SELECTION, type PlanSelection, usePlanPicker } from '../billing/PlanPicker';
 import { en } from '../copy/en';
 import { FadeSlideIn } from '../motion';
+import { deviceCurrency, readStoredCurrency } from '../billing/deviceCurrency';
 import { fetchHasPaidPlan, fetchPublicPrices } from '../plan/api';
 import { useTheme } from '../theme';
 import { BottomSheet, Button, Text } from '../ui';
@@ -67,10 +68,12 @@ function AccountStep({ onMethod }: { onMethod: (m: SignInMethod) => void }) {
   const [from, setFrom] = useState<string | null>(null);
   useEffect(() => {
     let active = true;
-    fetchPublicPrices().then(
+    // The teaser uses the same currency the plans will open in (the device choice, else the region's default).
+    const { currency } = pickCurrency({ stored: readStoredCurrency(), fallback: deviceCurrency() });
+    fetchPublicPrices(currency).then(
       (rows) => {
         const cents = lowestMonthlyCents(rows);
-        if (active && cents !== null) setFrom(formatUsd(cents));
+        if (active && cents !== null) setFrom(formatMoney(cents, currency));
       },
       () => {}, // no teaser is better than a wrong one
     );

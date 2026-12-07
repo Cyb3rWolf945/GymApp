@@ -15,7 +15,7 @@ async function paywall(page: Page) {
 
 test('the paywall page is one group: Pro is selected, and picking Basic leaves only Basic selected', async ({ page }) => {
   await paywall(page);
-  await expect(page.getByRole('radiogroup')).toBeVisible();
+  await expect(page.getByRole('radiogroup', { name: p.title })).toBeVisible();
   await expect(radio(page, 'Pro')).toBeChecked();
   for (const other of ['Basic', 'Elite']) await expect(radio(page, other)).not.toBeChecked();
 

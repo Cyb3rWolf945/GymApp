@@ -61,7 +61,7 @@ Deno.serve(async (req) => {
             name: trial ? 'StartTrial' : 'Purchase',
             eventId: trial ? dedupId.trial(id) : dedupId.purchase(id),
             user: { email: u.user?.email, fbp: attr.fbp, fbc: attr.fbc },
-            value: trial ? undefined : { amount: Number((derived.props as { amount_usd: number }).amount_usd) },
+            value: trial ? undefined : { amount: Number((derived.props as { amount: number }).amount), currency: String((derived.props as { currency: string }).currency) },
           });
           await sendCapiEvents({ pixelId: Deno.env.get('META_PIXEL_ID'), accessToken: Deno.env.get('META_CAPI_TOKEN'), testEventCode: Deno.env.get('META_TEST_EVENT_CODE') }, [capi]);
         }

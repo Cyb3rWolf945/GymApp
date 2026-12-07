@@ -73,3 +73,13 @@ export function checkoutCurrency(requested: unknown, customerCurrency: unknown):
 export function priceRowFor<T extends { lookup_key: string; currency?: Currency }>(rows: readonly T[], lookupKey: string, currency: Currency): T | undefined {
   return rows.find((r) => r.lookup_key === lookupKey && (r.currency ?? 'usd') === currency);
 }
+
+/**
+ * Which currency the picker starts in: the account's billing currency when there is one (it cannot change), else what the person
+ * chose on this device, else what they saved on their profile, else the default from their region.
+ */
+export function pickCurrency(o: { locked?: unknown; stored?: unknown; saved?: unknown; fallback: Currency }): { currency: Currency; locked: boolean } {
+  const locked = parseCurrency(o.locked);
+  if (locked) return { currency: locked, locked: true };
+  return { currency: parseCurrency(o.stored) ?? parseCurrency(o.saved) ?? o.fallback, locked: false };
+}

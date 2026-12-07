@@ -38,7 +38,7 @@ test('landing → quiz → account → plan generated → preview → paywall �
   await button(page, en.plan.preview.cta).click();
   await expect(page).toHaveURL(/\/paywall/);
   await expect(shown(page, en.paywall.popular)).toBeVisible();
-  await expect(shown(page, en.paywall.eliteHighlight)).toBeVisible();
+  await expect(shown(page, en.paywall.eliteHighlight('$5'))).toBeVisible();
 
   // Checkout opens in a new tab (Stripe's hosted page; here a stub). The webhook then grants the entitlement.
   const popup = context.waitForEvent('page');

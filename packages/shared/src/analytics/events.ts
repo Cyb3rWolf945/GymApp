@@ -36,7 +36,7 @@ export const EVENT_PROPS = {
   meal_option_viewed: mealOptionProps,
   meal_swapped: mealOptionProps,
   trial_start: z.object({ tier: tierProp }).strict(),
-  purchase: z.object({ tier: tierProp, interval: z.enum(['month', 'year']), amount_usd: z.number().min(0), reason: z.string().max(40) }).strict(),
+  purchase: z.object({ tier: tierProp, interval: z.enum(['month', 'year']), amount: z.number().min(0), currency: z.enum(['usd', 'eur']), amount_usd: z.number().min(0).optional(), reason: z.string().max(40) }).strict(),
   workout_logged: z.object({ sets: z.number().int().min(0), minutes: z.number().int().min(0) }).strict(),
 } as const;
 
