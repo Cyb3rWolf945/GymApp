@@ -162,7 +162,7 @@ export function usePlanPicker({ placement, initial = DEFAULT_SELECTION, onChecko
                   <Text variant={priceVariant}>{interval === 'month' ? t.perMonth(money(p.cents)) : t.perYear(money(p.cents))}</Text>
                   <Text tone="muted">{t.perDay(perDayMoney(p.cents, interval, currency))}{savings > 0 ? ` · ${t.savings(savings)}` : ''}</Text>
                 </FadeSlideIn>
-                {tier === 'elite' ? <Text tone="accent">{t.eliteHighlight(money(Math.max(0, p.cents - (price('pro', interval)?.cents ?? p.cents))).replace(/[.,]00$/, ''))}</Text> : null}
+                {tier === 'elite' ? <Text tone="accent">{t.eliteHighlight(money(Math.max(0, (price('elite', 'month')?.cents ?? 0) - (price('pro', 'month')?.cents ?? 0))).replace(/[.,]00$/, ''))}</Text> : null}
                 {t.plans[tier].features.map((f) => (
                   <Text key={f}>{`• ${f}`}</Text>
                 ))}
