@@ -156,3 +156,13 @@ describe('validateCostEntry', () => {
     expect(validateCostEntry({ ...ok, incurredOn: '01/12/2026' })).toMatchObject({ ok: false });
   });
 });
+
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
+
+describe('plan prices are read in USD only', () => {
+  it('priceRows() filters currency = usd (plan_prices has a row per currency)', () => {
+    const src = readFileSync(join(__dirname, 'data.ts'), 'utf8');
+    expect(src).toMatch(/from\('plan_prices'\)\.select\([^)]*\)\.eq\('currency', 'usd'\)/);
+  });
+});
