@@ -200,6 +200,7 @@ export type Database = {
           updated_at: string;
           past_due_since: string | null;
           price_key: string | null;
+          currency: string | null;
         };
         Insert: {
           user_id: string;
@@ -213,6 +214,7 @@ export type Database = {
           updated_at?: string;
           past_due_since?: string | null;
           price_key?: string | null;
+          currency?: string | null;
         };
         Update: Partial<Database['public']['Tables']['entitlements']['Insert']>;
       };
@@ -571,6 +573,7 @@ export type Database = {
           cents: number;
           stripe_price_id: string | null;
           active: boolean;
+          currency: string;
         };
         Insert: {
           lookup_key: string;
@@ -580,6 +583,7 @@ export type Database = {
           cents: number;
           stripe_price_id?: string | null;
           active?: boolean;
+          currency?: string;
         };
         Update: Partial<Database['public']['Tables']['plan_prices']['Insert']>;
       };
@@ -650,6 +654,7 @@ export type Database = {
           weekly_adapt: boolean;
           coach_style: string;
           onboarding_tips_seen: Json;
+          currency: string | null;
         };
         Insert: {
           user_id: string;
@@ -669,6 +674,7 @@ export type Database = {
           weekly_adapt?: boolean;
           coach_style?: string;
           onboarding_tips_seen?: Json;
+          currency?: string | null;
         };
         Update: Partial<Database['public']['Tables']['profiles']['Insert']>;
       };

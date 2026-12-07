@@ -192,9 +192,13 @@ describe('tier gating (E-18)', () => {
     const ok = await asUser(db, U, async () => (await db.query<{ ok: boolean }>(`select public.my_access('workouts') as ok`)).rows[0].ok);
     expect(ok).toBe(true);
   });
-  it('plan_prices is readable by everyone and seeded with the six default prices', async () => {
-    const rows = await asUser(db, U, async () => (await db.query('select * from public.plan_prices')).rows);
-    expect(rows).toHaveLength(6);
+  it('plan_prices is readable by everyone and seeded with the six default prices in USD and in EUR', async () => {
+    const rows = await asUser(db, U, async () => (await db.query<{ currency: string }>('select * from public.plan_prices')).rows);
+    expect(rows).toHaveLength(12);
+    expect(rows.filter((r) => r.currency === 'usd')).toHaveLength(6);
+    expect(rows.filter((r) => r.currency === 'eur')).toHaveLength(6);
+    await expect(db.query(`insert into public.plan_prices (lookup_key, tier, interval, cents, currency) values ('pro_monthly','pro','month',1,'usd')`)).rejects.toThrow(/duplicate key/);
+    await expect(db.query(`insert into public.plan_prices (lookup_key, tier, interval, cents, currency) values ('pro_monthly','pro','month',1,'gbp')`)).rejects.toThrow(/check/);
     await expect(asUser(db, U, () => db.query(`update public.plan_prices set cents = 1`))).rejects.toThrow(/permission denied/);
   });
 });

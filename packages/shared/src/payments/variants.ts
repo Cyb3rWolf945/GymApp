@@ -10,6 +10,8 @@ export interface PlanPriceRow {
   variant: string;
   stripe_price_id: string | null;
   active: boolean;
+  /** Absent on rows read before E-69: treated as USD. */
+  currency?: 'usd' | 'eur';
 }
 
 export const DEFAULT_VARIANT = 'default';
@@ -23,11 +25,11 @@ export function hashString(s: string): number {
 
 /**
  * The price set this user sees. Only variants that cover every plan are eligible (a half-configured test never
- * reaches users); the user is assigned by hashing their id. Empty when no variant is complete.
+ * reaches users); the user is assigned by hashing their id. Empty when no variant is complete in this currency.
  */
-export function resolvePrices(rows: readonly PlanPriceRow[], userId: string): { variant: string; prices: PlanPriceRow[] } {
+export function resolvePrices(rows: readonly PlanPriceRow[], userId: string, currency: 'usd' | 'eur' = 'usd'): { variant: string; prices: PlanPriceRow[] } {
   const byVariant = new Map<string, PlanPriceRow[]>();
-  for (const r of rows.filter((x) => x.active)) byVariant.set(r.variant, [...(byVariant.get(r.variant) ?? []), r]);
+  for (const r of rows.filter((x) => x.active && (x.currency ?? 'usd') === currency)) byVariant.set(r.variant, [...(byVariant.get(r.variant) ?? []), r]);
   const complete = [...byVariant.entries()]
     .filter(([, rs]) => PRICES.every((p) => rs.some((r) => r.lookup_key === p.lookupKey)))
     .map(([v]) => v)

@@ -1,3 +1,4 @@
+import { parseCurrency } from './currency.ts';
 import { FEATURE_MIN_TIER, type Feature, type Tier, tierIncludes, tierOfLookupKey } from './pricing.ts';
 
 // Stripe events -> `entitlements` row. Pure: network and database access come in through `Deps`, so the
@@ -16,6 +17,8 @@ export interface EntitlementRow {
   past_due_since: string | null;
   /** Stripe lookup key of the price, e.g. `pro_annual`. Lets the admin tell monthly from annual (MRR). */
   price_key: string | null;
+  /** Currency of the Stripe subscription ('usd' | 'eur'): a customer can only be billed in one. Kept after cancelling. */
+  currency: 'usd' | 'eur' | null;
 }
 export type EntitlementPatch = Partial<Omit<EntitlementRow, 'user_id'>>;
 
@@ -26,6 +29,7 @@ export interface StripeSubscription {
   cancel_at_period_end?: boolean;
   current_period_end?: number;
   metadata?: Record<string, string>;
+  currency?: string | null;
   items?: { data: { current_period_end?: number; price?: { lookup_key?: string | null } }[] };
 }
 export interface StripeEvent {
@@ -55,6 +59,7 @@ export function patchFromSubscription(sub: StripeSubscription, current?: Pick<En
     stripe_customer_id: sub.customer,
     stripe_subscription_id: sub.id,
     price_key: dead ? null : (item?.price?.lookup_key ?? null),
+    ...(parseCurrency(sub.currency) ? { currency: parseCurrency(sub.currency) } : {}),
     // The grace window starts when payments first fail, not at every retry.
     past_due_since: status === 'past_due' ? (current?.status === 'past_due' && current.past_due_since ? current.past_due_since : iso(eventTime)) : null,
   };
