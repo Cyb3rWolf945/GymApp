@@ -14,7 +14,7 @@ import { FocusFade } from '../../../src/motion';
 import { en } from '../../../src/copy/en';
 import { loadEaten, saveEaten } from '../../../src/home/eaten';
 import { MealOptions } from '../../../src/home/MealOptions';
-import { newRowId, optionsForSlot, useOptionSources } from '../../../src/home/useMealOptions';
+import { newRowId, slotOptions, useOptionSources } from '../../../src/home/useMealOptions';
 import { deleteMealSwap, recordMealSwapOrQueue } from '../../../src/plan/api';
 import { cancelQueuedSwap } from '../../../src/plan/mealSwapQueue';
 import { WorkoutHero } from '../../../src/home/WorkoutHero';
@@ -82,7 +82,7 @@ function Today({ data }: { data: PlanData }) {
     const s = slots[i];
     const cur = s ? data.recipes.find((r) => r.slug === s.slug) : undefined;
     if (!s || !cur) return { options: [], all: [] };
-    const all = optionsForSlot(sources, user?.id, { current: { slug: s.slug, kcal: cur.kcal, portions: s.portions, proteinG: cur.protein_g }, slotName: s.slotName, profile: data.mealProfile, usedInDay: slots.map((x) => x.slug) });
+    const all = slotOptions(sources, user?.id, { current: { slug: s.slug, kcal: cur.kcal, portions: s.portions, proteinG: cur.protein_g }, slotName: s.slotName, profile: data.mealProfile, usedInDay: slots.map((x) => x.slug) }, { result: data.nutritionResult, dayIndex: s.dayIndex, mealIndex: s.mealIndex });
     return { options: all.slice(0, INLINE_OPTIONS), all };
   };
   const seenSlots = useMemo(() => new Set<number>(), []);

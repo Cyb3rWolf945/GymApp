@@ -14,6 +14,7 @@ import {
   expandEquipment,
   runPipeline,
   formatUserHistory,
+  NutritionPlanSchema,
   UserHistorySchema,
   getRuntimeModelProfile,
   aiCallRow,
@@ -30,6 +31,7 @@ import {
 } from '../../../packages/shared/src/ai/index.ts';
 import { decideGeneration, startOfMonthUtc } from '../../../packages/shared/src/payments/gating.ts';
 import { knownSwapSignals } from '../../../packages/shared/src/plan/swaps.ts';
+import { type StoredAlternatives, buildAlternatives } from '../../../packages/shared/src/plan/alternatives.ts';
 import { PREFERENCE_KINDS, type FoodPreference, applyFoodPreferences, namesOf } from '../../../packages/shared/src/plan/foodPreferences.ts';
 import { adaptWeek } from '../../../packages/shared/src/plan/weeklyAdapt.ts';
 import { buildUpdateSummary } from '../../../packages/shared/src/plan/diff.ts';
@@ -284,6 +286,28 @@ async function generate(admin: ReturnType<typeof createClient>, userId: string, 
       call: (c) => timed(c),
     });
 
+    // Ranked meal alternatives (up to 3 per slot) stored next to the plan, from the same ranking the app uses on the device.
+    // Allergens and diet were applied in SQL and again by `mealOptions`; the list is checked against its schema. Best effort:
+    // without it the app computes the alternatives itself, so a failure here never fails the plan.
+    let alternatives: StoredAlternatives = [];
+    if (kind === 'nutrition_plan') {
+      try {
+        const nutrition = NutritionPlanSchema.safeParse(result.plan);
+        if (nutrition.success) {
+          alternatives = buildAlternatives(nutrition.data, {
+            profile: { diet: inputs.diet, allergens: inputs.allergens, dislikes: inputs.dislikes, cookingMinutes: inputs.cookingMinutes, budget: inputs.budget },
+            library: candidates as RecipeCandidate[], // the full SQL-filtered library, not the taste-trimmed one
+            swappedAway: templateContext.avoidSlugs,
+            likes: inputs.likes,
+            dislikeFacts: templateContext.facts,
+            seed: userId,
+          });
+        }
+      } catch {
+        alternatives = [];
+      }
+    }
+
     // "Update my plan": a diff against the previous plan, with one line of why per change.
     let updateSummary: unknown = null;
     if (update) {
@@ -335,7 +359,7 @@ async function generate(admin: ReturnType<typeof createClient>, userId: string, 
       .update({
         status: 'done',
         // Disclaimer + professional suggestion travel with the plan when a red flag was seen.
-        result: { ...result, update: updateSummary, guardrails: { conservative: guard.conservative, disclaimer: guard.disclaimer } },
+        result: { ...result, ...(alternatives.length > 0 ? { alternatives } : {}), update: updateSummary, guardrails: { conservative: guard.conservative, disclaimer: guard.disclaimer } },
         needs_review: result.needsReview || guard.conservative,
         finished_at: new Date().toISOString(),
       })
