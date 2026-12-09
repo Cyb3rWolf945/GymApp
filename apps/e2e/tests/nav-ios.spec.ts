@@ -35,13 +35,12 @@ test('a tab page shows its title small in a translucent bar once the large title
   await page.getByRole('tab', { name: en.home.tabs.settings, exact: true }).click();
   // Every tab stays mounted, so pick this page's bar by its title.
   const small = page.getByTestId('collapsed-title').filter({ hasText: /^Settings$/ });
-  await expect(small).toHaveCount(1);
-  await expect(small).toHaveCSS('opacity', '0'); // at the top: only the large title
+  await expect(small).toHaveCount(0); // at the top: only the large title is on the page
   await page.mouse.move(200, 400);
-  await page.mouse.wheel(0, 500);
+  // Scroll (the page may still be settling after the tab change) until the small title shows.
+  await expect.poll(async () => { await page.mouse.wheel(0, 300); return small.count(); }).toBe(1);
   await expect(small).toHaveCSS('opacity', '1');
-  await page.mouse.wheel(0, -1000);
-  await expect(small).toHaveCSS('opacity', '0');
+  await expect.poll(async () => { await page.mouse.wheel(0, -2000); return small.count(); }).toBe(0); // gone again once the large title is back
 });
 
 test('a screen with a back bar shows its title small between Back and Home when scrolled', async ({ page }) => {
@@ -51,8 +50,8 @@ test('a screen with a back bar shows its title small between Back and Home when 
   const header = page.getByTestId('nav-header').filter({ visible: true });
   await expect(header).toHaveCount(1);
   const small = header.getByTestId('collapsed-title');
-  await expect(small).toHaveCount(1);
-  await expect(small).toHaveCSS('opacity', '0');
+  await expect(small).toHaveCount(1); // the slot between Back and Home
+  await expect(small).toHaveText(''); // at the top the large title is on the page, not a second copy
 });
 
 test('touch: a swipe from the left edge goes back; a swipe from further in does not', async ({ page }) => {
