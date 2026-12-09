@@ -166,3 +166,31 @@ test('the 3D body follows the profile: height scales it, the same weight on a sh
   expect(tall.lower / tall.upper).toBeLessThan(1);
   expect(short.lower / short.upper).toBeGreaterThan(tall.lower / tall.upper);
 });
+
+test('Compare: Now / 4 weeks ago is not offered when there was no training four weeks ago', async ({ page }) => {
+  await progress(page, { motion: true });
+  const canvas = page.getByTestId('body-3d');
+  await expect(canvas.or(hero(page).getByTestId('development-list')).first()).toBeVisible({ timeout: 20_000 });
+  test.skip((await canvas.count()) === 0, 'this browser cannot draw the 3D body');
+  // History is only from today: nothing to compare with yet.
+  await expect(hero(page).getByRole('checkbox', { name: h.compareBefore, exact: true })).toHaveCount(0);
+});
+
+test('Compare toggle switches the colours between now and four weeks ago; Share downloads a PNG', async ({ page }) => {
+  const backend = await signedInWithPlan(page, { fixedTime: false });
+  await page.emulateMedia({ reducedMotion: 'no-preference' });
+  backend.state.history = new Date(Date.now() - 40 * 86_400_000);
+  await page.goto('/progress');
+  await expect(hero(page)).toBeVisible();
+  const canvas = page.getByTestId('body-3d');
+  await expect(canvas.or(hero(page).getByTestId('development-list')).first()).toBeVisible({ timeout: 20_000 });
+  test.skip((await canvas.count()) === 0, 'this browser cannot draw the 3D body');
+  const before = hero(page).getByRole('checkbox', { name: h.compareBefore, exact: true });
+  await expect(before).toBeVisible();
+  await before.click();
+  await expect(before).toBeChecked();
+  await hero(page).getByRole('checkbox', { name: h.compareNow, exact: true }).click();
+  const download = page.waitForEvent('download', { timeout: 15_000 });
+  await hero(page).getByRole('button', { name: h.share, exact: true }).click();
+  expect((await download).suggestedFilename()).toBe('fuelift-progress.png');
+});

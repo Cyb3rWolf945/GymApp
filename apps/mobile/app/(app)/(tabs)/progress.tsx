@@ -125,6 +125,7 @@ function ProgressTab() {
   const weeks = useMemo(() => weeklyVolumes(rows ?? [], new Date()), [rows]);
   const hasVolume = weeks.some((w) => w.volume > 0);
   const development = useMemo(() => developmentScores(sets.muscleSets, sets.records), [sets.muscleSets, sets.records]);
+  const developmentBefore = useMemo(() => developmentScores(sets.muscleSets, sets.records, new Date(Date.now() - 28 * 86_400_000)), [sets.muscleSets, sets.records]);
   const stats = useMemo(() => muscleStats(sets.muscleSets, new Date(), period), [sets.muscleSets, period]);
   const trained = [...stats.values()].filter((s) => s.sets > 0).sort((a, b) => b.sets - a.sets);
 
@@ -166,7 +167,7 @@ function ProgressTab() {
 
         {rows !== null && !failed ? (
           <Reveal first={first} index={0}>
-            <BodyHero development={development} selected={selected} onSelect={selectMuscle} weightKg={weights[weights.length - 1]?.kg ?? null} />
+            <BodyHero development={development} before={developmentBefore} selected={selected} onSelect={selectMuscle} weightKg={weights[weights.length - 1]?.kg ?? null} />
           </Reveal>
         ) : null}
 
