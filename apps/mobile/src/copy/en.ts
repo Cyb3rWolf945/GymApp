@@ -25,7 +25,7 @@ export const en = {
     sheetMore: 'Show more',
     sheetLess: 'Show less',
     loading: 'Loading…',
-    nav: { back: 'Previous screen', goHome: 'Go to home', home: 'Home', goStart: 'Go to the welcome screen', start: 'Welcome' },
+    nav: { back: 'Previous screen', backLabel: 'Back', goHome: 'Go to home', home: 'Home', goStart: 'Go to the welcome screen', start: 'Welcome' },
     offline: "You're offline. Your logs sync when you're back online.",
   },
   auth: authCopy,

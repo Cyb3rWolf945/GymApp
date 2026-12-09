@@ -6,6 +6,7 @@ import { type MaterialThickness, useTheme } from '../theme';
 interface Props {
   thickness?: MaterialThickness;
   style?: StyleProp<ViewStyle>;
+  pointerEvents?: 'auto' | 'none' | 'box-none' | 'box-only';
   children?: ReactNode;
 }
 
@@ -32,10 +33,10 @@ export function MaterialLayers({ thickness = 'regular' }: { thickness?: Material
  * (a translucent tint where the platform cannot blur). The tint sits on its own layer, so content keeps full strength. Put the
  * corner radius and border on `style`; the material clips to it.
  */
-export function Material({ thickness = 'regular', style, children }: Props) {
+export function Material({ thickness = 'regular', style, pointerEvents, children }: Props) {
   const { materials } = useTheme();
   return (
-    <View style={[{ overflow: 'hidden' }, webBlurStyle(materials[thickness].blur), style]}>
+    <View pointerEvents={pointerEvents} style={[{ overflow: 'hidden' }, webBlurStyle(materials[thickness].blur), style]}>
       <MaterialLayers thickness={thickness} />
       {children}
     </View>

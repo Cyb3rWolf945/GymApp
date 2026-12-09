@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { TAB_BAR_INSET, fabKind, nextBarVisible } from './tabBarLogic';
+import { TAB_BAR_HEIGHT, TAB_BAR_INSET, fabKind, tabBadge } from './tabBarLogic';
 
 describe('fabKind', () => {
   it('resumes an open workout, starts today\'s, or logs weight on a rest day', () => {
@@ -10,20 +10,26 @@ describe('fabKind', () => {
   });
 });
 
-describe('nextBarVisible', () => {
-  it('hides when scrolling down past the top and returns when scrolling up', () => {
-    expect(nextBarVisible(100, 160, true)).toBe(false);
-    expect(nextBarVisible(160, 120, false)).toBe(true);
+describe('tab bar size', () => {
+  it('is the iOS bar height, and leaves room under it for the content and the round action', () => {
+    expect(TAB_BAR_HEIGHT).toBe(49);
+    expect(TAB_BAR_INSET).toBeGreaterThanOrEqual(TAB_BAR_HEIGHT + 56);
   });
-  it('stays visible near the top', () => {
-    expect(nextBarVisible(0, 60, true)).toBe(true);
-    expect(nextBarVisible(0, 40, false)).toBe(true);
+});
+
+describe('tabBadge', () => {
+  it('shows nothing for no badge or a zero count', () => {
+    for (const v of [undefined, null, false, 0, '0']) expect(tabBadge(v), String(v)).toBeNull();
   });
-  it('ignores small jitter', () => {
-    expect(nextBarVisible(200, 204, false)).toBe(false);
-    expect(nextBarVisible(200, 196, true)).toBe(true);
+  it('a plain badge is a dot', () => {
+    expect(tabBadge(true)).toEqual({ text: '' });
+    expect(tabBadge('')).toEqual({ text: '' });
   });
-  it('leaves room under the bar for content', () => {
-    expect(TAB_BAR_INSET).toBeGreaterThanOrEqual(96);
+  it('a count shows its number, and 99+ beyond 99', () => {
+    expect(tabBadge(3)).toEqual({ text: '3' });
+    expect(tabBadge(99)).toEqual({ text: '99' });
+    expect(tabBadge(120)).toEqual({ text: '99+' });
+    expect(tabBadge('12')).toEqual({ text: '12' });
+    expect(tabBadge('1234')).toEqual({ text: '99+' });
   });
 });

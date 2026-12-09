@@ -1,11 +1,17 @@
-import type { ComponentRef, ReactNode, Ref } from 'react';
+import { type ComponentRef, type ReactNode, type Ref, useRef, useState } from 'react';
 import { ScrollView, View, type StyleProp, type ViewStyle, useWindowDimensions } from 'react-native';
 import { LinearGradient } from 'expo-linear-gradient';
-import { SafeAreaView } from 'react-native-safe-area-context';
+import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
+import { CollapsedTitle } from './CollapsedTitle';
+import { Material } from './Material';
 import { NavHeader, useNavKind } from './NavHeader';
+import { ScreenTitleContext } from './screenTitle';
 import { ScreenTransition } from '../motion';
-import { reportScroll, useTabBarInset } from '../nav/tabBarState';
+import { EdgeSwipeBack } from '../nav/EdgeSwipeBack';
+import { titleCollapsed } from '../nav/iosNavLogic';
+import { useTabBarInset } from '../nav/tabBarState';
 import { CONTENT_MAX_WIDTH, type ContentVariant, SCREEN_PADDING, useBreakpoint, useTheme } from '../theme';
+import { HAIRLINE } from './Separator';
 
 interface Props {
   /** `reading` caps the content at about 720 px, `dashboard` at about 1200 px. */
@@ -42,8 +48,13 @@ export function Screen({ variant = 'reading', scroll = true, center = false, fra
   // A short screen (a phone held sideways): a pinned footer would take most of the height, so it scrolls with the content instead.
   const short = useWindowDimensions().height < SHORT_SCREEN_HEIGHT;
   const nav = useNavKind();
-  // Under the floating tab bar (phone tabs) the content scrolls on past the bar; the bar hides while it scrolls down.
+  // Under the tab bar (phone tabs) the content scrolls on past the bar.
   const inset = useTabBarInset();
+  // The large page title (`PageHeader`) tells the screen its text; once the page has scrolled past it the bar shows it small.
+  const [title, setTitle] = useState<string | null>(null);
+  const [collapsed, setCollapsed] = useState(false);
+  const collapsedRef = useRef(false);
+  const top = useSafeAreaInsets().top;
   const card = framed && bp !== 'compact';
   const width = { width: '100%', maxWidth: CONTENT_MAX_WIDTH[variant] } as const;
   const inner = (
@@ -66,16 +77,30 @@ export function Screen({ variant = 'reading', scroll = true, center = false, fra
     ) : null;
   return (
     <ScreenTransition>
+    <ScreenTitleContext.Provider value={setTitle}>
     <SafeAreaView style={{ flex: 1, backgroundColor: colors.background }}>
       {/* A soft glow of the secondary accent behind the top of the screen: depth, not decoration you read. */}
       <LinearGradient pointerEvents="none" colors={[...colors.gradient.glow]} style={{ position: 'absolute', top: 0, left: 0, right: 0, height: 320 }} />
-      {edge(nav === 'none' ? header : <><NavHeader kind={nav} />{header}</>, true)}
+      {edge(nav === 'none' ? header : <><NavHeader kind={nav} title={title} collapsed={collapsed} />{header}</>, true)}
+      {/* Screens without a back bar (the tabs) get a translucent bar with the small title once the large one scrolls away. */}
+      {nav === 'none' && title && scroll ? (
+        <Material thickness="regular" style={{ position: 'absolute', top: 0, left: 0, right: 0, zIndex: 4, height: top + 44, paddingTop: top, justifyContent: 'center', borderBottomWidth: collapsed ? HAIRLINE : 0, borderBottomColor: colors.separator, opacity: collapsed ? 1 : 0 }} pointerEvents="none">
+          <CollapsedTitle title={title} visible={collapsed} />
+        </Material>
+      ) : null}
+      {nav !== 'none' ? <EdgeSwipeBack /> : null}
       {scroll ? (
         <ScrollView
           ref={scrollRef}
           contentContainerStyle={{ alignItems: 'center', flexGrow: 1, justifyContent: center ? 'center' : 'flex-start', paddingBottom: inset }}
-          onScroll={inset ? (e) => reportScroll(e.nativeEvent.contentOffset.y) : undefined}
-          scrollEventThrottle={inset ? 16 : undefined}
+          onScroll={(e) => {
+            const next = titleCollapsed(e.nativeEvent.contentOffset.y, collapsedRef.current);
+            if (next !== collapsedRef.current) {
+              collapsedRef.current = next;
+              setCollapsed(next);
+            }
+          }}
+          scrollEventThrottle={16}
           keyboardShouldPersistTaps={keyboardTaps ? 'handled' : undefined}
         >
           {inner}
@@ -86,6 +111,7 @@ export function Screen({ variant = 'reading', scroll = true, center = false, fra
       )}
       {short && scroll ? null : edge(footer, false)}
     </SafeAreaView>
+    </ScreenTitleContext.Provider>
     </ScreenTransition>
   );
 }
