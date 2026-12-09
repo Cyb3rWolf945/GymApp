@@ -16,3 +16,7 @@ The screen only depends on the **mesh names**. A GLB can replace the primitives 
 ## Follow-ups
 - Native 3D on iOS and Android: `expo-gl` + `@react-three/fiber/native`; needs a new EAS build.
 - Optional real anatomical GLB (male and female) meeting the contract above.
+
+## Compare and share (web)
+- **Now / 4 weeks ago**: shown under the body when there was training four weeks ago. It swaps the scores (the same `developmentScores`, computed 28 days earlier); the muscles ease between the two colour sets.
+- **Share my progress**: renders the current 3D view (transparent PNG from the canvas) onto a 9:16 card with the strongest areas and the brand, inside the story safe areas, then uses the browser share sheet or downloads `fuelift-progress.png` (`shareBody.ts`, sharing in `workout/shareImage.ts`).

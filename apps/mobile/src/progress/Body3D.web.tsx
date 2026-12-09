@@ -287,6 +287,25 @@ function Figure({ props, state }: { props: Body3DProps; state: React.MutableRefO
   );
 }
 
+/** Lets the screen ask for the current view as an image (for "Share my progress"): renders once, then reads the canvas. */
+function Capture({ target }: { target: NonNullable<Body3DProps['captureRef']> }) {
+  const { gl, scene, camera } = useThree();
+  useEffect(() => {
+    target.current = () => {
+      try {
+        gl.render(scene, camera);
+        return gl.domElement.toDataURL('image/png');
+      } catch {
+        return null;
+      }
+    };
+    return () => {
+      target.current = null;
+    };
+  }, [gl, scene, camera, target]);
+  return null;
+}
+
 /** A soft glow on the floor under the figure. */
 function FloorGlow({ color }: { color: string }) {
   const texture = useMemo(() => {
@@ -334,6 +353,7 @@ export default function Body3D(props: Body3DProps) {
         <directionalLight position={[0, 2.2, -3.2]} intensity={1.1} color={props.glow} />
         <Rig state={state} command={props.command} onSlow={props.onSlow} dom={dom} />
         <FloorGlow color={props.glow} />
+        {props.captureRef ? <Capture target={props.captureRef} /> : null}
         <Figure props={props} state={state} />
       </Canvas>
     </div>

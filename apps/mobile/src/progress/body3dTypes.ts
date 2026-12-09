@@ -24,4 +24,6 @@ export interface Body3DProps {
   /** The scene is too slow on this device: the hero falls back to the 2D map. */
   onSlow: () => void;
   height: number;
+  /** Filled by the scene with a function that returns the current view as a PNG data URL (null when it cannot). */
+  captureRef?: { current: (() => string | null) | null };
 }

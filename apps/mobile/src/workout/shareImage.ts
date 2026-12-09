@@ -5,12 +5,9 @@ import { fonts, palettes } from '../theme/tokens';
 // The share card as an image. Web: drawn on a canvas (no extra library), then handed to the browser's share sheet when it can
 // share files, otherwise downloaded as a PNG. Phones: shared as text (an image needs a native view-capture module: follow-up).
 
-export const CARD_WIDTH = 1080;
-/** 9:16, the size of an Instagram story. */
-export const CARD_HEIGHT = 1920;
-/** Stories cover the top and bottom of the image with their own controls: nothing important goes there. */
-export const SAFE_TOP = 250;
-export const SAFE_BOTTOM = 250;
+import { CARD_HEIGHT, CARD_WIDTH, SAFE_BOTTOM, SAFE_TOP } from './cardSize';
+
+export { CARD_HEIGHT, CARD_WIDTH, SAFE_BOTTOM, SAFE_TOP };
 export const CARD_FILE = 'fuelift-workout.png';
 
 export interface ShareCopy {
@@ -173,7 +170,12 @@ export async function shareSummary(card: ShareCard, copy: ShareCopy, text: strin
   }
   const blob = await renderShareCard(card, copy);
   if (!blob) return 'failed';
-  const file = new File([blob], CARD_FILE, { type: 'image/png' });
+  return shareImageBlob(blob, text, CARD_FILE);
+}
+
+/** Hands a PNG to the browser's share sheet when it can share files, otherwise downloads it. */
+export async function shareImageBlob(blob: Blob, text: string, fileName: string): Promise<ShareOutcome> {
+  const file = new File([blob], fileName, { type: 'image/png' });
   const nav = navigator as Navigator & { canShare?: (d: { files: File[] }) => boolean };
   if (nav.canShare?.({ files: [file] })) {
     try {
@@ -187,7 +189,7 @@ export async function shareSummary(card: ShareCard, copy: ShareCopy, text: strin
   const url = URL.createObjectURL(blob);
   const a = document.createElement('a');
   a.href = url;
-  a.download = CARD_FILE;
+  a.download = fileName;
   document.body.appendChild(a);
   a.click();
   a.remove();
