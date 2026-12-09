@@ -9,6 +9,10 @@ import { Text } from './Text';
 interface RowProps {
   label: string;
   icon?: IconName;
+  /** A second line under the label. */
+  subtitle?: string;
+  /** The colour of the icon's rounded square: `accent` (a light tint, the default) or a filled iOS system colour. */
+  iconTone?: 'accent' | 'red' | 'green' | 'orange' | 'blue';
   /** The muted value on the right ("Metric"); long values end in an ellipsis. */
   value?: string;
   onPress?: () => void;
@@ -19,18 +23,23 @@ interface RowProps {
 }
 
 /** A full-width row: coloured icon, label, muted value, chevron. A button when it has `onPress`. */
-export function ListRow({ label, icon, value, onPress, last = false, trailing }: RowProps) {
+export function ListRow({ label, icon, subtitle, iconTone = 'accent', value, onPress, last = false, trailing }: RowProps) {
   const { colors, radius, spacing, minTapTarget } = useTheme();
   // The hairline under a row starts after the icon (iOS inset separator) and the last row of a section has none.
   const inset = icon ? 36 + spacing.md : 0;
+  // The icon sits in a rounded square: a light tint with an accent glyph, or a filled system colour with the matching on-colour glyph.
+  const tile = { accent: [colors.accentSubtle, null], red: [colors.systemRed, colors.onDanger], green: [colors.systemGreen, colors.onSuccess], orange: [colors.systemOrange, colors.onWarning], blue: [colors.info, colors.onInfo] }[iconTone];
   const body = (
     <View style={{ minHeight: Math.max(minTapTarget, 56), flexDirection: 'row', alignItems: 'center', gap: spacing.md, paddingVertical: spacing.sm }}>
       {icon ? (
-        <View style={{ width: 36, height: 36, borderRadius: radius.sm, backgroundColor: colors.accentSubtle, alignItems: 'center', justifyContent: 'center' }}>
-          <Icon name={icon} size={20} tone="accent" />
+        <View style={{ width: 36, height: 36, borderRadius: radius.sm, backgroundColor: tile[0], alignItems: 'center', justifyContent: 'center' }}>
+          {tile[1] ? <Icon name={icon} size={20} color={tile[1]} /> : <Icon name={icon} size={20} tone="accent" />}
         </View>
       ) : null}
-      <Text variant="bodyStrong" style={{ flex: 1 }} numberOfLines={1}>{label}</Text>
+      <View style={{ flex: 1 }}>
+        <Text variant="bodyStrong" numberOfLines={1}>{label}</Text>
+        {subtitle ? <Text variant="footnote" tone="muted" numberOfLines={2}>{subtitle}</Text> : null}
+      </View>
       {value ? <Text variant="small" tone="muted" numberOfLines={1} style={{ maxWidth: '45%' }}>{truncateValue(value, 28)}</Text> : null}
       {trailing ?? (onPress ? <Icon name="chevron-forward" size={18} tone="muted" /> : null)}
       {last ? null : <View pointerEvents="none" style={{ position: 'absolute', left: inset, right: 0, bottom: 0, height: HAIRLINE, backgroundColor: colors.separator }} />}
@@ -48,7 +57,7 @@ export function ListRow({ label, icon, value, onPress, last = false, trailing }:
  * A section: a header over its rows. `grouped` is the iOS inset grouped list: a small uppercase header above one rounded card of
  * rows (grouped surface, no outline, hairlines inset from the left). Without it, a bold heading over plain rows.
  */
-export function ListSection({ title, grouped = false, children }: { title?: string; grouped?: boolean; children: ReactNode }) {
+export function ListSection({ title, footer, grouped = false, children }: { title?: string; /** Small text under the card (an explanation of the rows above). */ footer?: string; grouped?: boolean; children: ReactNode }) {
   const { colors, radius, spacing } = useTheme();
   return (
     <View style={{ gap: spacing.sm }}>
@@ -60,6 +69,7 @@ export function ListSection({ title, grouped = false, children }: { title?: stri
         )
       ) : null}
       <View style={grouped ? { backgroundColor: colors.secondaryGroupedBackground, borderRadius: radius.md, overflow: 'hidden', paddingHorizontal: spacing.lg } : undefined}>{children}</View>
+      {footer ? <Text variant="footnote" tone="muted" style={{ paddingHorizontal: spacing.lg }}>{footer}</Text> : null}
     </View>
   );
 }

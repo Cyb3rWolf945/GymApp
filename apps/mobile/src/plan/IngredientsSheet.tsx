@@ -5,7 +5,7 @@ import { useAuth } from '../auth/AuthProvider';
 import { en } from '../copy/en';
 import type { PlanData } from '../home/usePlanData';
 import { useTheme } from '../theme';
-import { BottomSheet, Button, InlineSkeleton, ListItem, Text, TextField, useToast } from '../ui';
+import { BottomSheet, Button, InlineSkeleton, ListItem, SearchField, Text, useToast } from '../ui';
 import { deleteIngredientEdit, fetchEditableRecipes, fetchIngredientFacts, saveIngredientEdit } from './api';
 
 const s = en.nutrition.ingredients;
@@ -86,7 +86,7 @@ export function IngredientsSheet({ target, data, onClose, onChanged }: { target:
           : null}
         {recipe && from ? (
           <>
-            <TextField value={query} onChangeText={setQuery} placeholder={s.search} accessibilityLabel={s.search} maxLength={40} />
+            <SearchField value={query} onChangeText={setQuery} placeholder={s.search} accessibilityLabel={s.search} maxLength={40} />
             {options.length === 0 ? <Text tone="muted">{s.none}</Text> : null}
             {options.map((o) => {
               const f = byName.get(from.toLowerCase());

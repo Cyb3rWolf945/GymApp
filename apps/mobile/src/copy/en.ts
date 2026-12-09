@@ -25,6 +25,7 @@ export const en = {
     sheetMore: 'Show more',
     sheetLess: 'Show less',
     loading: 'Loading…',
+    clearText: 'Clear text',
     nav: { back: 'Previous screen', backLabel: 'Back', goHome: 'Go to home', home: 'Home', goStart: 'Go to the welcome screen', start: 'Welcome' },
     offline: "You're offline. Your logs sync when you're back online.",
   },
@@ -346,6 +347,7 @@ export const en = {
     },
     weekly: {
       settingsTitle: 'Adapt my plan every week',
+      switchLabel: 'Adapt my plan every week',
       settingsBody: 'Every Monday your plan updates from your last 4 weeks and check-ins. You choose what to keep.',
       on: 'Turn on weekly updates',
       off: 'Turn off weekly updates',
@@ -366,6 +368,7 @@ export const en = {
     },
     reminders: {
       title: 'Reminders',
+      switchLabel: 'Workout reminders',
       body: 'A nudge on your workout days, at 5 pm. One a day, never on rest days.',
       on: 'Turn on reminders',
       off: 'Turn off reminders',

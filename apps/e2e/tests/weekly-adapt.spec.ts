@@ -60,8 +60,11 @@ test('Settings: weekly updates are on by default and can be turned off', async (
   await openSettingsRow(page, t.settingsTitle);
   await expect(shown(page, t.settingsTitle)).toBeVisible();
   await expect(shown(page, t.enabledNote)).toBeVisible();
-  await button(page, t.off).click();
+  // An iOS switch row: on, then off.
+  const toggle = page.getByRole('switch', { name: t.switchLabel });
+  await expect(toggle).toBeChecked();
+  await toggle.click();
   await expect.poll(() => backend.writesTo('/profiles').length).toBeGreaterThan(0);
   expect(backend.writesTo('/profiles').at(-1)!.body).toEqual({ weekly_adapt: false });
-  await expect(button(page, t.on)).toBeVisible();
+  await expect(toggle).not.toBeChecked();
 });
