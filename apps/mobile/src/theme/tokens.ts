@@ -42,6 +42,24 @@ export interface Palette {
   skeleton: { base: string; highlight: string };
   /** Shadow colour, and its opacity per elevation level (cards and sheets). */
   shadow: { color: string; sm: number; md: number; lg: number };
+  // ---- iOS-style roles (#334). Named like iOS system colours so screens can be written the iOS way. They point at the same
+  // neutrals as the roles above, so adopting them never changes a colour by itself.
+  /** The page behind grouped lists (iOS "grouped background"). */
+  groupedBackground: string;
+  /** Rows and cards on a grouped page (iOS "secondary grouped background"). */
+  secondaryGroupedBackground: string;
+  /** Hairline between rows: translucent, so it works on any surface. Draw it `hairlineWidth` thick. */
+  separator: string;
+  /** Text levels: primary, secondary and tertiary (placeholders, disabled hints). */
+  label: string;
+  secondaryLabel: string;
+  tertiaryLabel: string;
+  /** The app tint (Fuelift's accent as text and icon colour): links, bar buttons, selected tab. 4.5:1 on every surface. */
+  tint: string;
+  /** iOS system red, green and orange for states: errors, success, warnings. */
+  systemRed: string;
+  systemGreen: string;
+  systemOrange: string;
   /** Five series colours for charts, each at least 3:1 on a card. The first is the brand. */
   chart: readonly [string, string, string, string, string];
   /** The body map ramp, from "not trained" to "very high volume". Ordered by brightness (so it reads in greyscale). */
@@ -86,6 +104,16 @@ export const palettes: Record<Scheme, Palette> = {
     overlay: 'rgba(0,0,0,0.6)',
     skeleton: { base: '#212535', highlight: '#2E3347' },
     shadow: { color: '#000000', sm: 0.3, md: 0.4, lg: 0.5 },
+    groupedBackground: '#0F1117',
+    secondaryGroupedBackground: '#181B25',
+    separator: 'rgba(235,238,250,0.16)',
+    label: '#F2F4FA',
+    secondaryLabel: '#A9AFC4',
+    tertiaryLabel: '#868CA3',
+    tint: '#BFF24A',
+    systemRed: '#F58A8A',
+    systemGreen: '#58D68D',
+    systemOrange: '#F5B861',
     chart: ['#BFF24A', '#A79BF5', '#62DDB4', '#F5B861', '#F58A8A'],
     // The accent over the body tone at growing opacity, then a warm amber top band (a hue step, not a brightness step).
     heat: ['#2A2E3E', '#6F8C3E', '#8FB843', '#B0DC4A', '#F59A52'],
@@ -123,6 +151,16 @@ export const palettes: Record<Scheme, Palette> = {
     overlay: 'rgba(0,0,0,0.4)',
     skeleton: { base: '#E4E8F0', highlight: '#F5F7FB' },
     shadow: { color: '#0B0D14', sm: 0.08, md: 0.12, lg: 0.18 },
+    groupedBackground: '#EBEEF4',
+    secondaryGroupedBackground: '#FFFFFF',
+    separator: 'rgba(60,64,80,0.22)',
+    label: '#12151F',
+    secondaryLabel: '#515769',
+    tertiaryLabel: '#6B7183',
+    tint: '#3F6212',
+    systemRed: '#B91C1C',
+    systemGreen: '#166534',
+    systemOrange: '#92400E',
     chart: ['#4D7C0F', '#6552E0', '#0F766E', '#B45309', '#B91C1C'],
     heat: ['#DCE0E9', '#C9E586', '#A4D12F', '#5F9A14', '#C2410C'],
     gradient: {
@@ -216,7 +254,8 @@ export const motion = {
 export type MotionDuration = keyof typeof motion.duration;
 export type MotionEasing = keyof typeof motion.easing;
 
-export const radius = { sm: 8, md: 12, lg: 16, xl: 24, pill: 999 } as const;
+/** Corner radii like iOS: 10 (small controls), 12 (cards and fields), 16 (sheets and large cards), 24 (hero) and the pill. */
+export const radius = { sm: 10, md: 12, lg: 16, xl: 24, pill: 999 } as const;
 
 /**
  * Elevation: how far a surface floats above the page. A soft shadow (`boxShadow`, the same on web and phones) instead of
@@ -239,9 +278,30 @@ export const elevations: Record<Scheme, Record<Elevation, { boxShadow?: string }
 };
 
 /**
- * Two typefaces. Space Grotesk has the character (display, titles, headings: numbers look great in it); Inter does the
- * reading (body, buttons, captions). One file per weight: custom fonts on phones need a family name per weight, so there
- * is no `fontWeight` here. They are loaded once at the root (`app/_layout.tsx`).
+ * Materials: translucent, blurred surfaces for bars and sheets (iOS "thin", "regular" and "thick" materials). `background` is the
+ * tint laid over the blur (web: `backdrop-filter` of `blur` px; phones: `expo-blur` at `intensity`). The text on them is `label`
+ * and `secondaryLabel`, which keep 4.5:1 on the page colours behind a material.
+ */
+export type MaterialThickness = 'thin' | 'regular' | 'thick';
+export interface MaterialToken { background: string; blur: number; intensity: number }
+export const materials: Record<Scheme, Record<MaterialThickness, MaterialToken>> = {
+  dark: {
+    thin: { background: 'rgba(24,27,37,0.56)', blur: 12, intensity: 40 },
+    regular: { background: 'rgba(24,27,37,0.78)', blur: 20, intensity: 60 },
+    thick: { background: 'rgba(24,27,37,0.9)', blur: 30, intensity: 80 },
+  },
+  light: {
+    thin: { background: 'rgba(255,255,255,0.58)', blur: 12, intensity: 40 },
+    regular: { background: 'rgba(255,255,255,0.78)', blur: 20, intensity: 60 },
+    thick: { background: 'rgba(255,255,255,0.9)', blur: 30, intensity: 80 },
+  },
+};
+
+/**
+ * Typefaces. iOS uses the system font (San Francisco, through `System`) with real font weights. Android and the web use Inter, one
+ * file per weight (custom fonts need a family name per weight, so there is no `fontWeight` there), with the same sizes, line heights,
+ * weights and tracking. Space Grotesk stays only for the share image and the tab labels (see `docs/DESIGN_TOKENS.md`). Fonts are
+ * loaded once at the root (`app/_layout.tsx`).
  */
 export const fonts = {
   displayBold: 'SpaceGrotesk_700Bold',
@@ -249,37 +309,82 @@ export const fonts = {
   uiRegular: 'Inter_400Regular',
   uiMedium: 'Inter_500Medium',
   uiSemiBold: 'Inter_600SemiBold',
+  uiBold: 'Inter_700Bold',
 } as const;
 
-/** The type scale (px): 12, 14, 16, 20, 24, 34. Line heights sit on a 4-pt grid. */
-export const typography = {
-  display: { fontFamily: fonts.displayBold, fontSize: 34, lineHeight: 40, letterSpacing: -0.6 },
-  title: { fontFamily: fonts.displayBold, fontSize: 24, lineHeight: 32, letterSpacing: -0.3 },
-  heading: { fontFamily: fonts.displaySemiBold, fontSize: 20, lineHeight: 28, letterSpacing: -0.1 },
-  body: { fontFamily: fonts.uiRegular, fontSize: 16, lineHeight: 24 },
-  bodyStrong: { fontFamily: fonts.uiSemiBold, fontSize: 16, lineHeight: 24 },
-  small: { fontFamily: fonts.uiRegular, fontSize: 14, lineHeight: 20 },
-  caption: { fontFamily: fonts.uiMedium, fontSize: 12, lineHeight: 16, letterSpacing: 0.2 },
-} as const;
-export type TypographyVariant = keyof typeof typography;
+export type PlatformOS = 'ios' | 'android' | 'web';
+export type FontWeight = '400' | '500' | '600' | '700';
+
+/** The iOS text styles (Human Interface Guidelines, default Dynamic Type size): size, line height, weight and tracking. */
+export const TEXT_STYLES = {
+  largeTitle: { fontSize: 34, lineHeight: 41, fontWeight: '700', letterSpacing: 0.37 },
+  title1: { fontSize: 28, lineHeight: 34, fontWeight: '700', letterSpacing: 0.36 },
+  title2: { fontSize: 22, lineHeight: 28, fontWeight: '700', letterSpacing: 0.35 },
+  title3: { fontSize: 20, lineHeight: 25, fontWeight: '600', letterSpacing: 0.38 },
+  headline: { fontSize: 17, lineHeight: 22, fontWeight: '600', letterSpacing: -0.41 },
+  body: { fontSize: 17, lineHeight: 22, fontWeight: '400', letterSpacing: -0.41 },
+  callout: { fontSize: 16, lineHeight: 21, fontWeight: '400', letterSpacing: -0.32 },
+  subheadline: { fontSize: 15, lineHeight: 20, fontWeight: '400', letterSpacing: -0.24 },
+  footnote: { fontSize: 13, lineHeight: 18, fontWeight: '400', letterSpacing: -0.08 },
+  caption1: { fontSize: 12, lineHeight: 16, fontWeight: '400', letterSpacing: 0 },
+  caption2: { fontSize: 11, lineHeight: 13, fontWeight: '400', letterSpacing: 0.07 },
+} as const satisfies Record<string, { fontSize: number; lineHeight: number; fontWeight: FontWeight; letterSpacing: number }>;
+export type TextStyleName = keyof typeof TEXT_STYLES;
+
+/** The names screens already use, mapped onto the iOS styles (so every existing screen picks up the iOS scale). */
+export const LEGACY_TEXT_STYLES = {
+  display: 'largeTitle',
+  title: 'title2',
+  heading: 'title3',
+  bodyStrong: 'headline',
+  small: 'subheadline',
+  caption: 'caption1',
+} as const satisfies Record<string, TextStyleName>;
+
+export type TypographyVariant = TextStyleName | keyof typeof LEGACY_TEXT_STYLES;
+export interface TextStyleToken { fontFamily?: string; fontWeight?: FontWeight; fontSize: number; lineHeight: number; letterSpacing: number }
+export type Typography = Record<TypographyVariant, TextStyleToken>;
+
+const INTER_BY_WEIGHT: Record<FontWeight, string> = { '400': fonts.uiRegular, '500': fonts.uiMedium, '600': fonts.uiSemiBold, '700': fonts.uiBold };
+
+/** Every text style for a platform: the system font with a `fontWeight` on iOS, Inter by weight everywhere else. */
+export function typographyFor(os: PlatformOS): Typography {
+  const make = (name: TextStyleName): TextStyleToken => {
+    const { fontSize, lineHeight, fontWeight, letterSpacing } = TEXT_STYLES[name];
+    return os === 'ios' ? { fontWeight, fontSize, lineHeight, letterSpacing } : { fontFamily: INTER_BY_WEIGHT[fontWeight], fontSize, lineHeight, letterSpacing };
+  };
+  const out = {} as Typography;
+  for (const name of Object.keys(TEXT_STYLES) as TextStyleName[]) out[name] = make(name);
+  for (const [legacy, name] of Object.entries(LEGACY_TEXT_STYLES)) out[legacy as keyof typeof LEGACY_TEXT_STYLES] = make(name);
+  return out;
+}
+
+/** The web/Android scale (Inter), for code that has no platform at hand (tests, the share image). */
+export const typography: Typography = typographyFor('web');
+
+/** Dynamic Type: text grows with the person's font size setting, up to this multiple (so layouts never break). */
+export const MAX_FONT_SCALE = 1.6;
 
 export interface Theme {
   scheme: Scheme;
   colors: Palette;
   spacing: typeof spacing;
   radius: typeof radius;
-  typography: typeof typography;
+  typography: Typography;
+  /** Materials for this scheme (bars and sheets). */
+  materials: Record<MaterialThickness, MaterialToken>;
   /** Shadows for this scheme, by elevation level. */
   elevation: Record<Elevation, { boxShadow?: string }>;
   minTapTarget: number;
 }
 
-export const createTheme = (scheme: Scheme): Theme => ({
+export const createTheme = (scheme: Scheme, os: PlatformOS = 'web'): Theme => ({
   scheme,
   colors: palettes[scheme],
   spacing,
   radius,
-  typography,
+  typography: typographyFor(os),
+  materials: materials[scheme],
   elevation: elevations[scheme],
   minTapTarget: MIN_TAP_TARGET,
 });

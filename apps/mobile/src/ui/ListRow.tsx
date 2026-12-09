@@ -3,6 +3,7 @@ import { Pressable, View } from 'react-native';
 import { useTheme } from '../theme';
 import { truncateValue } from './designLogic';
 import { Icon, type IconName } from './Icon';
+import { HAIRLINE } from './Separator';
 import { Text } from './Text';
 
 interface RowProps {
@@ -21,7 +22,7 @@ interface RowProps {
 export function ListRow({ label, icon, value, onPress, last = false, trailing }: RowProps) {
   const { colors, radius, spacing, minTapTarget } = useTheme();
   const body = (
-    <View style={{ minHeight: Math.max(minTapTarget, 56), flexDirection: 'row', alignItems: 'center', gap: spacing.md, paddingVertical: spacing.sm, borderBottomWidth: last ? 0 : 1, borderBottomColor: colors.divider }}>
+    <View style={{ minHeight: Math.max(minTapTarget, 56), flexDirection: 'row', alignItems: 'center', gap: spacing.md, paddingVertical: spacing.sm, borderBottomWidth: last ? 0 : HAIRLINE, borderBottomColor: colors.separator }}>
       {icon ? (
         <View style={{ width: 36, height: 36, borderRadius: radius.md, backgroundColor: colors.accentSubtle, alignItems: 'center', justifyContent: 'center' }}>
           <Icon name={icon} size={20} tone="accent" />

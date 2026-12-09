@@ -10,11 +10,12 @@ export * from './preference';
 export * from './navigation';
 export { useBreakpoint } from './useBreakpoint';
 
-const ThemeContext = createContext<Theme>(createTheme('dark'));
+const OS = Platform.OS === 'ios' || Platform.OS === 'android' ? Platform.OS : 'web';
+const ThemeContext = createContext<Theme>(createTheme('dark', OS));
 
 /** A fixed scheme (tests, previews). The app itself uses `AppThemeProvider`, which follows the saved preference. */
 export function ThemeProvider({ scheme = 'dark', children }: { scheme?: Scheme; children: ReactNode }) {
-  const theme = useMemo(() => createTheme(scheme), [scheme]);
+  const theme = useMemo(() => createTheme(scheme, OS), [scheme]);
   return <ThemeContext.Provider value={theme}>{children}</ThemeContext.Provider>;
 }
 
@@ -36,7 +37,7 @@ export function AppThemeProvider({ children }: { children: ReactNode }) {
   }, []);
 
   const scheme = resolveScheme(preference, system);
-  const theme = useMemo(() => createTheme(scheme), [scheme]);
+  const theme = useMemo(() => createTheme(scheme, OS), [scheme]);
   // The page itself (behind the app, during fades and overscroll) and the root view follow the scheme too, so no screen
   // change ever reveals a colour other than the theme background.
   useEffect(() => {

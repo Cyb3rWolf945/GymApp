@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { MIN_TAP_TARGET, contrastRatio, createTheme, elevations, fonts, luminance, mixColors, palettes, radius, spacing, typography } from './tokens';
+import { MAX_FONT_SCALE, MIN_TAP_TARGET, TEXT_STYLES, contrastRatio, createTheme, elevations, fonts, luminance, materials, mixColors, palettes, radius, spacing, typography, typographyFor } from './tokens';
 
 describe('theme tokens', () => {
   it('dark and light palettes define the same keys', () => {
@@ -91,25 +91,105 @@ describe('identity v2: type, spacing and radius', () => {
       else expect(v % 8, name).toBe(0);
     }
   });
-  it('radius grows and the pill is fully round', () => {
+  it('radius grows, is the iOS 10 / 12 / 16 set, and the pill is fully round', () => {
     const r = [radius.sm, radius.md, radius.lg, radius.xl];
     expect([...r].sort((a, b) => a - b)).toEqual(r);
+    expect([radius.sm, radius.md, radius.lg]).toEqual([10, 12, 16]);
     expect(radius.pill).toBeGreaterThanOrEqual(999);
   });
-  it('every text style names one of the loaded fonts, has no fontWeight (a family per weight) and a line height on a 4-pt grid', () => {
-    const families = new Set<string>(Object.values(fonts));
-    for (const [name, t] of Object.entries(typography)) {
-      expect(families.has(t.fontFamily), name).toBe(true);
-      expect(t, name).not.toHaveProperty('fontWeight');
-      expect(t.lineHeight % 4, name).toBe(0);
-      expect(t.lineHeight, name).toBeGreaterThan(t.fontSize);
+});
+
+// iOS look 1/4 (#334): the iOS text styles.
+describe('type scale (iOS text styles)', () => {
+  it('has the iOS sizes: Large Title 34, Title 1-3 at 28, 22 and 20, Headline and Body 17, Callout 16, Subheadline 15, Footnote 13, Captions 12 and 11', () => {
+    expect(Object.fromEntries(Object.entries(TEXT_STYLES).map(([k, v]) => [k, v.fontSize]))).toEqual({
+      largeTitle: 34, title1: 28, title2: 22, title3: 20, headline: 17, body: 17, callout: 16, subheadline: 15, footnote: 13, caption1: 12, caption2: 11,
+    });
+  });
+  it('titles are bold, the headline is semibold, the rest regular, and the sizes only go down', () => {
+    expect(TEXT_STYLES.largeTitle.fontWeight).toBe('700');
+    expect(TEXT_STYLES.headline.fontWeight).toBe('600');
+    expect(TEXT_STYLES.body.fontWeight).toBe('400');
+    const sizes = Object.values(TEXT_STYLES).map((t) => t.fontSize);
+    expect([...sizes].sort((a, b) => b - a)).toEqual(sizes);
+    for (const [name, t] of Object.entries(TEXT_STYLES)) expect(t.lineHeight, name).toBeGreaterThan(t.fontSize);
+  });
+  it('iOS draws the system font (no family, a real fontWeight); Android and the web draw Inter, one file per weight, no fontWeight', () => {
+    const ios = typographyFor('ios');
+    for (const [name, t] of Object.entries(ios)) {
+      expect(t.fontFamily, name).toBeUndefined();
+      expect(t.fontWeight, name).toBeDefined();
+    }
+    const families = new Set<string>([fonts.uiRegular, fonts.uiMedium, fonts.uiSemiBold, fonts.uiBold]);
+    for (const os of ['android', 'web'] as const) {
+      for (const [name, t] of Object.entries(typographyFor(os))) {
+        expect(families.has(t.fontFamily ?? ''), `${os} ${name}`).toBe(true);
+        expect(t, `${os} ${name}`).not.toHaveProperty('fontWeight');
+      }
     }
   });
-  it('the character face is for display, titles and headings; reading text uses the UI face', () => {
-    expect(typography.display.fontFamily).toBe(fonts.displayBold);
-    expect(typography.heading.fontFamily).toBe(fonts.displaySemiBold);
-    expect(typography.body.fontFamily).toBe(fonts.uiRegular);
-    expect(typography.bodyStrong.fontFamily).toBe(fonts.uiSemiBold);
+  it('every platform has the same sizes, line heights and tracking', () => {
+    const strip = (t: Record<string, { fontSize: number; lineHeight: number; letterSpacing: number }>) => Object.fromEntries(Object.entries(t).map(([k, v]) => [k, [v.fontSize, v.lineHeight, v.letterSpacing]]));
+    expect(strip(typographyFor('android'))).toEqual(strip(typographyFor('ios')));
+    expect(strip(typographyFor('web'))).toEqual(strip(typographyFor('ios')));
+  });
+  it('the names screens already use map onto the iOS styles, and body text is 17', () => {
+    const t = typographyFor('ios');
+    expect(t.display.fontSize).toBe(34);
+    expect(t.heading.fontSize).toBe(20);
+    expect(t.bodyStrong.fontWeight).toBe('600');
+    expect(t.small.fontSize).toBe(15);
+    expect(t.body.fontSize).toBe(17);
+    expect(createTheme('dark', 'ios').typography.body.fontFamily).toBeUndefined();
+    expect(createTheme('dark', 'android').typography.body.fontFamily).toBe(fonts.uiRegular);
+  });
+  it('text can grow with the person\'s font size setting, but only up to a cap', () => {
+    expect(MAX_FONT_SCALE).toBeGreaterThan(1);
+    expect(MAX_FONT_SCALE).toBeLessThanOrEqual(2);
+  });
+});
+
+// iOS look 1/4 (#334): colours named like iOS system colours, and materials.
+describe.each(['dark', 'light'] as const)('%s palette: iOS colour roles and materials', (scheme) => {
+  const c = palettes[scheme];
+  it('label levels, the tint and the system colours read on the page, grouped and secondary grouped backgrounds', () => {
+    for (const bg of [c.groupedBackground, c.secondaryGroupedBackground, c.background, c.surface]) {
+      for (const [name, fg] of Object.entries({ label: c.label, secondaryLabel: c.secondaryLabel, tint: c.tint, systemRed: c.systemRed, systemGreen: c.systemGreen, systemOrange: c.systemOrange })) {
+        expect(contrastRatio(fg, bg), `${name} on ${bg}`).toBeGreaterThanOrEqual(4.5);
+      }
+      expect(contrastRatio(c.tertiaryLabel, bg), `tertiaryLabel on ${bg}`).toBeGreaterThanOrEqual(3);
+    }
+  });
+  it('the roles point at the same neutrals as the existing ones, so nothing changes by itself', () => {
+    expect(c.groupedBackground).toBe(c.background);
+    expect(c.secondaryGroupedBackground).toBe(c.surface);
+    expect(c.label).toBe(c.text);
+    expect(c.secondaryLabel).toBe(c.muted);
+    expect(c.tint).toBe(c.accentText);
+    expect([c.systemRed, c.systemGreen, c.systemOrange]).toEqual([c.danger, c.success, c.warning]);
+  });
+  it('the separator is a translucent hairline colour', () => {
+    expect(c.separator).toMatch(/^rgba\(\d+,\s*\d+,\s*\d+,\s*0\.\d+\)$/);
+  });
+  it('thicker materials blur more and are more opaque, and are translucent (never fully solid)', () => {
+    const m = materials[scheme];
+    expect(m.thin.blur).toBeLessThan(m.regular.blur);
+    expect(m.regular.blur).toBeLessThan(m.thick.blur);
+    const alpha = (b: string) => Number(/,\s*([\d.]+)\)$/.exec(b)![1]);
+    expect(alpha(m.thin.background)).toBeLessThan(alpha(m.regular.background));
+    expect(alpha(m.regular.background)).toBeLessThan(alpha(m.thick.background));
+    expect(alpha(m.thick.background)).toBeLessThan(1);
+  });
+  it('label text on a material over the page stays readable (the material tint is mixed with the page colour)', () => {
+    for (const k of ['thin', 'regular', 'thick'] as const) {
+      const rgb = /rgba\((\d+),\s*(\d+),\s*(\d+),\s*([\d.]+)\)/.exec(materials[scheme][k].background)!;
+      const a = Number(rgb[4]);
+      const tint = '#' + [1, 2, 3].map((i) => Number(rgb[i]).toString(16).padStart(2, '0')).join('');
+      // Worst case: the page colour behind a translucent tint. Mix it by the tint's opacity.
+      const over = mixColors(c.background, tint, a);
+      expect(contrastRatio(c.label, over), k).toBeGreaterThanOrEqual(4.5);
+      expect(contrastRatio(c.secondaryLabel, over), k).toBeGreaterThanOrEqual(4.5);
+    }
   });
 });
 

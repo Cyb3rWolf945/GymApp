@@ -1,12 +1,12 @@
 import { type ComponentProps, useEffect, useMemo, useRef } from 'react';
-import { Animated, Platform, Pressable, View } from 'react-native';
+import { Animated, Platform, Pressable } from 'react-native';
 import { type Tabs, useRouter } from 'expo-router';
 import { buildToday } from '@gymapp/shared';
 import { en } from '../copy/en';
 import { usePlanData } from '../home/usePlanData';
 import { durationFor, easing, useReducedMotion } from '../motion';
 import { fonts, useTheme } from '../theme';
-import { Icon, type IconName, Text } from '../ui';
+import { Icon, type IconName, Material, Text } from '../ui';
 import { useWorkout } from '../workout/WorkoutProvider';
 import { fabKind } from './tabBarLogic';
 import { showTabBar, useTabBarVisible } from './tabBarState';
@@ -62,12 +62,10 @@ export function FloatingTabBar({ state, descriptors, emitter, navigateToTab, ico
   }, [visible, reduced, y]);
   // A new tab starts with the bar showing.
   useEffect(() => showTabBar(), [state.index]);
-  const blur = Platform.OS === 'web' ? ({ backdropFilter: 'blur(16px)', WebkitBackdropFilter: 'blur(16px)' } as object) : null;
   return (
     <Animated.View pointerEvents="box-none" style={{ position: 'absolute', left: spacing.lg, right: spacing.lg, bottom: spacing.lg, flexDirection: 'row', alignItems: 'center', gap: spacing.md, transform: [{ translateY: y }] }}>
-      <View style={[{ flex: 1, flexDirection: 'row', borderRadius: radius.pill, borderWidth: 1, borderColor: colors.border, overflow: 'hidden' }, blur, elevation.high]}>
-        {/* The translucent fill sits on its own layer so the icons and labels keep full strength. */}
-        <View pointerEvents="none" style={{ position: 'absolute', top: 0, left: 0, right: 0, bottom: 0, backgroundColor: colors.surface, opacity: 0.86 }} />
+      {/* A blurred "thick" material (backdrop-filter on the web, expo-blur on phones): the icons and labels keep full strength. */}
+      <Material thickness="thick" style={[{ flex: 1, flexDirection: 'row', borderRadius: radius.pill, borderWidth: 1, borderColor: colors.border }, elevation.high]}>
         {state.routes.map((route, i) => {
           const focused = state.index === i;
           const { options } = descriptors[route.key];
@@ -80,11 +78,11 @@ export function FloatingTabBar({ state, descriptors, emitter, navigateToTab, ico
           return (
             <Pressable key={route.key} accessibilityRole="tab" accessibilityLabel={label} accessibilityState={{ selected: focused }} aria-selected={focused} onPress={press} style={{ flex: 1, minHeight: minTapTarget + 8, alignItems: 'center', justifyContent: 'center', gap: 2, paddingVertical: spacing.xs }}>
               <Icon name={focused ? active : idle} size={22} color={focused ? colors.accentText : colors.muted} />
-              <Text variant="caption" style={{ color: focused ? colors.accentText : colors.muted, fontFamily: fonts.uiSemiBold }} numberOfLines={1}>{label}</Text>
+              <Text variant="caption" style={{ color: focused ? colors.accentText : colors.muted, ...(Platform.OS === 'ios' ? { fontWeight: '600' as const } : { fontFamily: fonts.uiSemiBold }) }} numberOfLines={1}>{label}</Text>
             </Pressable>
           );
         })}
-      </View>
+      </Material>
       <Fab />
     </Animated.View>
   );

@@ -3,6 +3,7 @@ import { Animated, Pressable, View } from 'react-native';
 import { usePressSpring } from '../motion';
 import { motion, useTheme } from '../theme';
 import { AnimatedStrike } from './AnimatedStrike';
+import { HAIRLINE } from './Separator';
 import { Text } from './Text';
 
 interface Props {
@@ -46,8 +47,8 @@ export function ListItem({ title, subtitle, leading, trailing, trailingAction, o
           gap: spacing.md,
           paddingVertical: spacing.sm,
           // With a side action the rule under the row is drawn by the container, so it runs under both.
-          borderBottomWidth: trailingAction ? 0 : 1,
-          borderBottomColor: colors.divider,
+          borderBottomWidth: trailingAction ? 0 : HAIRLINE,
+          borderBottomColor: colors.separator,
           transform: [{ scale }],
         }}
       >
@@ -62,7 +63,7 @@ export function ListItem({ title, subtitle, leading, trailing, trailingAction, o
   );
   if (!trailingAction) return row;
   return (
-    <View style={{ flexDirection: 'row', alignItems: 'center', borderBottomWidth: 1, borderBottomColor: colors.divider }}>
+    <View style={{ flexDirection: 'row', alignItems: 'center', borderBottomWidth: HAIRLINE, borderBottomColor: colors.separator }}>
       <View style={{ flex: 1 }}>{row}</View>
       <Pressable
         accessibilityRole="button"

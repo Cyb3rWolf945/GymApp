@@ -3,6 +3,7 @@ import { AccessibilityInfo, Animated, Modal, PanResponder, Platform, Pressable, 
 import { en } from '../copy/en';
 import { useReducedMotion } from '../motion';
 import { useBreakpoint, useTheme } from '../theme';
+import { MaterialLayers, webBlurStyle } from './Material';
 import { type SheetSnap, escapeClosesSheet, settleSheet, sheetHeights, toggleSnap } from './logic';
 import { Text } from './Text';
 
@@ -49,7 +50,7 @@ function useFocusOnOpen(visible: boolean, focusKey?: string) {
 }
 
 export function BottomSheet({ visible, onClose, title, closeLabel = 'Close', dismissOnBackdrop = true, dialogFrom = 'expanded', dialogMaxWidth = 520, footer, tall = false, openFull = false, focusKey, children }: Props) {
-  const { colors, radius, spacing } = useTheme();
+  const { colors, materials, radius, spacing } = useTheme();
   const bp = useBreakpoint();
   const focusRef = useFocusOnOpen(visible, focusKey);
   const reduced = useReducedMotion();
@@ -138,7 +139,9 @@ export function BottomSheet({ visible, onClose, title, closeLabel = 'Close', dis
           maxHeight: '90%',
           ...(sheetHeight ? { height: sheetHeight } : null),
           transform: [{ translateY: drag }],
-          backgroundColor: colors.surface,
+          // A "thick" material: translucent and blurred (backdrop-filter on the web, expo-blur on phones), clipped to the corners.
+          overflow: 'hidden',
+          ...(webBlurStyle(materials.thick.blur) ?? null),
           borderTopLeftRadius: radius.lg,
           borderTopRightRadius: radius.lg,
           padding: spacing.xl,
@@ -146,6 +149,7 @@ export function BottomSheet({ visible, onClose, title, closeLabel = 'Close', dis
           gap: spacing.lg,
         }}
       >
+        <MaterialLayers thickness="thick" />
         {/* The handle: drag it, or press it (or Enter/Space) to switch between the two heights. */}
         <View
           {...handle.panHandlers}
