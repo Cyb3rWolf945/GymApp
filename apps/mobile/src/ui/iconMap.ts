@@ -37,6 +37,7 @@ export const SF_SYMBOLS: Record<string, SFSymbol> = {
   'chevron-forward': 'chevron.right',
   'clipboard-outline': 'doc.on.clipboard',
   close: 'xmark',
+  'close-circle': 'xmark.circle.fill',
   'cloud-offline': 'icloud.slash',
   'cloudy-night-outline': 'cloud.moon',
   code: 'chevron.left.forwardslash.chevron.right',

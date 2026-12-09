@@ -88,3 +88,11 @@ One `Icon` component, one weight. **iOS draws SF Symbols** (`expo-symbols`, regu
 - **Lists:** `ListSection grouped` is the iOS inset grouped list: a small uppercase section header over one rounded card (grouped surface, no outline) with hairlines inset from the left, after the icon.
 
 _Contrast is enforced by `src/theme/theme.test.ts` for both schemes._
+
+## Controls (iOS look, part 3)
+- **Button** (`ui/Button`): `primary` (filled accent), `tinted` (accent-subtle fill, accent text), `secondary` (grey fill, no border), `ghost` (plain accent text), `danger` (filled red). Sizes in `BUTTON_SIZES`: small 34, medium 44 (capsule), large 52. Pressed = opacity `PRESSED_OPACITY` (0.7), hit slop `BUTTON_HIT_SLOP`. Only the large primary button glows.
+- **Switch** (`ui/Switch`): native `Switch` on iOS; a 51×31 animated switch with `role="switch"` on Android/web. Off track is `SWITCH_OFF_MIX` between background and secondary label (≥3:1 in both schemes).
+- **SegmentedControl**: grey rounded track, raised thumb (`elevation.low`), no border.
+- **SearchField** (`ui/SearchField`): magnifier, rounded grey fill, clear button (`common.clearText`) once there is text.
+- **WheelPicker** (`ui/WheelPicker`): scroll-snap wheel, rows 44 high, 5 visible; arrow keys on web, adjustable for screen readers.
+- **ListRow / ListSection**: `subtitle`, `iconTone` (accent, red, green, orange, blue: filled square with a light glyph), and `footer` text under a section.

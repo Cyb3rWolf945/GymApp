@@ -10,10 +10,14 @@ export interface Segment<T extends string> {
   label: string;
 }
 
-/** A pill of options (Days / Weeks / Months / All) with a highlight that slides to the chosen one; with reduced motion it jumps. */
+/**
+ * An iOS segmented control: a rounded grey track with a raised thumb that slides to the chosen option (a white thumb in light, a lifted grey
+ * one in dark), the chosen label in the strong text colour; with reduced motion the thumb jumps.
+ */
 export function SegmentedControl<T extends string>({ options, value, onChange, label }: { options: readonly Segment<T>[]; value: T; onChange: (v: T) => void; label: string }) {
-  const { colors, radius, spacing, minTapTarget } = useTheme();
+  const { colors, radius, spacing, minTapTarget, scheme, elevation } = useTheme();
   const reduced = useReducedMotion();
+  const thumb = scheme === 'dark' ? colors.border : colors.secondaryGroupedBackground;
   const [width, setWidth] = useState(0);
   const index = segmentIndex(options.map((o) => o.value), value);
   const { left, width: share } = segmentHighlight(options.length, index);
@@ -25,8 +29,8 @@ export function SegmentedControl<T extends string>({ options, value, onChange, l
   }, [left, width, reduced, x]);
   const onLayout = (e: LayoutChangeEvent) => setWidth(e.nativeEvent.layout.width - 8);
   return (
-    <View accessibilityRole="radiogroup" accessibilityLabel={label} onLayout={onLayout} style={{ flexDirection: 'row', padding: 4, borderRadius: radius.pill, backgroundColor: colors.surfaceAlt, borderWidth: 1, borderColor: colors.border }}>
-      {width > 0 ? <Animated.View style={{ position: 'absolute', top: 4, bottom: 4, left: 4, width: width * share, borderRadius: radius.pill, backgroundColor: colors.accent, transform: [{ translateX: x }] }} /> : null}
+    <View accessibilityRole="radiogroup" accessibilityLabel={label} onLayout={onLayout} style={{ flexDirection: 'row', padding: 4, borderRadius: radius.sm, backgroundColor: colors.surfaceAlt }}>
+      {width > 0 ? <Animated.View style={[{ position: 'absolute', top: 4, bottom: 4, left: 4, width: width * share, borderRadius: radius.sm - 2, backgroundColor: thumb, transform: [{ translateX: x }] }, elevation.low]} /> : null}
       {options.map((o, i) => {
         const selected = i === index;
         return (
@@ -46,7 +50,7 @@ export function SegmentedControl<T extends string>({ options, value, onChange, l
             }}
             style={{ flex: 1, minHeight: minTapTarget - 8, paddingHorizontal: spacing.sm, alignItems: 'center', justifyContent: 'center' }}
           >
-            <Text variant="bodyStrong" numberOfLines={1} style={{ color: selected ? colors.onAccent : colors.muted }}>{o.label}</Text>
+            <Text variant="bodyStrong" numberOfLines={1} style={{ color: selected ? colors.label : colors.secondaryLabel }}>{o.label}</Text>
           </Pressable>
         );
       })}

@@ -1,18 +1,27 @@
 import { en } from '../../../src/copy/en';
 import { useWeeklyAdaptSetting } from '../../../src/plan/weekly';
-import { Button, PageHeader, Screen, Text } from '../../../src/ui';
+import { ListRow, ListSection, PageHeader, Screen, Switch, Text } from '../../../src/ui';
 
 const t = en.home;
 
-/** Settings → Weekly plan update: adapt the plan after each check-in, on or off. */
+/** Settings → Weekly plan update: adapt the plan after each check-in, on or off (an iOS switch row). */
 export default function WeeklySettings() {
   const weekly = useWeeklyAdaptSetting();
   return (
     <Screen variant="reading">
       <PageHeader title={t.weekly.settingsTitle} />
       <Text tone="muted">{t.weekly.settingsBody}</Text>
-      {weekly.enabled ? <Text variant="small" tone="accent">{t.weekly.enabledNote}</Text> : null}
-      {weekly.enabled !== null ? <Button label={weekly.enabled ? t.weekly.off : t.weekly.on} variant="secondary" loading={weekly.busy} onPress={() => void weekly.toggle()} /> : null}
+      {weekly.enabled !== null ? (
+        <ListSection grouped footer={weekly.enabled ? t.weekly.enabledNote : undefined}>
+          <ListRow
+            icon="sync-outline"
+            iconTone="green"
+            label={t.weekly.switchLabel}
+            last
+            trailing={<Switch label={t.weekly.switchLabel} value={weekly.enabled} disabled={weekly.busy} onValueChange={() => void weekly.toggle()} />}
+          />
+        </ListSection>
+      ) : null}
       {weekly.error ? <Text tone="danger" accessibilityRole="alert">{t.weekly.error}</Text> : null}
     </Screen>
   );

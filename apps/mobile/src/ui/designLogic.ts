@@ -38,3 +38,44 @@ export function ringFraction(value: number, goal: number): number {
 
 /** A whole-number percentage for the middle of a ring. */
 export const ringPercent = (value: number, goal: number): number => Math.round(ringFraction(value, goal) * 100);
+
+// ---- iOS controls (iOS look, part 3)
+
+export type ButtonSize = 'small' | 'medium' | 'large';
+/** iOS button sizes: the visible height, the corner shape and the text style. Small and medium are capsules, large a rounded rectangle. */
+export const BUTTON_SIZES: Record<ButtonSize, { minHeight: number; paddingX: number; capsule: boolean; fontSize: number; lineHeight: number }> = {
+  small: { minHeight: 34, paddingX: 14, capsule: true, fontSize: 15, lineHeight: 20 },
+  medium: { minHeight: 44, paddingX: 18, capsule: true, fontSize: 17, lineHeight: 22 },
+  large: { minHeight: 52, paddingX: 24, capsule: false, fontSize: 17, lineHeight: 22 },
+};
+/** A pressed button dims to this opacity (iOS dims instead of changing colour). */
+export const PRESSED_OPACITY = 0.7;
+/** Extra reach around a control so a small button is still a 44-point tap target. */
+export const BUTTON_HIT_SLOP = 5;
+
+/** The size of a switch (iOS: 51 × 31 with a 27 point thumb) and how far the thumb travels. */
+export const SWITCH = { width: 51, height: 31, thumb: 27, inset: 2 } as const;
+export const switchTravel = SWITCH.width - SWITCH.thumb - SWITCH.inset * 2;
+/** How much of the secondary label colour the off track takes over the page colour: enough for 3:1 against the page in both themes. */
+export const SWITCH_OFF_MIX = 0.75;
+
+// ---- wheel picker
+
+/** The row a wheel stopped on, from its scroll offset (clamped to the list). */
+export function wheelIndexAt(offset: number, itemHeight: number, count: number): number {
+  if (count <= 0 || !(itemHeight > 0)) return 0;
+  return clamp(Math.round(offset / itemHeight), 0, count - 1);
+}
+/** The scroll offset that puts row `index` in the middle of the wheel. */
+export const wheelOffset = (index: number, itemHeight: number): number => Math.max(0, index) * itemHeight;
+/** The next row for an arrow key or an accessibility action: stops at both ends (a wheel does not wrap). */
+export const wheelStep = (index: number, dir: 1 | -1, count: number): number => clamp(index + dir, 0, Math.max(0, count - 1));
+
+/** The numbers of a wheel: `min` to `max` in `step`s, rounded to the step's decimals (no 0.30000000000000004). */
+export function wheelNumbers(min: number, max: number, step: number): number[] {
+  if (!(step > 0) || max < min) return [];
+  const decimals = (String(step).split('.')[1] ?? '').length;
+  const out: number[] = [];
+  for (let i = 0; min + i * step <= max + 1e-9; i++) out.push(Number((min + i * step).toFixed(decimals)));
+  return out;
+}

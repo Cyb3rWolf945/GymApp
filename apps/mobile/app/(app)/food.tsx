@@ -9,7 +9,7 @@ import { type IngredientHit, addFoodLogs, deleteFoodLog, fetchFoodLogs, fetchRec
 import { PlanDataProvider, usePlanData } from '../../src/home/usePlanData';
 import { FocusFade } from '../../src/motion';
 import { useTheme } from '../../src/theme';
-import { BottomSheet, Button, Card, Chip, EmptyState, ListItem, PageHeader, ProgressRing, Screen, StatTile, Text, TextField, useToast } from '../../src/ui';
+import { BottomSheet, Button, Card, Chip, EmptyState, ListItem, PageHeader, ProgressRing, Screen, SearchField, StatTile, Text, TextField, useToast } from '../../src/ui';
 
 const f = en.food;
 
@@ -210,7 +210,7 @@ function AddFoodSheet({ visible, recent, onClose, onSaved }: { visible: boolean;
         </>
       ) : (
         <>
-          <TextField value={text} onChangeText={setText} accessibilityLabel={f.searchLabel} placeholder={f.searchPlaceholder} autoCorrect={false} style={{ minHeight: 52 }} />
+          <SearchField value={text} onChangeText={setText} accessibilityLabel={f.searchLabel} placeholder={f.searchPlaceholder} />
           {error ? <Text tone="danger" accessibilityRole="alert">{error}</Text> : null}
           {hits !== null && hits.length === 0 ? <Text tone="muted">{f.noResults}</Text> : null}
           {hits?.map((h) => (

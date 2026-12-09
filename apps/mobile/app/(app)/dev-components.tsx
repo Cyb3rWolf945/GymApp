@@ -6,8 +6,9 @@ import { galleryEnabled } from '../../src/dev/gallery';
 import { type Scheme, ThemeProvider, useTheme } from '../../src/theme';
 import {
   Button, Card, Chip, DayChips, HeroCard, IconAction, ListRow, ListSection, PageHeader, PillButton, ProgressBar, ProgressRing, PromoBanner, Screen,
-  SegmentedControl, StatGrid, StatTile, Text,
+  SearchField, SegmentedControl, StatGrid, StatTile, Switch, Text, WheelPicker,
 } from '../../src/ui';
+import { wheelNumbers } from '../../src/ui/designLogic';
 
 const CHIPS: WeekChip[] = [
   { day: 'mon', state: 'done', today: false },
@@ -39,6 +40,9 @@ function PanelBody({ scheme, children }: { scheme: Scheme; children: ReactNode }
 
 function Samples() {
   const [period, setPeriod] = useState<'days' | 'weeks' | 'all'>('weeks');
+  const [on, setOn] = useState(true);
+  const [query, setQuery] = useState('');
+  const [reps, setReps] = useState(8);
   return (
     <>
       <PageHeader title="Page title" subtitle="A short subtitle" actions={[{ icon: 'notifications-outline', label: 'Notifications', onPress: () => undefined, badge: true }, { icon: 'share-outline', label: 'Share', onPress: () => undefined }]} />
@@ -55,6 +59,19 @@ function Samples() {
         <ListRow icon="person-outline" label="Profile" value="A long value that is cut with an ellipsis at the end" onPress={() => undefined} />
         <ListRow icon="contrast-outline" label="Appearance" value="System" onPress={() => undefined} last />
       </ListSection>
+      <ListSection title="Controls" grouped footer="A switch row, a search field and a wheel picker.">
+        <ListRow icon="notifications-outline" iconTone="red" label="Reminders" subtitle="One a day, never on rest days" trailing={<Switch label="Reminders" value={on} onValueChange={setOn} />} />
+        <ListRow icon="sync-outline" iconTone="green" label="Weekly update" value="On" onPress={() => undefined} last />
+      </ListSection>
+      <SearchField value={query} onChangeText={setQuery} accessibilityLabel="Search" />
+      <View style={{ flexDirection: 'row', gap: 8, flexWrap: 'wrap', alignItems: 'center' }}>
+        <Button label="Filled" size="medium" onPress={() => undefined} />
+        <Button label="Tinted" size="medium" variant="tinted" onPress={() => undefined} />
+        <Button label="Grey" size="medium" variant="secondary" onPress={() => undefined} />
+        <Button label="Plain" size="medium" variant="ghost" onPress={() => undefined} />
+        <Button label="Delete" size="small" variant="danger" onPress={() => undefined} />
+      </View>
+      <WheelPicker label="Reps" value={reps} onChange={setReps} items={wheelNumbers(1, 30, 1).map((n) => ({ value: n, label: String(n) }))} />
       <PromoBanner icon="ribbon-outline" title="Try Pro free" body="A plain offer, no countdown." actionLabel="See plans" onAction={() => undefined} />
       <PillButton label="Start workout" icon="arrow-forward" onPress={() => undefined} />
       <Card style={{ gap: 12 }}>
