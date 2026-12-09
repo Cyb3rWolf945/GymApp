@@ -1,4 +1,4 @@
-import { isNetworkFailure, summarizeSubscription, type SubscriptionSummary, type Allergen, type FoodPreference, type PreferenceKind, type JobRow, type PlanPriceRow, resolvePrices, type Currency, parseCurrency, type ShoppingRecipe, type PlanKind, type RecipeCandidate, PLAN_KINDS, deriveAllergens, expandEquipment, trainingSet, type EditableRecipe, type IngredientEditRow, type IngredientFacts } from '@gymapp/shared';
+import { isNetworkFailure, summarizeSubscription, type SubscriptionSummary, type Allergen, type Diet, type FoodPreference, type PreferenceKind, type JobRow, type PlanPriceRow, resolvePrices, type Currency, parseCurrency, type ShoppingRecipe, type PlanKind, type RecipeCandidate, PLAN_KINDS, deriveAllergens, expandEquipment, trainingSet, type EditableRecipe, type IngredientEditRow, type IngredientFacts } from '@gymapp/shared';
 import { supabase } from '../supabase';
 import { queueMealSwap } from './mealSwapQueue';
 
@@ -77,6 +77,73 @@ export async function fetchAccess(feature: string): Promise<boolean> {
   return !error && data === true;
 }
 
+// ---------- meal drafts: meals the user asked for that no library recipe matched. Own rows (RLS), read like recipes by slug.
+
+export interface DraftRow {
+  slug: string;
+  name: string;
+  instructions: string | null;
+  diet: Diet;
+  allergens: Allergen[];
+  kcal: number;
+  protein_g: number;
+  carbs_g: number;
+  fat_g: number;
+  meal_types: string[] | null;
+  items: { name: string; grams: number; category: string | null }[];
+}
+const DRAFT_COLUMNS = 'slug,name,instructions,diet,allergens,kcal,protein_g,carbs_g,fat_g,items';
+
+/** The user's drafts (all of them, or those with these slugs). Never throws: a missing table or no connection means no drafts. */
+export async function fetchMealDrafts(slugs?: readonly string[]): Promise<DraftRow[]> {
+  const drafts = slugs?.filter((s) => s.startsWith('draft-'));
+  if (drafts && drafts.length === 0) return [];
+  try {
+    const q = supabase.from('meal_drafts').select(DRAFT_COLUMNS);
+    const { data, error } = await (drafts ? q.in('slug', drafts) : q.order('created_at', { ascending: false }).limit(50));
+    if (error) return [];
+    return ((data ?? []) as unknown as DraftRow[]).map((r) => ({ ...r, kcal: Number(r.kcal), protein_g: Number(r.protein_g), carbs_g: Number(r.carbs_g), fat_g: Number(r.fat_g) }));
+  } catch {
+    return [];
+  }
+}
+
+/** A draft as a library recipe: the same shape, so the swap options, the plan and the checks treat it like any recipe. */
+export const draftCandidate = (d: DraftRow): RecipeCandidate => ({
+  slug: d.slug,
+  name: d.name,
+  diet: d.diet,
+  kcal: d.kcal,
+  protein_g: d.protein_g,
+  carbs_g: d.carbs_g,
+  fat_g: d.fat_g,
+  allergens: d.allergens ?? [],
+  meal_types: d.meal_types ?? [],
+  ingredients: [...d.items].sort((a, b) => b.grams - a.grams).map((i) => i.name),
+}) as RecipeCandidate;
+
+export type MealDraftResult =
+  | { status: 'ok'; slug: string; name: string }
+  | { status: 'no_plan' | 'limit' | 'blocked' | 'no_result' | 'bad_request' | 'error'; message: string | null };
+
+/** Ask the `meal-draft` function for a meal built from our ingredients. Never throws; `message` is the server's own sentence when it sent one. */
+export async function requestMealDraft(request: string, slotName: string, slotKcal: number): Promise<MealDraftResult> {
+  const { data, error } = await supabase.functions.invoke('meal-draft', { body: { request, slotName, slotKcal } });
+  if (error) {
+    const ctx = (error as { context?: Response }).context;
+    const message = ctx ? (((await ctx.json().catch(() => null)) as { error?: string } | null)?.error ?? null) : null;
+    const status = ctx?.status;
+    if (status === 402) return { status: 'no_plan', message };
+    if (status === 429) return { status: 'limit', message };
+    if (status === 451) return { status: 'blocked', message };
+    if (status === 422) return { status: 'no_result', message };
+    if (status === 400) return { status: 'bad_request', message };
+    return { status: 'error', message: null };
+  }
+  const draft = (data as { draft?: { slug?: string; name?: string } } | null)?.draft;
+  return draft?.slug && draft.name ? { status: 'ok', slug: draft.slug, name: draft.name } : { status: 'error', message: null };
+}
+
 /** Catalog names (and equipment) for the slugs in a plan. */
 export async function fetchCatalogNames(exerciseSlugs: string[], recipeSlugs: string[]) {
   const [ex, rc] = await Promise.all([
@@ -86,6 +153,8 @@ export async function fetchCatalogNames(exerciseSlugs: string[], recipeSlugs: st
   const exerciseNames = new Map(((ex.data ?? []) as { slug: string; name: string; equipment: string | null }[]).map((e) => [e.slug, e.name]));
   const exerciseBodyweight = new Map(((ex.data ?? []) as { slug: string; equipment: string | null }[]).map((e) => [e.slug, e.equipment === 'bodyweight']));
   const recipes = ((rc.data ?? []) as Omit<RecipeCandidate, 'allergens'>[]).map((r) => ({ ...r, allergens: [] })) as RecipeCandidate[];
+  // Meals the user asked for (drafts) are recipes too.
+  recipes.push(...(await fetchMealDrafts(recipeSlugs)).map(draftCandidate));
   return { exerciseNames, exerciseBodyweight, recipes };
 }
 
@@ -128,7 +197,8 @@ export async function fetchRecipeLibrary(): Promise<RecipeCandidate[]> {
     .from('recipes')
     .select('slug,name,diet,kcal,protein_g,carbs_g,fat_g,meal_types,prep_minutes,cost_tier,recipe_ingredients(grams,ingredients(name,allergens))');
   if (error) throw error;
-  return ((data ?? []) as unknown as (Omit<RecipeCandidate, 'allergens' | 'ingredients'> & { recipe_ingredients: LibraryJoin })[]).map(({ recipe_ingredients, ...r }) => {
+  const drafts = (await fetchMealDrafts()).map(draftCandidate);
+  return [...((data ?? []) as unknown as (Omit<RecipeCandidate, 'allergens' | 'ingredients'> & { recipe_ingredients: LibraryJoin })[]).map(({ recipe_ingredients, ...r }) => {
     const rows = (recipe_ingredients ?? []).filter((i) => i.ingredients);
     return {
       ...r,
@@ -136,7 +206,7 @@ export async function fetchRecipeLibrary(): Promise<RecipeCandidate[]> {
       // Biggest first: the first one is the recipe's main ingredient (used for variety in the options).
       ingredients: [...rows].sort((a, b) => Number(b.grams ?? 0) - Number(a.grams ?? 0)).map((i) => i.ingredients!.name),
     };
-  });
+  }), ...drafts];
 }
 
 export interface RecipeDetail {
@@ -159,7 +229,10 @@ export async function fetchRecipeDetail(slug: string): Promise<RecipeDetail | nu
     .eq('slug', slug)
     .maybeSingle();
   if (error) throw error;
-  if (!data) return null;
+  if (!data) {
+    const [d] = await fetchMealDrafts([slug]);
+    return d ? { slug: d.slug, name: d.name, instructions: d.instructions, servings: 1, kcal: d.kcal, protein_g: d.protein_g, carbs_g: d.carbs_g, fat_g: d.fat_g, allergens: d.allergens ?? [], ingredients: [...d.items].sort((a, b) => b.grams - a.grams).map((i) => ({ name: i.name, grams: i.grams })) } : null;
+  }
   const { recipe_ingredients, ...r } = data as unknown as Omit<RecipeDetail, 'allergens' | 'ingredients'> & { recipe_ingredients: IngredientJoin };
   const rows = (recipe_ingredients ?? []).filter((i) => i.ingredients);
   return {
@@ -228,7 +301,7 @@ export async function fetchShoppingRecipes(slugs: string[]): Promise<Map<string,
     .in('slug', slugs);
   if (error) throw error;
   type Row = { slug: string; servings: number; recipe_ingredients: { grams: number; ingredients: { name: string; category: string | null } | null }[] };
-  return new Map(
+  const found = new Map<string, ShoppingRecipe>(
     ((data ?? []) as unknown as Row[]).map((r) => [
       r.slug,
       {
@@ -237,6 +310,8 @@ export async function fetchShoppingRecipes(slugs: string[]): Promise<Map<string,
       },
     ]),
   );
+  for (const d of await fetchMealDrafts(slugs.filter((x) => !found.has(x)))) found.set(d.slug, { servings: 1, ingredients: d.items.map((i) => ({ name: i.name, category: i.category, grams: i.grams })) });
+  return found;
 }
 
 export async function fetchCheckedItems(jobId: string): Promise<string[]> {
@@ -384,7 +459,7 @@ export async function fetchEditableRecipes(slugs: string[]): Promise<Map<string,
     .in('slug', slugs);
   if (error) throw error;
   type Row = { slug: string; name: string; servings: number; kcal: number | null; protein_g: number | null; carbs_g: number | null; fat_g: number | null; recipe_ingredients: { grams: number; ingredients: { name: string; category: string | null } | null }[] };
-  return new Map(
+  const editable = new Map<string, EditableRecipe>(
     ((data ?? []) as unknown as Row[]).map((r) => [
       r.slug,
       {
@@ -399,6 +474,10 @@ export async function fetchEditableRecipes(slugs: string[]): Promise<Map<string,
       },
     ]),
   );
+  for (const d of await fetchMealDrafts(slugs.filter((x) => !editable.has(x)))) {
+    editable.set(d.slug, { slug: d.slug, name: d.name, servings: 1, kcal: d.kcal, protein_g: d.protein_g, carbs_g: d.carbs_g, fat_g: d.fat_g, ingredients: d.items.map((it) => ({ name: it.name, category: it.category, grams: it.grams })) });
+  }
+  return editable;
 }
 
 /** The user's ingredient swaps for a nutrition plan job (own rows, RLS). */

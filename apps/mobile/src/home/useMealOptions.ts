@@ -22,6 +22,12 @@ export interface OptionSources {
   avoids: string[];
 }
 
+/** Fetch the library again (a new meal was made for the user): the next options include it. */
+export const refreshRecipeLibrary = (): Promise<RecipeCandidate[]> => {
+  library = null;
+  return loadLibrary();
+};
+
 /** The recipe library (one fetch per session), for screens that need a recipe the plan does not list yet. */
 export const getRecipeLibrary = (): Promise<RecipeCandidate[]> => loadLibrary();
 

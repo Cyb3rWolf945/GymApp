@@ -950,6 +950,10 @@ export const en = {
     requestPlaceholder: 'Chicken wrap with avocado',
     requestFind: 'Find meals',
     requestNone: 'No recipe matches yet. Try other words.',
+    draftBody: 'Or we can build it from our ingredients, scaled to this meal, and safe for your diet and allergies.',
+    draftMake: 'Make this meal',
+    draftMade: (name: string) => `Made ${name}.`,
+    draftError: "Couldn't make that meal. Try other words.",
     editIngredients: 'Edit ingredients',
     ingredients: {
       title: (meal: string) => `Edit ${meal}`,

@@ -110,3 +110,31 @@ test('Profile has an entry that leads to the food preferences', async ({ page })
   await expect(page).toHaveURL(/\/nutrition/);
   await expect(card(page).getByLabel(f.fieldLabel)).toBeVisible();
 });
+
+// #271: nothing in the library matches, so the meal is built from our ingredients (the server checks allergies and diet and scales it).
+test('a request with no match can be made: it shows up first, scaled to the slot, and goes into the plan', async ({ page }) => {
+  const backend = await nutrition(page);
+  await dinnerSwap(page).click();
+  await page.getByLabel(n.requestLabel).filter({ visible: true }).fill('pancakes');
+  await button(page, n.requestFind).filter({ visible: true }).click();
+  await expect(shown(page, n.requestNone)).toBeVisible();
+  await button(page, n.draftMake).filter({ visible: true }).click();
+  await expect.poll(() => backend.functionCalls.filter((c) => c === 'meal-draft').length).toBe(1);
+  const pick = page.getByRole('button', { name: /^Use Pancakes/ }).filter({ visible: true });
+  await expect(pick).toBeVisible();
+  await pick.click();
+  await expect.poll(() => backend.state.mealSwaps.length).toBe(1);
+  expect(backend.state.mealSwaps[0]).toMatchObject({ to_slug: 'draft-aaaa11112222', meal_index: 2 });
+  await expect(shown(page, n.swapDone('Pancakes'))).toBeVisible();
+});
+
+test('when the meal cannot be made the server says why, and nothing is added', async ({ page }) => {
+  const backend = await nutrition(page);
+  backend.state.rpc['meal-draft'] = 429;
+  await dinnerSwap(page).click();
+  await page.getByLabel(n.requestLabel).filter({ visible: true }).fill('pancakes');
+  await button(page, n.requestFind).filter({ visible: true }).click();
+  await button(page, n.draftMake).filter({ visible: true }).click();
+  await expect(shown(page, "You've used this month's new meals.")).toBeVisible();
+  expect(backend.state.mealDrafts).toHaveLength(0);
+});

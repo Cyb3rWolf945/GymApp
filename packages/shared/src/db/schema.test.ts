@@ -25,7 +25,7 @@ beforeAll(async () => {
 afterAll(() => db.close());
 
 const userTables = ['workout_plans','workout_days','planned_exercises','workout_sessions','set_logs',
-  'nutrition_plans','meals','shopping_list_items','body_metrics','profiles','entitlements','generation_jobs','memory_facts','plan_swaps','exercise_edits','meal_swaps','meal_ingredient_edits','food_preferences','food_logs','consent_records','push_tokens','weekly_checkins'];
+  'nutrition_plans','meals','shopping_list_items','body_metrics','profiles','entitlements','generation_jobs','memory_facts','plan_swaps','exercise_edits','meal_swaps','meal_ingredient_edits','food_preferences','meal_drafts','food_logs','consent_records','push_tokens','weekly_checkins'];
 const adminTables = ['ai_call_logs','guardrail_events','analytics_events','admins','admin_audit_log',
   'prompt_versions','eval_runs','ad_creatives','ad_insights_daily','cost_entries','revenue_daily','stripe_events','mrr_daily','stripe_webhook_failures'];
 const catalog = ['exercises','exercise_muscles','recipes','ingredients','recipe_ingredients','plan_prices'];
@@ -608,5 +608,36 @@ describe('meal_ingredient_edits (#215)', () => {
     await asUser(db, U1, () => db.query(add(U1, J1, 'Chicken', 'Tofu')));
     await db.exec(`delete from public.generation_jobs where id = '${J1}'`);
     expect((await db.query(`select 1 from public.meal_ingredient_edits where user_id = '${U1}'`)).rows).toHaveLength(0);
+  });
+});
+
+describe('meal_drafts (#271)', () => {
+  const U1 = '00000000-0000-0000-0000-0000000000a1';
+  const U2 = '00000000-0000-0000-0000-0000000000a2';
+  const row = (u: string, slug: string, items = `'[{"name":"Egg","grams":100},{"name":"Spinach","grams":80}]'`) =>
+    `insert into public.meal_drafts(user_id, slug, name, request, source, items, diet, kcal) values ('${u}', '${slug}', 'Egg bowl', 'egg bowl', 'builder', ${items}::jsonb, 'vegetarian', 300)`;
+  it('users read and delete only their own drafts, and cannot create or change them (only the function can)', async () => {
+    await db.exec(`insert into auth.users(id) values ('${U1}'), ('${U2}') on conflict do nothing`);
+    await db.exec(row(U1, 'draft-aaaa1111'));
+    await db.exec(row(U2, 'draft-bbbb2222'));
+    const mine = await asUser(db, U1, async () => (await db.query<{ slug: string }>('select slug from public.meal_drafts')).rows);
+    expect(mine).toEqual([{ slug: 'draft-aaaa1111' }]);
+    await expect(asUser(db, U1, () => db.query(row(U1, 'draft-cccc3333')))).rejects.toThrow(/permission denied/);
+    await expect(asUser(db, U1, () => db.query(`update public.meal_drafts set name = 'x' where user_id = '${U1}'`))).rejects.toThrow(/permission denied/);
+    await asUser(db, U1, () => db.query(`delete from public.meal_drafts where user_id = '${U2}'`));
+    expect((await db.query(`select 1 from public.meal_drafts where user_id = '${U2}'`)).rows).toHaveLength(1);
+    await asUser(db, U1, () => db.query(`delete from public.meal_drafts where slug = 'draft-aaaa1111'`));
+    expect((await db.query(`select 1 from public.meal_drafts where user_id = '${U1}'`)).rows).toHaveLength(0);
+  });
+  it('refuses a bad slug, a one-item meal, an unknown allergen and a duplicate slug', async () => {
+    await expect(db.exec(row(U1, 'pasta'))).rejects.toThrow(/check constraint/);
+    await expect(db.exec(row(U1, 'draft-dddd4444', `'[{"name":"Egg","grams":100}]'`))).rejects.toThrow(/check constraint/);
+    await expect(db.exec(`insert into public.meal_drafts(user_id, slug, name, request, source, items, diet, kcal, allergens) values ('${U1}', 'draft-eeee5555', 'Egg bowl', 'egg bowl', 'builder', '[{"name":"Egg","grams":100},{"name":"Spinach","grams":80}]'::jsonb, 'vegetarian', 300, '{peanut}')`)).rejects.toThrow(/check constraint/);
+    await db.exec(row(U1, 'draft-ffff6666'));
+    await expect(db.exec(row(U2, 'draft-ffff6666'))).rejects.toThrow(/duplicate key/);
+  });
+  it('a meal draft is a kind of generation job', async () => {
+    await db.exec(`insert into public.generation_jobs(user_id, kind, status) values ('${U1}', 'meal_draft', 'done')`);
+    await expect(db.exec(`insert into public.generation_jobs(user_id, kind) values ('${U1}', 'something_else')`)).rejects.toThrow(/check constraint/);
   });
 });

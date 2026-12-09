@@ -441,6 +441,45 @@ export type Database = {
         };
         Update: Partial<Database['public']['Tables']['ingredients']['Insert']>;
       };
+      meal_drafts: {
+        Row: {
+          id: string;
+          user_id: string;
+          slug: string;
+          name: string;
+          request: string;
+          source: string;
+          slot_name: string | null;
+          instructions: string | null;
+          items: Json;
+          diet: string;
+          allergens: string[];
+          kcal: number;
+          protein_g: number;
+          carbs_g: number;
+          fat_g: number;
+          created_at: string;
+        };
+        Insert: {
+          id?: string;
+          user_id: string;
+          slug: string;
+          name: string;
+          request: string;
+          source: string;
+          slot_name?: string | null;
+          instructions?: string | null;
+          items: Json;
+          diet: string;
+          allergens?: string[];
+          kcal: number;
+          protein_g?: number;
+          carbs_g?: number;
+          fat_g?: number;
+          created_at?: string;
+        };
+        Update: Partial<Database['public']['Tables']['meal_drafts']['Insert']>;
+      };
       meal_ingredient_edits: {
         Row: {
           id: string;

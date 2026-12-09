@@ -37,7 +37,7 @@ export interface Backend {
   functionCalls: string[];
   /** Table reads made by the app, by table (to check that polling stops). */
   reads: Record<string, number>;
-  state: { entitled: boolean; jobs: unknown[]; profile: Record<string, unknown> | null; checked: string[]; /** Weights, sets and workouts from the last weeks (Progress screen, store screenshots). Off by default. */ history: Date | null; /** Answers of `rpc` calls by function name (default: an empty list). */ rpc: Record<string, unknown>; /** One workout whose sets can be corrected and deleted (History). Writes to `set_logs` / `workout_sessions` change it. */ editable: ReturnType<typeof editableWorkout> | null; /** Writes to the tables fail (no connection); reads still work. */ offline: boolean; /** Weekly check-ins already sent (`weekly-checkin` adds one). */ checkins: { week_start: string }[]; /** Tables whose reads fail with a 500 (a request that fails). Remove a name to let "Try again" succeed. */ failing: string[]; /** Milliseconds to hold table reads, by table (to see the loading skeletons). */ delay: Record<string, number>; /** What `generate-plan` does: `ok` (plans ready at once), `fail-once` (the first pair of calls end as failed jobs), `stuck` (jobs stay `running`). */ generation: 'ok' | 'fail-once' | 'stuck'; /** Meal swaps the app recorded (`meal_swaps`): inserts add a row, deletes (Undo) remove it. */ mealSwaps: Record<string, unknown>[]; /** Foods the user likes or avoids (`food_preferences`). */ foodPreferences: Record<string, unknown>[]; /** Sets and reps the user changed (`exercise_edits`): inserts add a row, deletes (Undo) remove it. */ exerciseEdits: Record<string, unknown>[]; /** Ingredient swaps in meals (`meal_ingredient_edits`): inserts add a row, deletes (Undo) remove it. */ ingredientEdits: Record<string, unknown>[]; /** Foods the user logged (`food_logs`): inserts add rows, deletes remove them. */ foodLogs: Record<string, unknown>[]; /** How many `generate-plan` calls were made, to run `fail-once` once. */ generateCalls: number; /** The Stripe billing currency of the account (`entitlements.currency`): a locked customer. Null = no customer yet. */ billingCurrency: 'usd' | 'eur' | null };
+  state: { entitled: boolean; jobs: unknown[]; profile: Record<string, unknown> | null; checked: string[]; /** Weights, sets and workouts from the last weeks (Progress screen, store screenshots). Off by default. */ history: Date | null; /** Answers of `rpc` calls by function name (default: an empty list). */ rpc: Record<string, unknown>; /** One workout whose sets can be corrected and deleted (History). Writes to `set_logs` / `workout_sessions` change it. */ editable: ReturnType<typeof editableWorkout> | null; /** Writes to the tables fail (no connection); reads still work. */ offline: boolean; /** Weekly check-ins already sent (`weekly-checkin` adds one). */ checkins: { week_start: string }[]; /** Tables whose reads fail with a 500 (a request that fails). Remove a name to let "Try again" succeed. */ failing: string[]; /** Milliseconds to hold table reads, by table (to see the loading skeletons). */ delay: Record<string, number>; /** What `generate-plan` does: `ok` (plans ready at once), `fail-once` (the first pair of calls end as failed jobs), `stuck` (jobs stay `running`). */ generation: 'ok' | 'fail-once' | 'stuck'; /** Meal swaps the app recorded (`meal_swaps`): inserts add a row, deletes (Undo) remove it. */ mealSwaps: Record<string, unknown>[]; /** Foods the user likes or avoids (`food_preferences`). */ foodPreferences: Record<string, unknown>[]; /** Sets and reps the user changed (`exercise_edits`): inserts add a row, deletes (Undo) remove it. */ exerciseEdits: Record<string, unknown>[]; /** Ingredient swaps in meals (`meal_ingredient_edits`): inserts add a row, deletes (Undo) remove it. */ ingredientEdits: Record<string, unknown>[]; /** Foods the user logged (`food_logs`): inserts add rows, deletes remove them. */ foodLogs: Record<string, unknown>[]; /** Meals the `meal-draft` function made for the user (`meal_drafts`). */ mealDrafts: Record<string, unknown>[]; /** How many `generate-plan` calls were made, to run `fail-once` once. */ generateCalls: number; /** The Stripe billing currency of the account (`entitlements.currency`): a locked customer. Null = no customer yet. */ billingCurrency: 'usd' | 'eur' | null };
   /** What the Stripe webhook would do after a successful payment. */
   completeCheckout(): void;
   writesTo(path: string): Recorded[];
@@ -88,7 +88,7 @@ export function applyFilters(rows: unknown[], params: URLSearchParams): unknown[
 }
 
 export async function installFakeBackend(page: Page, opts: { checkoutUrl: string }): Promise<Backend> {
-  const state: Backend['state'] = { entitled: false, jobs: [], profile: null, checked: [], history: null, rpc: {}, editable: null, offline: false, checkins: [], failing: [], delay: {}, generation: 'ok', generateCalls: 0, billingCurrency: null, mealSwaps: [], foodPreferences: [], exerciseEdits: [], ingredientEdits: [], foodLogs: [] };
+  const state: Backend['state'] = { entitled: false, jobs: [], profile: null, checked: [], history: null, rpc: {}, editable: null, offline: false, checkins: [], failing: [], delay: {}, generation: 'ok', generateCalls: 0, billingCurrency: null, mealSwaps: [], foodPreferences: [], exerciseEdits: [], ingredientEdits: [], foodLogs: [], mealDrafts: [] };
   const reads: Record<string, number> = {};
   const writes: Recorded[] = [];
   const functionCalls: string[] = [];
@@ -121,6 +121,7 @@ export async function installFakeBackend(page: Page, opts: { checkoutUrl: string
     exercise_edits: () => state.exerciseEdits,
     meal_ingredient_edits: () => state.ingredientEdits,
     food_logs: () => state.foodLogs,
+    meal_drafts: () => state.mealDrafts,
     ingredients: () => INGREDIENT_FACTS,
     plan_prices: () => PLAN_PRICES,
     shopping_list_items: () => state.checked.map((label) => ({ label, checked: true })),
@@ -223,6 +224,17 @@ export async function installFakeBackend(page: Page, opts: { checkoutUrl: string
           state.jobs = [...(state.jobs as { kind: string; status: string }[]).filter((j) => j.kind !== kind), doneJob(kind)];
         }
         return json(route, { jobId: doneJob(kind).id }, 202); // the id the job in state has, so a caller that follows it finds it
+      }
+      if (name === 'meal-draft') {
+        // Makes a draft sized to the slot. `state.rpc['meal-draft']` = an HTTP status makes it fail that way.
+        const asked = parseBody(req) as { request: string; slotKcal: number };
+        const forced = Number((state.rpc as Record<string, unknown>)['meal-draft'] ?? 0);
+        if (forced) return json(route, { error: forced === 451 ? "We couldn't use that text." : "You've used this month's new meals." }, forced);
+        const name = asked.request.charAt(0).toUpperCase() + asked.request.slice(1);
+        const items = [{ name: 'Oats', grams: 90, category: 'grains' }, { name: 'Egg', grams: 100, category: 'eggs' }];
+        const row = { slug: 'draft-aaaa11112222', name, instructions: 'Mix. Cook.', diet: 'vegetarian', allergens: ['egg'], kcal: asked.slotKcal, protein_g: 25, carbs_g: 60, fat_g: 15, items, created_at: new Date().toISOString() };
+        state.mealDrafts.push(row);
+        return json(route, { draft: { slug: row.slug, name, source: 'builder', kcal: row.kcal, proteinG: 25, carbsG: 60, fatG: 15, allergens: ['egg'], diet: 'vegetarian', items, instructions: row.instructions } });
       }
       if (name === 'scan-food') {
         // A plate with rice (known) and a sauce that is not in the catalogue. `state.rpc['scan-food']` = an HTTP status makes it fail that way.
