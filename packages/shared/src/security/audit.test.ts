@@ -113,7 +113,7 @@ describe('edge functions authenticate every caller', () => {
   const src = (n: string) => readFileSync(join(dir, n, 'index.ts'), 'utf8');
 
   // How each function proves who is calling. A new function must be added here on purpose.
-  const userJwt = ['barcode-lookup', 'delete-account', 'export-data', 'generate-plan', 'scan-food', 'stripe-checkout', 'stripe-portal', 'track-event', 'weekly-checkin', 'workout-feedback'];
+  const userJwt = ['barcode-lookup', 'delete-account', 'export-data', 'generate-plan', 'meal-draft', 'scan-food', 'stripe-checkout', 'stripe-portal', 'track-event', 'weekly-checkin', 'workout-feedback'];
   const serviceKey = ['daily-maintenance', 'send-reminders', 'stripe-reconcile', 'weekly-adapt'];
   const signature = ['stripe-webhook'];
 

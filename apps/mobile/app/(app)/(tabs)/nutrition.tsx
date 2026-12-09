@@ -9,10 +9,10 @@ import { FocusFade } from '../../../src/motion';
 import { en } from '../../../src/copy/en';
 import { PlanGate } from '../../../src/home/PlanGate';
 import { type PlanData, usePlanData } from '../../../src/home/usePlanData';
-import { fetchAccess, recordMealSwapOrQueue } from '../../../src/plan/api';
+import { fetchAccess, recordMealSwapOrQueue, requestMealDraft } from '../../../src/plan/api';
 import { FoodPreferences } from '../../../src/plan/FoodPreferences';
 import { IngredientsSheet, type IngredientTarget } from '../../../src/plan/IngredientsSheet';
-import { newRowId, slotOptions, useOptionSources } from '../../../src/home/useMealOptions';
+import { type OptionSources, newRowId, refreshRecipeLibrary, slotOptions, useOptionSources } from '../../../src/home/useMealOptions';
 import { trackEvent } from '../../../src/analytics/track';
 import { StarterPlanNote } from '../../../src/plan/StarterPlanNote';
 import { useTheme } from '../../../src/theme';
@@ -63,6 +63,7 @@ function Nutrition({ data }: { data: PlanData }) {
   const [dayFilter, setDayFilter] = useState<DayTypeFilter>('all');
   const [error, setError] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
+  const [making, setMaking] = useState(false);
 
   if (entitled === null) {
     return <Screen variant="dashboard"><ScreenSkeleton label={en.common.loading} /></Screen>;
@@ -83,14 +84,39 @@ function Nutrition({ data }: { data: PlanData }) {
     return i >= 0 ? i : 0;
   };
 
-  const compute = (tg: Target, wanted?: string) => {
+  const compute = (tg: Target, wanted?: string, from: OptionSources | null = sources) => {
     const inDay = plan?.days[tg.dayIndex].meals.map((m) => m.recipeSlug) ?? [];
     const cur = bySlug.get(tg.slug);
-    return slotOptions(sources, user?.id, { current: { slug: tg.slug, kcal: cur?.kcal ?? null, portions: tg.portions, proteinG: cur?.protein_g ?? null }, slotName: tg.slot, profile: data.mealProfile, usedInDay: inDay, request: wanted }, { result: data.nutritionResult, dayIndex: tg.dayIndex, mealIndex: tg.mealIndex });
+    return slotOptions(from, user?.id, { current: { slug: tg.slug, kcal: cur?.kcal ?? null, portions: tg.portions, proteinG: cur?.protein_g ?? null }, slotName: tg.slot, profile: data.mealProfile, usedInDay: inDay, request: wanted }, { result: data.nutritionResult, dayIndex: tg.dayIndex, mealIndex: tg.mealIndex });
   };
   const findRequested = () => {
     if (!target || !request.trim()) return;
     setOptions(compute(target, request));
+  };
+  /**
+   * "Make this meal": nothing in the library matched the typed words, so the server builds one from our ingredients (checked against the
+   * person's allergies and diet, scaled to this slot). It then shows up as the first option, like any recipe.
+   */
+  const makeMeal = async () => {
+    if (!target || !sources || !request.trim()) return;
+    const cur = bySlug.get(target.slug);
+    setMaking(true);
+    setError(null);
+    const r = await requestMealDraft(request.trim(), target.slot, Math.round((cur?.kcal ?? 0) * target.portions));
+    if (r.status !== 'ok') {
+      setMaking(false);
+      return setError(r.message ?? n.draftError);
+    }
+    const library = await refreshRecipeLibrary().catch(() => null);
+    setMaking(false);
+    if (!library) return setError(n.draftError);
+    const fresh = { ...sources, library };
+    const all = compute(target, undefined, fresh);
+    const made = all.find((o) => o.recipe.slug === r.slug);
+    if (!made) return setError(n.draftError);
+    setOptions([made, ...compute(target, request, fresh).filter((o) => o.recipe.slug !== r.slug)]);
+    setPrefsVersion((v) => v + 1);
+    toast.show(n.draftMade(r.name), 'success');
   };
   /** "Edit a meal": the same recipe with half a portion more or less. It is saved as a swap of the recipe for itself. */
   const changePortions = async (delta: number) => {
@@ -204,6 +230,12 @@ function Nutrition({ data }: { data: PlanData }) {
         {error ? <Text tone="danger" accessibilityRole="alert">{error}</Text> : null}
         {!options && !error ? <InlineSkeleton lines={3} label={en.common.loading} /> : null}
         {options && options.length === 0 ? <Text>{request.trim() ? n.requestNone : n.swapNone}</Text> : null}
+        {options && options.length === 0 && request.trim() ? (
+          <>
+            <Text tone="muted">{n.draftBody}</Text>
+            <Button label={n.draftMake} loading={making} onPress={() => void makeMeal()} />
+          </>
+        ) : null}
         {options?.map((o) => (
           <Button key={o.recipe.slug} label={n.swapPick(o.recipe.name)} variant="secondary" loading={saving} onPress={() => void choose(o)} />
         ))}
