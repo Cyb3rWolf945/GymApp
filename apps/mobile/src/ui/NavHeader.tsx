@@ -3,6 +3,7 @@ import { usePathname, useRouter } from 'expo-router';
 import { useAuth } from '../auth/AuthProvider';
 import { en } from '../copy/en';
 import { useTheme } from '../theme';
+import { CollapsedTitle } from './CollapsedTitle';
 import { Icon } from './Icon';
 import { Text } from './Text';
 import { navKind, type NavKind } from './navHeaderLogic';
@@ -19,17 +20,25 @@ export function useNavKind(): NavKind {
   return navKind(path, !!session);
 }
 
-export function NavHeader({ kind }: { kind: Exclude<NavKind, 'none'> }) {
-  const { spacing, radius, minTapTarget } = useTheme();
+export function NavHeader({ kind, title, collapsed = false }: { kind: Exclude<NavKind, 'none'>; title?: string | null; collapsed?: boolean }) {
+  const { colors, spacing, radius, minTapTarget } = useTheme();
   const router = useRouter();
   const goHome = () => router.replace('/');
   const goBack = () => (router.canGoBack() ? router.back() : goHome());
   const box = { minHeight: minTapTarget, minWidth: minTapTarget, alignItems: 'center', justifyContent: 'center', flexDirection: 'row', borderRadius: radius.pill } as const;
   return (
     <View testID="nav-header" style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginBottom: spacing.xs }}>
-      <Pressable testID="nav-back" accessibilityRole="button" accessibilityLabel={t.back} onPress={goBack} hitSlop={4} style={box}>
-        <Icon name="arrow-back" />
+      {/* iOS back: a chevron and "Back" in the tint colour at the top left. */}
+      <Pressable testID="nav-back" accessibilityRole="button" accessibilityLabel={t.back} onPress={goBack} hitSlop={4} style={[box, { gap: 2, paddingRight: spacing.sm, marginLeft: -spacing.sm }]}>
+        <Icon name="chevron-back" size={26} tone="accent" />
+        <Text variant="body" style={{ color: colors.tint }}>{t.backLabel}</Text>
       </Pressable>
+      {/* The small title of the bar, once the large one has scrolled away. */}
+      {title ? (
+        <View pointerEvents="none" style={{ position: 'absolute', left: 96, right: 96, alignItems: 'center' }}>
+          <CollapsedTitle title={title} visible={collapsed} />
+        </View>
+      ) : null}
       <Pressable testID="nav-home" accessibilityRole="button" accessibilityLabel={kind === 'home' ? t.goHome : t.goStart} onPress={goHome} hitSlop={4} style={[box, { gap: spacing.xs, paddingHorizontal: spacing.md }]}>
         <Icon name={kind === 'home' ? 'home-outline' : 'compass-outline'} tone="accent" size={20} />
         <Text variant="bodyStrong" tone="accent">{kind === 'home' ? t.home : t.start}</Text>

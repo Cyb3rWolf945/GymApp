@@ -169,7 +169,7 @@ export function BottomSheet({ visible, onClose, title, closeLabel = 'Close', dis
           } as object)}
           style={{ alignSelf: 'center', minWidth: 72, minHeight: 28, alignItems: 'center', justifyContent: 'center', marginTop: -spacing.md, marginBottom: -spacing.xs }}
         >
-          <View style={{ width: 40, height: 4, borderRadius: 2, backgroundColor: colors.divider }} />
+          <View style={{ width: 36, height: 5, borderRadius: 3, backgroundColor: colors.tertiaryLabel, opacity: 0.6 }} />
         </View>
         {title ? <Text variant="heading" accessibilityRole="header">{title}</Text> : null}
         <ScrollView style={sheetHeight ? { flex: 1 } : undefined} keyboardShouldPersistTaps="handled" contentContainerStyle={{ gap: spacing.lg }}>{children}</ScrollView>

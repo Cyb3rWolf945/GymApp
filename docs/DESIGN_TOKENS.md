@@ -79,4 +79,12 @@ One `Icon` component, one weight. **iOS draws SF Symbols** (`expo-symbols`, regu
 - **Corner radii** like iOS: `sm` 10, `md` 12 (cards and fields), `lg` 16 (sheets and large cards), `xl` 24, `pill`.
 - **Separators**: hairlines (`HAIRLINE` = `StyleSheet.hairlineWidth`, `<Separator>`) in the `separator` colour. List rows use them.
 
+## Navigation (iOS look, part 2)
+
+- **Tab bar (phones):** docked to the bottom edge, full width, a thick material with a hairline on top (`src/nav/TabBar.tsx`). Icon (24) over a small label (11), the tint colour on the active tab with the filled icon, and badge support (`tabBarBadge`: a number, `99+` above 99, or a dot). It does not hide while scrolling and content scrolls under it. The round action (start or resume workout, log weight) floats above the bar at the right. From 600 px wide the tabs are a left sidebar in the iOS sidebar style (grouped surface, selected row tinted).
+- **Large titles:** `PageHeader` is the large title. Once the page has scrolled past it (`LARGE_TITLE_COLLAPSE_AT`), a small centred title fades in: in a translucent bar at the top on tab pages, and between Back and Home in the back bar on other screens. Built once in `Screen`, the same on iOS, Android and the web.
+- **Back:** a chevron and "Back" in the tint colour at the top left (`NavHeader`), Home at the right. **Swipe from the left edge to go back:** native on iOS (the stack's own gesture), and on the web for touch (`EdgeSwipeBack`: starts within 20 px of the left edge, at least 72 px to the right, clearly horizontal). Android uses the system back gesture.
+- **Sheets:** a grabber (36 × 5), medium and large detents, drag down to close, on a thick material.
+- **Lists:** `ListSection grouped` is the iOS inset grouped list: a small uppercase section header over one rounded card (grouped surface, no outline) with hairlines inset from the left, after the icon.
+
 _Contrast is enforced by `src/theme/theme.test.ts` for both schemes._
