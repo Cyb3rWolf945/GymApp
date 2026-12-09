@@ -1,5 +1,5 @@
 import { type ComponentRef, type ReactNode, type Ref, useRef, useState } from 'react';
-import { ScrollView, View, type StyleProp, type ViewStyle, useWindowDimensions } from 'react-native';
+import { RefreshControl, ScrollView, View, type StyleProp, type ViewStyle, useWindowDimensions } from 'react-native';
 import { LinearGradient } from 'expo-linear-gradient';
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 import { CollapsedTitle } from './CollapsedTitle';
@@ -30,19 +30,30 @@ interface Props {
   keyboardTaps?: boolean;
   /** Ref to the scroll area, for screens that scroll to something (the first field with an error). */
   scrollRef?: Ref<ComponentRef<typeof ScrollView>>;
+  /** Pull to refresh (the native refresh control) on screens that load data. Runs the reload; the spinner shows for at least a moment. */
+  onRefresh?: () => void | Promise<void>;
   children: ReactNode;
   style?: StyleProp<ViewStyle>;
 }
 
 /** Below this window height (px) a screen's footer scrolls with its content instead of staying pinned. */
 export const SHORT_SCREEN_HEIGHT = 500;
+/** The refresh spinner stays at least this long (ms), so a fast reload still reads as done. */
+const REFRESH_MINIMUM = 600;
 
 /**
  * The page frame: dark background, safe areas, and content centred with a maximum width and padding that grows with
  * the breakpoint. On phones (`compact`) the content is as wide as the screen with the same 24 px padding screens
  * already use, so nothing changes there.
  */
-export function Screen({ variant = 'reading', scroll = true, center = false, framed = false, header, footer, keyboardTaps = false, scrollRef, children, style }: Props) {
+export function Screen({ variant = 'reading', scroll = true, center = false, framed = false, header, footer, keyboardTaps = false, scrollRef, onRefresh, children, style }: Props) {
+  const [refreshing, setRefreshing] = useState(false);
+  const refresh = onRefresh
+    ? () => {
+        setRefreshing(true);
+        void Promise.all([Promise.resolve(onRefresh()).catch(() => undefined), new Promise((r) => setTimeout(r, REFRESH_MINIMUM))]).then(() => setRefreshing(false));
+      }
+    : null;
   const { colors, radius, spacing } = useTheme();
   const bp = useBreakpoint();
   // A short screen (a phone held sideways): a pinned footer would take most of the height, so it scrolls with the content instead.
@@ -102,6 +113,7 @@ export function Screen({ variant = 'reading', scroll = true, center = false, fra
           }}
           scrollEventThrottle={16}
           keyboardShouldPersistTaps={keyboardTaps ? 'handled' : undefined}
+          refreshControl={refresh ? <RefreshControl refreshing={refreshing} onRefresh={refresh} tintColor={colors.accent} colors={[colors.accent]} /> : undefined}
         >
           {inner}
           {short ? edge(footer, false) : null}

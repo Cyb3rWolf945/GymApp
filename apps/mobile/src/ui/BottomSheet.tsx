@@ -2,7 +2,7 @@ import { type ComponentRef, type ReactNode, useEffect, useMemo, useRef, useState
 import { AccessibilityInfo, Animated, Modal, PanResponder, Platform, Pressable, ScrollView, View, findNodeHandle, useWindowDimensions } from 'react-native';
 import { en } from '../copy/en';
 import { useReducedMotion } from '../motion';
-import { useBreakpoint, useTheme } from '../theme';
+import { motion, useBreakpoint, useTheme } from '../theme';
 import { MaterialLayers, webBlurStyle } from './Material';
 import { type SheetSnap, escapeClosesSheet, settleSheet, sheetHeights, toggleSnap } from './logic';
 import { Text } from './Text';
@@ -78,7 +78,7 @@ export function BottomSheet({ visible, onClose, title, closeLabel = 'Close', dis
             if (latest.current.canClose) latest.current.onClose();
           } else setSnap(to);
           if (reduced) drag.setValue(0);
-          else Animated.spring(drag, { toValue: 0, useNativeDriver: true }).start();
+          else Animated.spring(drag, { toValue: 0, ...motion.springs.sheet, useNativeDriver: true }).start();
         },
         onPanResponderTerminate: () => drag.setValue(0),
       }),

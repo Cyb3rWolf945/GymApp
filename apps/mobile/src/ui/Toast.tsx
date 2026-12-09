@@ -11,7 +11,7 @@ import {
 import { Animated, PanResponder, Pressable, View, useWindowDimensions } from 'react-native';
 import { en } from '../copy/en';
 import { easing, durationFor, useReducedMotion } from '../motion';
-import { useTheme } from '../theme';
+import { motion, useTheme } from '../theme';
 import { Icon, type IconName } from './Icon';
 import {
   type ToastItem,
@@ -206,7 +206,7 @@ function ToastCard({
           if (swipeDismisses(g.dx, g.vx)) closing.current();
           else {
             hold.current('focus', false);
-            Animated.spring(drag, { toValue: 0, useNativeDriver: true }).start();
+            Animated.spring(drag, { toValue: 0, ...motion.springs.push, useNativeDriver: true }).start();
           }
         },
         onPanResponderTerminate: () => {

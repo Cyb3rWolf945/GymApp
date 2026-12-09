@@ -7,7 +7,7 @@ import {
 import { en } from '../../src/copy/en';
 import { type IngredientHit, addFoodLogs, deleteFoodLog, fetchFoodLogs, fetchRecentFoodLogs, searchIngredients } from '../../src/food/api';
 import { PlanDataProvider, usePlanData } from '../../src/home/usePlanData';
-import { FocusFade } from '../../src/motion';
+import { FocusFade, animateListChange, useReducedMotion } from '../../src/motion';
 import { useTheme } from '../../src/theme';
 import { BottomSheet, Button, Card, Chip, EmptyState, ListItem, PageHeader, ProgressRing, Screen, SearchField, StatTile, Text, TextField, useToast } from '../../src/ui';
 
@@ -31,6 +31,7 @@ function FoodTracker() {
   const { spacing } = useTheme();
   const router = useRouter();
   const toast = useToast();
+  const reduced = useReducedMotion();
   const target = useTodayTarget();
   const [logs, setLogs] = useState<FoodLog[] | null>(null);
   const [recent, setRecent] = useState<FoodLog[]>([]);
@@ -59,6 +60,7 @@ function FoodTracker() {
 
   const remove = async (l: FoodLog) => {
     if (!(await deleteFoodLog(l.id))) return toast.show(f.removeError, 'error');
+    animateListChange(reduced);
     void load();
     toast.show(f.removed(l.name), 'info', {
       action: {
@@ -71,7 +73,7 @@ function FoodTracker() {
   };
 
   return (
-    <Screen variant="reading">
+    <Screen variant="reading" onRefresh={load}>
       <PageHeader title={f.title} />
       {failed ? <EmptyState kind="error" title={f.loadError} actionLabel={en.common.retry} onAction={() => void load()} /> : null}
       {logs !== null && !failed ? (
@@ -115,7 +117,7 @@ function FoodTracker() {
                   <Text variant="small" tone="muted">{`${n(g.total.kcal)} kcal`}</Text>
                 </View>
                 {g.logs.map((l) => (
-                  <ListItem key={l.id} title={l.name} subtitle={f.rowDetail(l.grams, l.kcal)} trailingAction={{ label: f.remove, onPress: () => void remove(l) }} />
+                  <ListItem key={l.id} title={l.name} subtitle={f.rowDetail(l.grams, l.kcal)} trailingAction={{ label: f.remove, onPress: () => void remove(l) }} menu={[{ label: f.remove, destructive: true, onPress: () => void remove(l) }]} />
                 ))}
               </Card>
             ))

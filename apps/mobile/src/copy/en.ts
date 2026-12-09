@@ -15,6 +15,7 @@ export const glossary = {
 export const en = {
   common: {
     cancel: 'Cancel',
+    openItem: 'Open',
     save: 'Save changes',
     continue: 'Continue',
     back: 'Go back',

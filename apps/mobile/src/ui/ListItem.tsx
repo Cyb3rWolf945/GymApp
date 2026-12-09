@@ -1,8 +1,9 @@
 import type { ReactNode } from 'react';
 import { Animated, Pressable, View } from 'react-native';
-import { usePressSpring } from '../motion';
+import { useFeedback, usePressSpring } from '../motion';
 import { motion, useTheme } from '../theme';
 import { AnimatedStrike } from './AnimatedStrike';
+import { ContextMenuSheet, type MenuAction, useContextMenu } from './ContextMenu';
 import { HAIRLINE } from './Separator';
 import { Text } from './Text';
 
@@ -20,9 +21,13 @@ interface Props {
   onPress?: () => void;
   /** Makes the row a checkbox (a shopping list) instead of a plain button. */
   checked?: boolean;
+  /** Actions in the long-press (right-click on the web) menu, with the row as its preview. */
+  menu?: readonly MenuAction[];
 }
 
-export function ListItem({ title, subtitle, leading, trailing, trailingAction, onPress, checked }: Props) {
+export function ListItem({ title, subtitle, leading, trailing, trailingAction, onPress, checked, menu }: Props) {
+  const ctx = useContextMenu(menu);
+  const feedback = useFeedback();
   const { colors, spacing, minTapTarget } = useTheme();
   // A row springs in a touch when pressed (less than a button); with reduced motion it only dims. The press target is a
   // plain Pressable (its style function only dims it); the layout and the scale live on an inner Animated.View, because
@@ -30,14 +35,18 @@ export function ListItem({ title, subtitle, leading, trailing, trailingAction, o
   const { scale, onPressIn, onPressOut } = usePressSpring(motion.rowPressScale);
   const row = (
     <Pressable
-      accessibilityRole={onPress ? (checked === undefined ? 'button' : 'checkbox') : undefined}
+      accessibilityRole={onPress || ctx.enabled ? (checked === undefined ? 'button' : 'checkbox') : undefined}
       accessibilityState={checked === undefined ? undefined : { checked }}
       aria-checked={checked}
-      disabled={!onPress}
+      disabled={!onPress && !ctx.enabled}
       onPress={onPress}
+      onLongPress={ctx.enabled ? () => { feedback('long_press'); ctx.show(); } : undefined}
+      accessibilityActions={menu?.map((a) => ({ name: a.label }))}
+      onAccessibilityAction={(e) => menu?.find((a) => a.label === e.nativeEvent.actionName)?.onPress()}
+      {...(ctx.enabled ? ({ onContextMenu: (e: { preventDefault: () => void }) => { e.preventDefault(); ctx.show(); } } as object) : {})}
       onPressIn={onPressIn}
       onPressOut={onPressOut}
-      style={({ pressed }) => ({ opacity: pressed ? 0.7 : 1 })}
+      style={({ pressed }) => ({ backgroundColor: pressed ? colors.surfaceAlt : 'transparent' })}
     >
       <Animated.View
         style={{
@@ -61,10 +70,12 @@ export function ListItem({ title, subtitle, leading, trailing, trailingAction, o
       </Animated.View>
     </Pressable>
   );
-  if (!trailingAction) return row;
+  const sheet = menu && ctx.enabled ? <ContextMenuSheet visible={ctx.open} onClose={ctx.hide} title={title} subtitle={subtitle} actions={menu} /> : null;
+  if (!trailingAction) return <>{row}{sheet}</>;
   return (
     <View style={{ flexDirection: 'row', alignItems: 'center', borderBottomWidth: HAIRLINE, borderBottomColor: colors.separator }}>
       <View style={{ flex: 1 }}>{row}</View>
+      {sheet}
       <Pressable
         accessibilityRole="button"
         accessibilityLabel={trailingAction.label}

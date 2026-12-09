@@ -128,7 +128,7 @@ function Nutrition({ data }: { data: PlanData }) {
   };
 
   return (
-    <Screen variant="dashboard">
+    <Screen variant="dashboard" onRefresh={reload}>
         <PageHeader title={t.nutritionTitle}  />
         {plan && usedStarterPlan(data.nutritionResult) ? <StarterPlanNote /> : null}
         {plan ? <Text tone="muted">{n.swapNote}</Text> : null}
@@ -181,6 +181,10 @@ function Nutrition({ data }: { data: PlanData }) {
                         subtitle={`${r?.name ?? m.recipeSlug} · ${n.kcalMeal(Math.round((r?.kcal ?? 0) * m.portions))}`}
                         onPress={() => router.push({ pathname: '/recipe/[slug]', params: { slug: baseSlug(m.recipeSlug), portions: String(m.portions), meal: m.name } })}
                         trailing={<Icon name="chevron-forward" size={18} tone="muted" />}
+                        menu={[
+                          { label: en.common.openItem, onPress: () => router.push({ pathname: '/recipe/[slug]', params: { slug: baseSlug(m.recipeSlug), portions: String(m.portions), meal: m.name } }) },
+                          { label: n.swapMeal, onPress: () => void openSwap({ dayIndex: di, mealIndex: j, slug: m.recipeSlug, name: r?.name ?? m.recipeSlug, slot: m.name, portions: m.portions }) },
+                        ]}
                         trailingAction={{
                           label: n.swapMeal,
                           onPress: () => void openSwap({ dayIndex: di, mealIndex: j, slug: m.recipeSlug, name: r?.name ?? m.recipeSlug, slot: m.name, portions: m.portions }),

@@ -1,6 +1,6 @@
 import { useEffect, useRef } from 'react';
 import { Animated, Platform, Pressable, Switch as NativeSwitch } from 'react-native';
-import { durationFor, easing, useReducedMotion } from '../motion';
+import { durationFor, easing, useFeedback, useReducedMotion } from '../motion';
 import { mixColors, useTheme } from '../theme';
 import { SWITCH, SWITCH_OFF_MIX, switchTravel } from './designLogic';
 
@@ -31,6 +31,7 @@ export function Switch({ value, onValueChange, label, disabled = false }: Props)
   const c = useSwitchColors();
   const { elevation } = useTheme();
   const reduced = useReducedMotion();
+  const feedback = useFeedback();
   const x = useRef(new Animated.Value(value ? 1 : 0)).current;
   useEffect(() => {
     if (reduced) x.setValue(value ? 1 : 0);
@@ -61,7 +62,10 @@ export function Switch({ value, onValueChange, label, disabled = false }: Props)
       aria-checked={value}
       disabled={disabled}
       hitSlop={{ top: 8, bottom: 8, left: 4, right: 4 }}
-      onPress={() => onValueChange(!value)}
+      onPress={() => {
+        feedback('switched');
+        onValueChange(!value);
+      }}
       style={{ opacity: disabled ? 0.5 : 1 }}
     >
       <Animated.View style={{ width: SWITCH.width, height: SWITCH.height, borderRadius: SWITCH.height / 2, backgroundColor: track, padding: SWITCH.inset, justifyContent: 'center' }}>

@@ -1,5 +1,5 @@
 import { type ReactNode, useCallback, useEffect, useRef, useState } from 'react';
-import { Animated, Easing, Platform, type StyleProp, type ViewStyle } from 'react-native';
+import { Animated, Easing, LayoutAnimation, Platform, type StyleProp, type ViewStyle } from 'react-native';
 import * as Haptics from 'expo-haptics';
 import { useFocusEffect, usePathname } from 'expo-router';
 import { type MotionEasing, motion } from '../theme/tokens';
@@ -162,10 +162,13 @@ export function useFeedback() {
     (event: FeedbackEvent) => {
       const h = hapticFor(event, Platform.OS, reduced);
       if (!h) return;
+      const NOTE = { success: Haptics.NotificationFeedbackType.Success, warning: Haptics.NotificationFeedbackType.Warning, error: Haptics.NotificationFeedbackType.Error };
       const run =
         h.kind === 'notification'
-          ? Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success)
-          : Haptics.impactAsync(h.weight === 'medium' ? Haptics.ImpactFeedbackStyle.Medium : Haptics.ImpactFeedbackStyle.Light);
+          ? Haptics.notificationAsync(NOTE[h.type])
+          : h.kind === 'selection'
+            ? Haptics.selectionAsync()
+            : Haptics.impactAsync(h.weight === 'medium' ? Haptics.ImpactFeedbackStyle.Medium : Haptics.ImpactFeedbackStyle.Light);
       void run.catch(() => undefined);
     },
     [reduced],
@@ -283,4 +286,18 @@ export function PopIn({ active, children, style }: { active: boolean; children: 
     return () => run.stop();
   }, [play, scale]);
   return <Animated.View style={[{ transform: [{ scale }] }, style]}>{children}</Animated.View>;
+}
+
+/**
+ * Call just before a list changes (a row added or removed): the rows around it glide with a spring instead of jumping. A no-op on the
+ * web and with reduced motion (the change is then instant).
+ */
+export function animateListChange(reduced: boolean) {
+  if (reduced || Platform.OS === 'web') return;
+  LayoutAnimation.configureNext({
+    duration: motion.listLayout.duration,
+    create: { type: 'easeInEaseOut', property: 'opacity' },
+    update: { type: 'spring', springDamping: motion.listLayout.springDamping },
+    delete: { type: 'easeInEaseOut', property: 'opacity' },
+  });
 }

@@ -250,3 +250,26 @@ describe('celebrate once (E-63)', () => {
     expect(l.once('w1:squat')).toBe(true);
   });
 });
+
+describe('iOS haptics and springs (#337)', () => {
+  it('maps events to the iOS feedback types, and to nothing on the web or with reduced motion', () => {
+    expect(hapticFor('selection', 'ios', false)).toEqual({ kind: 'selection' });
+    expect(hapticFor('switched', 'android', false)).toEqual({ kind: 'impact', weight: 'light' });
+    expect(hapticFor('long_press', 'ios', false)).toEqual({ kind: 'impact', weight: 'medium' });
+    expect(hapticFor('success', 'ios', false)).toEqual({ kind: 'notification', type: 'success' });
+    expect(hapticFor('warning', 'ios', false)).toEqual({ kind: 'notification', type: 'warning' });
+    expect(hapticFor('error', 'ios', false)).toEqual({ kind: 'notification', type: 'error' });
+    for (const e of ['selection', 'switched', 'long_press', 'success', 'warning', 'error'] as const) {
+      expect(hapticFor(e, 'web', false)).toBeNull();
+      expect(hapticFor(e, 'ios', true)).toBeNull();
+    }
+  });
+
+  it('every spring is lightly under-damped like iOS (damping ratio 0.8 to 1.1)', () => {
+    for (const [name, s] of Object.entries(motion.springs)) {
+      const ratio = s.damping / (2 * Math.sqrt(s.stiffness * s.mass));
+      expect(ratio, name).toBeGreaterThan(0.8);
+      expect(ratio, name).toBeLessThan(1.1);
+    }
+  });
+});

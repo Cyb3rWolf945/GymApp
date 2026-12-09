@@ -32,8 +32,11 @@ export function hapticsAllowed(platform: string, reduced: boolean): boolean {
 }
 
 /** Moments the app confirms with a small physical tap on a phone. */
-export type FeedbackEvent = 'choice' | 'set_logged' | 'pr' | 'plan_ready';
-export type Haptic = { kind: 'impact'; weight: 'light' | 'medium' } | { kind: 'notification'; type: 'success' };
+export type FeedbackEvent = 'choice' | 'set_logged' | 'pr' | 'plan_ready' | 'selection' | 'switched' | 'long_press' | 'success' | 'warning' | 'error';
+export type Haptic =
+  | { kind: 'impact'; weight: 'light' | 'medium' }
+  | { kind: 'selection' }
+  | { kind: 'notification'; type: 'success' | 'warning' | 'error' };
 
 /**
  * Which tap goes with which moment: a light one for a choice, a firmer one for a set logged, and the "success" pattern
@@ -49,7 +52,19 @@ export function hapticFor(event: FeedbackEvent, platform: string, reduced: boole
       return { kind: 'impact', weight: 'medium' };
     case 'pr':
     case 'plan_ready':
+    case 'success':
       return { kind: 'notification', type: 'success' };
+    // The iOS feedback types: selection (a tick while choosing), impact (a toggle, a long-press), notification.
+    case 'selection':
+      return { kind: 'selection' };
+    case 'switched':
+      return { kind: 'impact', weight: 'light' };
+    case 'long_press':
+      return { kind: 'impact', weight: 'medium' };
+    case 'warning':
+      return { kind: 'notification', type: 'warning' };
+    case 'error':
+      return { kind: 'notification', type: 'error' };
   }
 }
 

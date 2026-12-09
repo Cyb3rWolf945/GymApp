@@ -96,3 +96,11 @@ _Contrast is enforced by `src/theme/theme.test.ts` for both schemes._
 - **SearchField** (`ui/SearchField`): magnifier, rounded grey fill, clear button (`common.clearText`) once there is text.
 - **WheelPicker** (`ui/WheelPicker`): scroll-snap wheel, rows 44 high, 5 visible; arrow keys on web, adjustable for screen readers.
 - **ListRow / ListSection**: `subtitle`, `iconTone` (accent, red, green, orange, blue: filled square with a light glyph), and `footer` text under a section.
+
+## Motion and haptics (iOS look, part 4)
+- **Springs** (`motion.springs`): `sheet` (settling after a drag), `push` (toast arriving), `selection` (the segmented thumb), `list` (rows). Each is lightly under-damped (damping ratio 0.8 to 1.1, tested). Press feedback keeps `motion.spring`. List inserts/removals use `animateListChange` (`LayoutAnimation` spring on phones; instant on web and with reduced motion).
+- **Haptics** (`useFeedback`): `selection` (segmented control), `switched` (switch on Android), `long_press` (context menu), `success` / `warning` / `error`, plus the earlier `choice`, `set_logged`, `pr`, `plan_ready`. Mapped to the iOS feedback types in `hapticFor`; none on web or with reduced motion.
+- **Press feedback**: rows highlight with `surfaceAlt` and spring in slightly; buttons and cards scale to `pressScale`/dim.
+- **Pull to refresh**: `Screen onRefresh` shows the native refresh control (Today, Nutrition, Food log).
+- **Context menu**: `ListItem menu={[…]}` opens a sheet with the row as its preview on long-press (right-click on web), also exposed as accessibility actions. Used on food log rows, plan exercises and meals, history sessions and today's exercises.
+- Reduced motion: no springs, haptics or list animation; sheets fade.
