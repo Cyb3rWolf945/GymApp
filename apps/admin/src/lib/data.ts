@@ -34,6 +34,19 @@ export async function revenueRows(days = 30) {
 
 // ---------- E-31: Overview, Funnel, AI health
 
+/** Daily MRR snapshots (written by stripe-reconcile). */
+export async function mrrDailyRows(days = 90) {
+  await requireAdmin();
+  const { data } = await db().from('mrr_daily').select('day,tier,subs,mrr_cents').gte('day', daysAgo(days)).order('day');
+  return (data ?? []) as { day: string; tier: string; subs: number; mrr_cents: number }[];
+}
+/** Stripe events that failed to process lately (a retry that works sets `resolved_at`). */
+export async function webhookFailureRows(days = 7) {
+  await requireAdmin();
+  const { data } = await db().from('stripe_webhook_failures').select('event_id,type,attempts,last_failed_at,resolved_at').gte('last_failed_at', new Date(Date.now() - days * 86_400_000).toISOString()).order('last_failed_at', { ascending: false });
+  return (data ?? []) as { event_id: string; type: string; attempts: number; last_failed_at: string; resolved_at: string | null }[];
+}
+
 export async function subscriptionRows() {
   await requireAdmin();
   const { data } = await db().from('entitlements').select('tier,status,price_key,updated_at');

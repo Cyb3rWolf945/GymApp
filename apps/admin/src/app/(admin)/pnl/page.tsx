@@ -1,14 +1,14 @@
 import type { ReactNode } from 'react';
 import { PageHeader, Table } from '@/components/page';
-import { BarGroups } from '@/components/chart';
+import { BarGroups, TrendLine } from '@/components/chart';
 import { Card, CardTitle, CardValue } from '@/components/ui/card';
 import {
-  AI_USER_ROWS_CAP, adInsights, aiUsageRows, aiUserCosts, costEntryRows, entitlementTiers, priceRows, renewalRows, revenueRows, subscriptionRows, trialEvents,
+  AI_USER_ROWS_CAP, adInsights, aiUsageRows, aiUserCosts, costEntryRows, entitlementTiers, mrrDailyRows, priceRows, renewalRows, revenueRows, subscriptionRows, trialEvents, webhookFailureRows,
 } from '@/lib/data';
 import { monthlyChurn, otherCosts, subscriptions } from '@/lib/kpis';
 import { pct, sum, usd } from '@/lib/metrics';
 import {
-  COST_CATEGORIES, TIERS, aiCostBy, aiCostByUser, aiCostPerPayingUserByTier, dailyRevenueVsCosts, dayRange, finite, kpis, pnlAlerts, renewalForecast, revenueByCurrency, revenueTotals,
+  COST_CATEGORIES, TIERS, aiCostBy, aiCostByUser, aiCostPerPayingUserByTier, dailyRevenueVsCosts, dayRange, finite, kpis, mrrTrend, newVsRenewals, openWebhookFailures, pnlAlerts, renewalForecast, revenueByCurrency, revenueTotals,
 } from '@/lib/pnl';
 import { requireAdmin } from '@/lib/session';
 import { addCostEntry, deleteCostEntry } from './actions';
@@ -25,12 +25,14 @@ export default async function PnlPage({ searchParams }: { searchParams: Promise<
   const today = dayKey(now);
   const from = dayKey(new Date(now.getTime() - (DAYS - 1) * 86_400_000));
 
-  const [revenue, ai, userCostRows, entries, subs, prices, renewals, ads, ads24, events, tiers] = await Promise.all([
+  const [revenue, ai, userCostRows, entries, subs, prices, renewals, ads, ads24, events, tiers, mrrRows, webhookFailures] = await Promise.all([
     revenueRows(DAYS), aiUsageRows(DAYS), aiUserCosts(DAYS), costEntryRows(), subscriptionRows(), priceRows(), renewalRows(), adInsights(DAYS), adInsights(1),
-    trialEvents(DAYS), entitlementTiers(),
+    trialEvents(DAYS), entitlementTiers(), mrrDailyRows(90), webhookFailureRows(7),
   ]);
 
   const rev = revenueTotals(revenue);
+  const split = newVsRenewals(revenue);
+  const mrrPoints = mrrTrend(mrrRows).map((p) => ({ day: p.day.slice(5), MRR: p.mrr }));
   const perCurrency = revenueByCurrency(revenue);
   const symbol = { usd: '$', eur: '€' } as const;
   const inCurrency = (n: number, c: 'usd' | 'eur') => `${symbol[c]}${n.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
@@ -57,7 +59,7 @@ export default async function PnlPage({ searchParams }: { searchParams: Promise<
     userMonth: byUser.slice(0, 50).map((u) => ({ userId: u.userId, cost: u.cost, tierPriceUsd: tierOf.has(u.userId) ? priceUsd(tierOf.get(u.userId)!) : null })),
     adSpend24h: sum(ads24.map((a) => Number(a.spend ?? 0))),
     adTrials24h: sum(ads24.map((a) => Number(a.trials ?? 0))),
-    webhookFailures24h: null, // a failed event is removed from stripe_events so Stripe can retry it: nothing to count yet
+    webhookFailures24h: openWebhookFailures(webhookFailures, now),
   });
 
   const chart = dailyRevenueVsCosts(revenue, ai, entries, dayRange(from, today)).map((d) => ({ day: d.day.slice(5), Revenue: d.revenue, Costs: d.costs }));
@@ -91,7 +93,6 @@ export default async function PnlPage({ searchParams }: { searchParams: Promise<
             {alerts.map((a) => <li key={a.id} className="rounded-lg border border-amber-900 bg-amber-950 px-4 py-2 text-sm text-amber-200">{a.message}</li>)}
           </ul>
         )}
-        <p className="mt-2 text-xs text-neutral-600">Stripe webhook failures are not tracked yet.</p>
       </section>
 
       <h2 className={h2}>Revenue</h2>
@@ -104,6 +105,8 @@ export default async function PnlPage({ searchParams }: { searchParams: Promise<
         {tile('ARR', cents(s.mrrCents * 12), 'MRR × 12')}
         {tile('Next 30 days', usd(forecast.usd), `${forecast.renewals} renewals from period ends`)}
         {tile('Churn this month', pct(churn.rate), `${churn.churned} ended`)}
+        {tile('New revenue', usd(split.new), split.newShare === null ? 'first charges, gross' : `${pct(split.newShare)} of gross, first charges`)}
+        {tile('Renewals', usd(split.renewals), 'gross, renewals and other charges')}
       </div>
       <h2 className={h2}>Revenue by currency</h2>
       <div className="mb-2">
@@ -144,6 +147,15 @@ export default async function PnlPage({ searchParams }: { searchParams: Promise<
         {tile('LTV', money(k.ltv), 'contribution ÷ churn')}
         {tile('LTV / CAC', k.ltvToCac === null ? '–' : k.ltvToCac.toFixed(1), k.paybackMonths === null ? undefined : `payback ${k.paybackMonths.toFixed(1)} months`)}
       </div>
+
+      <Card className="mb-6">
+        <CardTitle>MRR per day (USD)</CardTitle>
+        {mrrPoints.length === 0 ? (
+          <p className="mt-2 text-sm text-neutral-500">No snapshots yet. The daily reconcile job writes one each day.</p>
+        ) : (
+          <TrendLine data={mrrPoints} xKey="day" yKey="MRR" label="Monthly recurring revenue per day" />
+        )}
+      </Card>
 
       <Card className="mb-6">
         <CardTitle>Revenue vs costs per day (USD)</CardTitle>

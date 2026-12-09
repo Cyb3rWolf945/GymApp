@@ -27,7 +27,7 @@ afterAll(() => db.close());
 const userTables = ['workout_plans','workout_days','planned_exercises','workout_sessions','set_logs',
   'nutrition_plans','meals','shopping_list_items','body_metrics','profiles','entitlements','generation_jobs','memory_facts','plan_swaps','exercise_edits','meal_swaps','meal_ingredient_edits','food_preferences','food_logs','consent_records','push_tokens','weekly_checkins'];
 const adminTables = ['ai_call_logs','guardrail_events','analytics_events','admins','admin_audit_log',
-  'prompt_versions','eval_runs','ad_creatives','ad_insights_daily','cost_entries','revenue_daily','stripe_events'];
+  'prompt_versions','eval_runs','ad_creatives','ad_insights_daily','cost_entries','revenue_daily','stripe_events','mrr_daily','stripe_webhook_failures'];
 const catalog = ['exercises','exercise_muscles','recipes','ingredients','recipe_ingredients','plan_prices'];
 
 describe('auth profile trigger', () => {
@@ -251,6 +251,15 @@ describe('instrumentation (E-29)', () => {
     expect((await db.query(`select 1 from public.revenue_net_daily where tier = 'pro'`)).rows).toHaveLength(2);
     await expect(db.exec(`insert into public.revenue_daily(day, tier, currency) values (current_date, 'pro', 'eur')`)).rejects.toThrow(/duplicate key/);
     await expect(db.exec(`insert into public.revenue_daily(day, tier, currency) values (current_date, 'pro', 'gbp')`)).rejects.toThrow(/check/);
+    // New vs renewals and the MRR snapshot / webhook failure traces (E-35).
+    await db.exec(`update public.revenue_daily set new_gross_usd = 40 where currency = 'usd'`);
+    expect(Number((await db.query<{ n: string }>(`select new_gross_usd as n from public.revenue_net_daily where currency = 'usd'`)).rows[0].n)).toBe(40);
+    await db.exec(`insert into public.mrr_daily(day, tier, subs, mrr_cents) values (current_date, 'pro', 2, 3198)`);
+    await expect(db.exec(`insert into public.mrr_daily(day, tier, subs, mrr_cents) values (current_date, 'pro', 1, 1)`)).rejects.toThrow(/duplicate key/);
+    await db.exec(`insert into public.stripe_webhook_failures(event_id, type) values ('evt_1', 'invoice.paid')`);
+    for (const t of ['mrr_daily', 'stripe_webhook_failures']) {
+      await expect(asUser(db, A, () => db.query(`select * from public.${t}`)), t).rejects.toThrow(/permission denied/);
+    }
     for (const v of ['analytics_funnel_daily', 'ai_usage_daily', 'guardrail_daily', 'revenue_net_daily']) {
       // No grant for signed-in users, on the views or on the admin tables under them.
       await expect(asUser(db, A, () => db.query(`select * from public.${v}`)), v).rejects.toThrow(/permission denied/);

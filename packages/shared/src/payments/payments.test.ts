@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { type Deps, type EntitlementRow, type StripeEvent, type StripeSubscription, handleStripeEvent, hasAccess, patchFromSubscription } from './entitlements.ts';
 import { FOUNDING_COUPON, PRICES, priceByKey, tierOfLookupKey } from './pricing.ts';
-import { aggregateRevenue } from './revenue.ts';
+import { aggregateRevenue, mrrSnapshot } from './revenue.ts';
 import { signStripePayload, verifyStripeSignature } from './signature.ts';
 import { lowestMonthlyCents } from './variants.ts';
 import { encodeForm } from './stripe-api.ts';
@@ -138,8 +138,8 @@ describe('aggregateRevenue', () => {
       tier,
     );
     expect(rows).toEqual([
-      { day: new Date(d1 * 1000).toISOString().slice(0, 10), tier: 'pro', currency: 'usd', gross_usd: 39.98, fees_usd: 1.76, refunds_usd: 0, gross_local: 39.98, refunds_local: 0 },
-      { day: new Date(d2 * 1000).toISOString().slice(0, 10), tier: 'pro', currency: 'usd', gross_usd: 0, fees_usd: 0, refunds_usd: 19.99, gross_local: 0, refunds_local: 19.99 },
+      { day: new Date(d1 * 1000).toISOString().slice(0, 10), tier: 'pro', currency: 'usd', gross_usd: 39.98, fees_usd: 1.76, refunds_usd: 0, gross_local: 39.98, refunds_local: 0, new_gross_usd: 0 },
+      { day: new Date(d2 * 1000).toISOString().slice(0, 10), tier: 'pro', currency: 'usd', gross_usd: 0, fees_usd: 0, refunds_usd: 19.99, gross_local: 0, refunds_local: 19.99, new_gross_usd: 0 },
     ]);
   });
 });
@@ -158,13 +158,13 @@ describe('aggregateRevenue by currency', () => {
       pro,
     );
     expect(rows).toEqual([
-      { day, tier: 'pro', currency: 'eur', gross_usd: 21.8, fees_usd: 0.95, refunds_usd: 21.8, gross_local: 19.99, refunds_local: 19.99 },
-      { day, tier: 'pro', currency: 'usd', gross_usd: 19.99, fees_usd: 0.88, refunds_usd: 0, gross_local: 19.99, refunds_local: 0 },
+      { day, tier: 'pro', currency: 'eur', gross_usd: 21.8, fees_usd: 0.95, refunds_usd: 21.8, gross_local: 19.99, refunds_local: 19.99, new_gross_usd: 0 },
+      { day, tier: 'pro', currency: 'usd', gross_usd: 19.99, fees_usd: 0.88, refunds_usd: 0, gross_local: 19.99, refunds_local: 0, new_gross_usd: 0 },
     ]);
   });
   it('treats a missing or unknown currency as USD', () => {
     const rows = aggregateRevenue([{ type: 'charge', amount: 1000, fee: 0, created: T0, customer: 'c', currency: 'gbp' }, { type: 'charge', amount: 500, fee: 0, created: T0, customer: 'c' }], pro);
-    expect(rows).toEqual([{ day, tier: 'pro', currency: 'usd', gross_usd: 15, fees_usd: 0, refunds_usd: 0, gross_local: 15, refunds_local: 0 }]);
+    expect(rows).toEqual([{ day, tier: 'pro', currency: 'usd', gross_usd: 15, fees_usd: 0, refunds_usd: 0, gross_local: 15, refunds_local: 0, new_gross_usd: 0 }]);
   });
 });
 
@@ -198,5 +198,47 @@ describe('subscription currency', () => {
     expect(patchFromSubscription(sub({ status: 'canceled', currency: 'eur' }) as never)).toMatchObject({ tier: 'none', currency: 'eur' });
     expect(patchFromSubscription(sub({ currency: 'gbp' }) as never)).not.toHaveProperty('currency');
     expect(patchFromSubscription(sub() as never)).not.toHaveProperty('currency');
+  });
+});
+
+describe('aggregateRevenue new vs renewals', () => {
+  it('counts the first charge of a subscription as new and the rest as renewals', () => {
+    const pro = () => 'pro' as const;
+    const [row] = aggregateRevenue(
+      [
+        { type: 'charge', amount: 1999, fee: 88, created: T0, customer: 'c1', billingReason: 'subscription_create' },
+        { type: 'charge', amount: 1999, fee: 88, created: T0, customer: 'c2', billingReason: 'subscription_cycle' },
+        { type: 'charge', amount: 999, fee: 40, created: T0, customer: 'c3' },
+        { type: 'refund', amount: -1999, fee: 0, created: T0, customer: 'c1', billingReason: 'subscription_create' },
+      ],
+      pro,
+    );
+    expect(row).toMatchObject({ gross_usd: 49.97, new_gross_usd: 19.99, refunds_usd: 19.99 });
+  });
+});
+
+describe('mrrSnapshot', () => {
+  const prices = [
+    { lookup_key: 'pro_monthly', interval: 'month', cents: 1999, variant: 'default' },
+    { lookup_key: 'pro_annual', interval: 'year', cents: 14388, variant: 'default' },
+    { lookup_key: 'basic_monthly', interval: 'month', cents: 999, variant: 'default' },
+  ];
+  it('counts active and past-due subscribers at list price, annual divided by 12, and ignores trials and cancelled', () => {
+    const rows = mrrSnapshot(
+      [
+        { tier: 'pro', status: 'active', price_key: 'pro_monthly' },
+        { tier: 'pro', status: 'past_due', price_key: 'pro_annual' },
+        { tier: 'pro', status: 'trialing', price_key: 'pro_monthly' },
+        { tier: 'basic', status: 'active', price_key: null },
+        { tier: 'basic', status: 'canceled', price_key: 'basic_monthly' },
+        { tier: 'none', status: 'active', price_key: null },
+      ],
+      prices,
+    );
+    expect(rows).toEqual([
+      { tier: 'basic', subs: 1, mrr_cents: 999 },
+      { tier: 'pro', subs: 2, mrr_cents: 1999 + 1199 },
+      { tier: 'elite', subs: 0, mrr_cents: 0 },
+    ]);
   });
 });

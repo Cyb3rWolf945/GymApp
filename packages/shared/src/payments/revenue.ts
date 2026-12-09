@@ -13,6 +13,8 @@ export interface BalanceTransaction {
   currency?: string | null;
   /** The charge or refund amount in that currency, cents (unsigned). Missing = `amount`. */
   sourceAmount?: number | null;
+  /** The invoice's billing reason for a charge ('subscription_create' = the first charge of a subscription, 'subscription_cycle' = a renewal). */
+  billingReason?: string | null;
 }
 export interface RevenueRow {
   day: string;
@@ -26,6 +28,8 @@ export interface RevenueRow {
   /** The same charges and refunds in the currency the customer paid in. */
   gross_local: number;
   refunds_local: number;
+  /** Part of `gross_usd` that came from the first charge of a subscription; the rest are renewals and other charges. */
+  new_gross_usd: number;
 }
 
 /**
@@ -44,10 +48,11 @@ export function aggregateRevenue(txs: readonly BalanceTransaction[], tierOfCusto
     const currency = t.currency?.toLowerCase() === 'eur' ? 'eur' : 'usd';
     const local = Math.abs(t.sourceAmount ?? t.amount) / 100;
     const key = `${day}|${tier}|${currency}`;
-    const row = rows.get(key) ?? { day, tier, currency, gross_usd: 0, fees_usd: 0, refunds_usd: 0, gross_local: 0, refunds_local: 0 };
+    const row = rows.get(key) ?? { day, tier, currency, gross_usd: 0, fees_usd: 0, refunds_usd: 0, gross_local: 0, refunds_local: 0, new_gross_usd: 0 };
     if (isCharge) {
       row.gross_usd += t.amount / 100;
       row.gross_local += local;
+      if (t.billingReason === 'subscription_create') row.new_gross_usd += t.amount / 100;
     } else {
       row.refunds_usd += Math.abs(t.amount) / 100;
       row.refunds_local += local;
@@ -55,7 +60,46 @@ export function aggregateRevenue(txs: readonly BalanceTransaction[], tierOfCusto
     row.fees_usd += t.fee / 100;
     rows.set(key, row);
   }
-  return [...rows.values()].map((r) => ({ ...r, gross_usd: round2(r.gross_usd), fees_usd: round2(r.fees_usd), refunds_usd: round2(r.refunds_usd), gross_local: round2(r.gross_local), refunds_local: round2(r.refunds_local) }))
+  return [...rows.values()].map((r) => ({ ...r, gross_usd: round2(r.gross_usd), fees_usd: round2(r.fees_usd), refunds_usd: round2(r.refunds_usd), gross_local: round2(r.gross_local), refunds_local: round2(r.refunds_local), new_gross_usd: round2(r.new_gross_usd) }))
     .sort((a, b) => a.day.localeCompare(b.day) || a.tier.localeCompare(b.tier) || a.currency.localeCompare(b.currency));
 }
 const round2 = (n: number) => Math.round(n * 100) / 100;
+
+// ---------- MRR snapshot
+
+export interface MrrEntitlement {
+  tier: string;
+  status: string;
+  price_key: string | null;
+}
+export interface MrrPrice {
+  lookup_key: string;
+  interval: string;
+  cents: number;
+  variant: string;
+}
+export interface MrrRow {
+  tier: 'basic' | 'pro' | 'elite';
+  subs: number;
+  mrr_cents: number;
+}
+
+/**
+ * Paying subscribers and monthly recurring revenue per tier, in USD cents: active and past-due (in their grace period) subscribers
+ * at the list price of their plan, annual plans divided by 12. A row without a price key counts at the tier's monthly price.
+ * Trials do not count. Coupons and A/B variants are not reflected (the default variant is used). One row per paid tier.
+ */
+export function mrrSnapshot(entitlements: readonly MrrEntitlement[], prices: readonly MrrPrice[]): MrrRow[] {
+  const tiers = ['basic', 'pro', 'elite'] as const;
+  const out = tiers.map((tier) => ({ tier, subs: 0, mrr_cents: 0 }));
+  for (const e of entitlements) {
+    const row = out.find((r) => r.tier === e.tier);
+    if (!row || (e.status !== 'active' && e.status !== 'past_due')) continue;
+    const key = e.price_key ?? `${e.tier}_monthly`;
+    const matches = prices.filter((p) => p.lookup_key === key);
+    const price = matches.find((p) => p.variant === 'default') ?? matches[0];
+    row.subs += 1;
+    row.mrr_cents += price ? (price.interval === 'year' ? price.cents / 12 : price.cents) : 0;
+  }
+  return out.map((r) => ({ ...r, mrr_cents: Math.round(r.mrr_cents) }));
+}

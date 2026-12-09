@@ -72,7 +72,7 @@ describe('the migrated schema: grants and policies (CLAUDE.md)', () => {
   // Server-only tables: RLS on, no policy, no grant for anon/authenticated (see schema.test.ts).
   const serverOnly = [
     'ai_call_logs', 'guardrail_events', 'analytics_events', 'admins', 'admin_audit_log', 'prompt_versions', 'eval_runs',
-    'ad_creatives', 'ad_insights_daily', 'cost_entries', 'revenue_daily', 'stripe_events',
+    'ad_creatives', 'ad_insights_daily', 'cost_entries', 'revenue_daily', 'stripe_events', 'mrr_daily', 'stripe_webhook_failures',
   ];
   let db: PGlite;
   beforeAll(async () => {

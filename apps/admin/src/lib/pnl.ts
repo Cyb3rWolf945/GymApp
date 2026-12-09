@@ -34,6 +34,8 @@ export interface RevenueRow {
   currency?: string;
   gross_local?: number;
   refunds_local?: number;
+  /** Part of `gross_usd` from the first charge of a subscription (missing = 0). */
+  new_gross_usd?: number;
 }
 
 export interface CurrencyRevenue {
@@ -94,6 +96,52 @@ export function revenueTotals(rows: readonly RevenueRow[]): RevenueTotals {
     }
   }
   return { gross: r2(gross), fees: r2(fees), refunds: r2(refunds), net: r2(net), byTier };
+}
+
+/** Gross revenue split into first charges of a subscription (new) and everything else (renewals), USD. */
+export function newVsRenewals(rows: readonly RevenueRow[]): { new: number; renewals: number; newShare: number | null } {
+  let gross = 0, fresh = 0;
+  for (const r of rows) {
+    gross += Number(r.gross_usd);
+    fresh += Math.min(Number(r.new_gross_usd ?? 0), Number(r.gross_usd));
+  }
+  return { new: r2(fresh), renewals: r2(gross - fresh), newShare: gross > 0 ? fresh / gross : null };
+}
+
+export interface MrrSnapshotRow {
+  day: string;
+  tier: string;
+  subs: number;
+  mrr_cents: number;
+}
+export interface MrrPoint {
+  day: string;
+  /** USD. */
+  mrr: number;
+  subs: number;
+}
+
+/** MRR per day (all paid tiers summed), oldest first, for the trend chart. Days without a snapshot are left out. */
+export function mrrTrend(rows: readonly MrrSnapshotRow[]): MrrPoint[] {
+  const byDay = new Map<string, { cents: number; subs: number }>();
+  for (const r of rows) {
+    const d = byDay.get(r.day) ?? { cents: 0, subs: 0 };
+    d.cents += Number(r.mrr_cents);
+    d.subs += Number(r.subs);
+    byDay.set(r.day, d);
+  }
+  return [...byDay.entries()].sort(([a], [b]) => a.localeCompare(b)).map(([day, d]) => ({ day, mrr: r2(d.cents / 100), subs: d.subs }));
+}
+
+export interface WebhookFailureRow {
+  event_id: string;
+  last_failed_at: string;
+  resolved_at: string | null;
+}
+/** Events that failed in the last 24 h and have not been processed since (a retry that worked closes the failure). */
+export function openWebhookFailures(rows: readonly WebhookFailureRow[], now = new Date()): number {
+  const since = now.getTime() - 86_400_000;
+  return rows.filter((r) => r.resolved_at === null && new Date(r.last_failed_at).getTime() >= since).length;
 }
 
 export interface RenewalRow {
