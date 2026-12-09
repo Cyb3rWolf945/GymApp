@@ -1,5 +1,5 @@
 import { Platform, Text as RNText, type TextProps } from 'react-native';
-import { type TypographyVariant, useTheme } from '../theme';
+import { MAX_FONT_SCALE, type TypographyVariant, useTheme } from '../theme';
 
 interface Props extends TextProps {
   variant?: TypographyVariant;
@@ -11,6 +11,7 @@ export function Text({ variant = 'body', tone = 'default', style, ...rest }: Pro
   const color = { default: colors.text, muted: colors.muted, accent: colors.accentText, accent2: colors.accent2, danger: colors.danger, success: colors.success }[tone];
   const t = typography[variant];
   // On the web a font that has not loaded falls back to a system sans, not to the browser's serif default.
-  const family = Platform.OS === 'web' ? { fontFamily: `${t.fontFamily}, system-ui, -apple-system, Segoe UI, Roboto, sans-serif` } : null;
-  return <RNText {...rest} style={[t, family, { color }, style]} />;
+  const family = Platform.OS === 'web' && t.fontFamily ? { fontFamily: `${t.fontFamily}, system-ui, -apple-system, Segoe UI, Roboto, sans-serif` } : null;
+  // Dynamic Type: text follows the person's font size setting on phones, capped so layouts hold.
+  return <RNText maxFontSizeMultiplier={MAX_FONT_SCALE} {...rest} style={[t, family, { color }, style]} />;
 }

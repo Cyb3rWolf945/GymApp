@@ -39,8 +39,44 @@ Rules of thumb:
 | `overlay` | The dim layer behind sheets and dialogs. | `rgba(0,0,0,0.6)` | `rgba(0,0,0,0.4)` |
 | `skeleton` | Loading blocks: `base` at rest and the `highlight` that sweeps over it. | `{base:#212535,highlight:#2E3347}` | `{base:#E4E8F0,highlight:#F5F7FB}` |
 | `shadow` | Shadow colour and opacity per level (`sm`, `md`, `lg`). | `{color:#000000,sm:{},md:{},lg:{}}` | `{color:#0B0D14,sm:{},md:{},lg:{}}` |
+| `groupedBackground` | iOS "grouped background": the page behind grouped lists. Same colour as `background`. | `#0F1117` | `#EBEEF4` |
+| `secondaryGroupedBackground` | iOS "secondary grouped background": rows and cards on a grouped page. Same as `surface`. | `#181B25` | `#FFFFFF` |
+| `separator` | Hairline between rows: translucent, drawn `HAIRLINE` (a device pixel) thick. | `rgba(235,238,250,0.16)` | `rgba(60,64,80,0.22)` |
+| `label` / `secondaryLabel` / `tertiaryLabel` | The three text levels. Primary and secondary are `text` and `muted`; tertiary (placeholders, disabled hints) is 3:1 on every surface. | `#F2F4FA` / `#A9AFC4` / `#868CA3` | `#12151F` / `#515769` / `#6B7183` |
+| `tint` | The app tint (Fuelift's accent as text and icon colour): links, bar buttons, the selected tab. Same as `accentText`. | `#BFF24A` | `#3F6212` |
+| `systemRed` / `systemGreen` / `systemOrange` | iOS system colours for states: errors, success, warnings. Same as `danger`, `success`, `warning`. | `#F58A8A` / `#58D68D` / `#F5B861` | `#B91C1C` / `#166534` / `#92400E` |
 | `chart` | Five chart series colours, 3:1 on a card; the first is the brand. | `[#BFF24A,#A79BF5,#62DDB4,#F5B861,#F58A8A]` | `[#4D7C0F,#6552E0,#0F766E,#B45309,#B91C1C]` |
 | `heat` | Body map ramp from "not trained" to "very high volume", ordered by brightness. | `[#2A2E3E,#6F8C3E,#8FB843,#B0DC4A,#F59A52]` | `[#DCE0E9,#C9E586,#A4D12F,#5F9A14,#C2410C]` |
 | `gradient` | Two-stop gradients: `brand` (lime to mint), `card`, `glow`. Decoration only. | `{brand:[#BFF24A,#62DDB4],card:[#1E212C,#181B25],glow:[rgba(167,155,245,0.2),rgba(15,17,23,0)]}` | `{brand:[#BDF03F,#62DDB4],card:[#FFFFFF,#F8F9FC],glow:[rgba(101,82,224,0.1),rgba(238,241,246,0)]}` |
+
+## Type scale (iOS text styles)
+
+One scale on every platform: the same sizes, line heights, weights and tracking. **iOS draws the system font** (San Francisco, through `System`) with real font weights. **Android and the web draw Inter**, one file per weight (`Inter_400Regular` to `Inter_700Bold`; custom fonts need a family per weight, so there is no `fontWeight` there). We do not ship Apple's SF fonts (licence). Text follows the person's font size setting (Dynamic Type / font scaling) on phones, capped at `MAX_FONT_SCALE` (1.6) so layouts hold.
+
+| Style | Size / line | Weight | Tracking | Used by (legacy name) |
+|---|---|---|---|---|
+| `largeTitle` | 34 / 41 | Bold | +0.37 | `display` |
+| `title1` | 28 / 34 | Bold | +0.36 | |
+| `title2` | 22 / 28 | Bold | +0.35 | `title` |
+| `title3` | 20 / 25 | Semibold | +0.38 | `heading` |
+| `headline` | 17 / 22 | Semibold | -0.41 | `bodyStrong` |
+| `body` | 17 / 22 | Regular | -0.41 | `body` |
+| `callout` | 16 / 21 | Regular | -0.32 | |
+| `subheadline` | 15 / 20 | Regular | -0.24 | `small` |
+| `footnote` | 13 / 18 | Regular | -0.08 | |
+| `caption1` | 12 / 16 | Regular | 0 | `caption` |
+| `caption2` | 11 / 13 | Regular | +0.07 | |
+
+`<Text variant="…">` takes either the iOS names or the legacy names (the legacy names map onto the iOS styles, so every existing screen uses the scale). Space Grotesk is no longer used for text; it stays loaded only for the tab labels' fallback and the share image.
+
+## Icons
+
+One `Icon` component, one weight. **iOS draws SF Symbols** (`expo-symbols`, regular weight); **Android and the web draw the matching Ionicons** (outline when idle, filled when active). Screens name icons with the Ionicons name; `src/ui/iconMap.ts` gives the SF Symbol for each. A name without an entry falls back to the Ionicons glyph on iOS, and a unit test fails when a screen uses a name that is not in the table (add the SF Symbol when you add an icon).
+
+## Materials, radii and separators
+
+- **Materials** (`materials`, `<Material thickness="thin|regular|thick">`, `MaterialLayers` for surfaces with their own layout): a translucent tint over a blur, `backdrop-filter` on the web and `expo-blur` on phones (a plain translucent tint where a platform cannot blur). The floating tab bar and bottom sheets use the thick material. Text on a material keeps 4.5:1 (tested).
+- **Corner radii** like iOS: `sm` 10, `md` 12 (cards and fields), `lg` 16 (sheets and large cards), `xl` 24, `pill`.
+- **Separators**: hairlines (`HAIRLINE` = `StyleSheet.hairlineWidth`, `<Separator>`) in the `separator` colour. List rows use them.
 
 _Contrast is enforced by `src/theme/theme.test.ts` for both schemes._
