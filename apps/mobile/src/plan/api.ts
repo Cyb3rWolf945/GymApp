@@ -77,7 +77,7 @@ export async function fetchAccess(feature: string): Promise<boolean> {
   return !error && data === true;
 }
 
-// ---------- meal drafts meals the user asked for that no library recipe matched. Own rows (RLS), read like recipes by slug.
+// ---------- meal drafts: meals the user asked for that no library recipe matched. Own rows (RLS), read like recipes by slug.
 
 export interface DraftRow {
   slug: string;
