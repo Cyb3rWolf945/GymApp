@@ -242,6 +242,19 @@ export const motion = {
   pressScale: 0.97,
   /** Press states use a spring (not a timed ease): quick, with a slight settle. Passed to `Animated.spring`. */
   spring: { stiffness: 420, damping: 24, mass: 0.9 },
+  /**
+   * Springs with iOS-like damping (a slight, quick settle; damping ratio about 0.8-0.9). One name per kind of movement:
+   * `sheet` (a sheet settling after a drag), `push` (a screen, a toast arriving), `selection` (a thumb or chip moving),
+   * `list` (a row appearing or leaving). Passed to `Animated.spring`; `listLayout` is the same for `LayoutAnimation`.
+   */
+  springs: {
+    sheet: { stiffness: 300, damping: 30, mass: 1 },
+    push: { stiffness: 380, damping: 34, mass: 1 },
+    selection: { stiffness: 520, damping: 36, mass: 0.8 },
+    list: { stiffness: 340, damping: 32, mass: 1 },
+  },
+  /** LayoutAnimation spring for list inserts and removals (duration is the upper bound on phones). */
+  listLayout: { duration: 350, springDamping: 0.85 },
   /** A pressed row (a list item) moves less than a button. */
   rowPressScale: 0.985,
   /** The "pop" a chosen chip or finished step makes. */

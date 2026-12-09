@@ -305,7 +305,7 @@ function ProgressTab() {
           <Card style={{ gap: spacing.xs }}>
             <Text variant="heading">{h.title}</Text>
             {rows.slice(0, 30).map((r) => (
-              <ListItem key={r.id} title={`${r.date} · ${r.title}`} subtitle={h.sessionLine(r.sets, r.volume)} onPress={() => router.push(`/history/${r.id}`)} />
+              <ListItem key={r.id} title={`${r.date} · ${r.title}`} subtitle={h.sessionLine(r.sets, r.volume)} onPress={() => router.push(`/history/${r.id}`)} menu={[{ label: en.common.openItem, onPress: () => router.push(`/history/${r.id}`) }]} />
             ))}
           </Card>
         ) : null}

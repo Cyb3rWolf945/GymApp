@@ -53,6 +53,7 @@ function Plan({ data }: { data: PlanData }) {
                 subtitle={`${e.sets} × ${formatReps(e.repsMin, e.repsMax)}`}
                 onPress={() => router.push({ pathname: '/exercise/[slug]', params: { slug: e.exerciseSlug, day: String(i) } })}
                 trailing={<Text variant="small" tone="accent">{en.exercise.open}</Text>}
+                menu={[{ label: en.common.openItem, onPress: () => router.push({ pathname: '/exercise/[slug]', params: { slug: e.exerciseSlug, day: String(i) } }) }]}
               />
             ))}
           </Card>

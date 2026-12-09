@@ -123,7 +123,7 @@ function Today({ data }: { data: PlanData }) {
   };
 
   return (
-    <Screen variant="dashboard">
+    <Screen variant="dashboard" onRefresh={reload}>
       <PageHeader title={t.title} subtitle={pickLine(en.coach.greeting, style, seedOf(day))} />
       <PastDueBanner />
       <PlanOutdatedCard />
@@ -143,7 +143,7 @@ function Today({ data }: { data: PlanData }) {
         {workout?.kind === 'workout' ? (
           <WorkoutHero dayName={workout.dayName} meta={t.workoutMeta(workout.exercises.length, workout.minutes)}>
             {workout.exercises.map((e) => (
-              <ListItem key={e.slug} title={e.name} subtitle={`${e.sets} × ${e.reps}`} onPress={() => router.push({ pathname: '/exercise/[slug]', params: { slug: e.slug } })} />
+              <ListItem key={e.slug} title={e.name} subtitle={`${e.sets} × ${e.reps}`} onPress={() => router.push({ pathname: '/exercise/[slug]', params: { slug: e.slug } })} menu={[{ label: en.common.openItem, onPress: () => router.push({ pathname: '/exercise/[slug]', params: { slug: e.slug } }) }]} />
             ))}
             <Button
               label={active && !active.finishedAt ? en.workout.resume : t.startWorkout}
