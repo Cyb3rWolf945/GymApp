@@ -187,3 +187,29 @@ describe('revenueByCurrency', () => {
   });
   it('is empty with no revenue', () => expect(revenueByCurrency([]).totalUsd).toEqual({ gross: 0, fees: 0, refunds: 0, net: 0 }));
 });
+
+describe('new vs renewals, MRR trend and webhook failures (E-35)', () => {
+  const row = (gross: number, fresh?: number): RevenueRow => ({ day: '2026-12-01', tier: 'pro', gross_usd: gross, fees_usd: 0, refunds_usd: 0, net_usd: gross, new_gross_usd: fresh });
+  it('splits gross into new and renewals; rows without the column count as renewals', () => {
+    expect(p.newVsRenewals([row(100, 40), row(50), row(10, 99)])).toEqual({ new: 50, renewals: 110, newShare: 50 / 160 });
+    expect(p.newVsRenewals([])).toEqual({ new: 0, renewals: 0, newShare: null });
+  });
+  it('sums MRR per day over the tiers, oldest first', () => {
+    expect(p.mrrTrend([
+      { day: '2026-12-02', tier: 'pro', subs: 2, mrr_cents: 4000 },
+      { day: '2026-12-01', tier: 'pro', subs: 1, mrr_cents: 1999 },
+      { day: '2026-12-01', tier: 'basic', subs: 1, mrr_cents: 999 },
+    ])).toEqual([{ day: '2026-12-01', mrr: 29.98, subs: 2 }, { day: '2026-12-02', mrr: 40, subs: 2 }]);
+  });
+  it('counts only unresolved failures from the last 24 hours, and the alert uses it', () => {
+    const now = new Date('2026-12-09T12:00:00Z');
+    const rows = [
+      { event_id: 'a', last_failed_at: '2026-12-09T08:00:00Z', resolved_at: null },
+      { event_id: 'b', last_failed_at: '2026-12-09T09:00:00Z', resolved_at: '2026-12-09T10:00:00Z' },
+      { event_id: 'c', last_failed_at: '2026-12-07T09:00:00Z', resolved_at: null },
+    ];
+    expect(p.openWebhookFailures(rows, now)).toBe(1);
+    const alerts = pnlAlerts({ aiCostToday: 0, userMonth: [], adSpend24h: 0, adTrials24h: 0, webhookFailures24h: 1 });
+    expect(alerts.map((a) => a.id)).toContain('webhook');
+  });
+});

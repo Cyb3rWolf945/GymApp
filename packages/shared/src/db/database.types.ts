@@ -537,6 +537,21 @@ export type Database = {
         };
         Update: Partial<Database['public']['Tables']['memory_facts']['Insert']>;
       };
+      mrr_daily: {
+        Row: {
+          day: string;
+          tier: Database['public']['Enums']['tier'];
+          subs: number;
+          mrr_cents: number;
+        };
+        Insert: {
+          day: string;
+          tier: Database['public']['Enums']['tier'];
+          subs?: number;
+          mrr_cents?: number;
+        };
+        Update: Partial<Database['public']['Tables']['mrr_daily']['Insert']>;
+      };
       nutrition_plans: {
         Row: {
           id: string;
@@ -784,6 +799,7 @@ export type Database = {
           currency: string;
           gross_local: number;
           refunds_local: number;
+          new_gross_usd: number;
         };
         Insert: {
           day: string;
@@ -794,6 +810,7 @@ export type Database = {
           currency?: string;
           gross_local?: number;
           refunds_local?: number;
+          new_gross_usd?: number;
         };
         Update: Partial<Database['public']['Tables']['revenue_daily']['Insert']>;
       };
@@ -859,6 +876,25 @@ export type Database = {
           received_at?: string;
         };
         Update: Partial<Database['public']['Tables']['stripe_events']['Insert']>;
+      };
+      stripe_webhook_failures: {
+        Row: {
+          event_id: string;
+          type: string;
+          attempts: number;
+          first_failed_at: string;
+          last_failed_at: string;
+          resolved_at: string | null;
+        };
+        Insert: {
+          event_id: string;
+          type: string;
+          attempts?: number;
+          first_failed_at?: string;
+          last_failed_at?: string;
+          resolved_at?: string | null;
+        };
+        Update: Partial<Database['public']['Tables']['stripe_webhook_failures']['Insert']>;
       };
       weekly_checkins: {
         Row: {

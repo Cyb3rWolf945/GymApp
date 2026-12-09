@@ -69,10 +69,18 @@ Deno.serve(async (req) => {
         /* tracking must never break billing */
       }
     }
+    // A retry that worked: close the failure trace of this event.
+    await admin.from('stripe_webhook_failures').update({ resolved_at: new Date().toISOString() }).eq('event_id', event.id).is('resolved_at', null);
     return json(200, { ok: true, outcome: outcome.kind });
   } catch {
-    // Let Stripe retry: forget the event so the next delivery is processed.
+    // Let Stripe retry: forget the event so the next delivery is processed. Keep a trace (id and type only, never the payload) for the admin alert.
     await admin.from('stripe_events').delete().eq('id', event.id);
+    try {
+      const { data: prev } = await admin.from('stripe_webhook_failures').select('attempts').eq('event_id', event.id).maybeSingle();
+      await admin.from('stripe_webhook_failures').upsert({ event_id: event.id, type: event.type, attempts: (prev?.attempts ?? 0) + 1, last_failed_at: new Date().toISOString(), resolved_at: null } as never, { onConflict: 'event_id' });
+    } catch {
+      /* the trace must never turn a retryable failure into a crash */
+    }
     return json(500, { error: 'Could not process event.' });
   }
 });
