@@ -21,10 +21,12 @@ export function transitionFor(pathname: string): TransitionKind {
 /** How long a screen takes to arrive (ms). Reduced motion: a short fade. */
 export const transitionDuration = (reduced: boolean): number => (reduced ? motion.duration.fast : motion.duration.base);
 
-/** Where a screen starts from (px) before it settles at 0: a push slides in from the right, a sheet rises, reduced motion only fades. */
-export function transitionOffset(kind: TransitionKind, reduced: boolean): { x: number; y: number } {
+/** Where a screen starts from (px) before it settles at 0: a push slides in from the right (from the left when going back), a sheet rises, reduced motion only fades. */
+export function transitionOffset(kind: TransitionKind, reduced: boolean, direction: 'push' | 'pop' | 'none' = 'push'): { x: number; y: number } {
   if (reduced || kind === 'none' || kind === 'tab') return { x: 0, y: 0 };
-  return kind === 'sheet' ? { x: 0, y: motion.slide } : { x: motion.slide, y: 0 };
+  if (kind === 'sheet') return { x: 0, y: direction === 'pop' ? 0 : motion.slide };
+  // Going back brings the screen in from the left, like the iOS pop.
+  return { x: direction === 'pop' ? -motion.slide : motion.slide, y: 0 };
 }
 
 export type StackAnimation = 'default' | 'fade' | 'slide_from_bottom' | 'none';

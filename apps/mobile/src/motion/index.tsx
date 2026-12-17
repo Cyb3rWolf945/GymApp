@@ -2,6 +2,7 @@ import { type ReactNode, useCallback, useEffect, useRef, useState } from 'react'
 import { Animated, Easing, LayoutAnimation, Platform, type StyleProp, type ViewStyle } from 'react-native';
 import * as Haptics from 'expo-haptics';
 import { useFocusEffect, usePathname } from 'expo-router';
+import { useNavDirection } from '../nav/navTrail';
 import { type MotionEasing, motion } from '../theme/tokens';
 import { type FeedbackEvent, type StepDirection, countUpValue, createCelebrationLedger, createVisitTracker, durationFor, hapticFor, pressScale, revealDelay, revealsIn, slideOffset } from './logic';
 import { transitionDuration, transitionFor, transitionOffset } from './navigation';
@@ -94,6 +95,7 @@ export function useConfirmPulse() {
 export function ScreenTransition({ children }: { children: ReactNode }) {
   const reduced = useReducedMotion();
   const kind = transitionFor(usePathname());
+  const direction = useNavDirection();
   // Like `FocusFade`: with reduced motion the screen is simply there (no animation timer runs, so nothing waits on a clock).
   const active = Platform.OS === 'web' && !reduced && (kind === 'push' || kind === 'sheet');
   const progress = useRef(new Animated.Value(active ? 0 : 1)).current;
@@ -110,7 +112,7 @@ export function ScreenTransition({ children }: { children: ReactNode }) {
     }, [active, progress]),
   );
   if (!active) return <>{children}</>;
-  const { x, y } = transitionOffset(kind, false);
+  const { x, y } = transitionOffset(kind, false, direction);
   return (
     <Animated.View
       testID="screen-transition"

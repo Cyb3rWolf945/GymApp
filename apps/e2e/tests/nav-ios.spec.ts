@@ -69,6 +69,20 @@ test('touch: a swipe from the left edge goes back; a swipe from further in does 
   await expect(page).toHaveURL(/\/settings$/);
 });
 
+test('the back label shows the title of the screen you came from, and Back when you opened the screen by link', async ({ page }) => {
+  test.skip(!phoneOnly(), 'one viewport is enough');
+  await signedInWithPlan(page);
+  await page.getByRole('tab', { name: en.home.tabs.settings, exact: true }).click();
+  await page.getByRole('button', { name: new RegExp(`^${en.appearance.title}`) }).filter({ visible: true }).first().click();
+  await expect(page).toHaveURL(/\/settings\/appearance/);
+  const back = page.getByTestId('nav-back').filter({ visible: true });
+  await expect(back).toContainText(en.home.settingsTitle); // ‹ Settings
+  await back.click();
+  await expect(page).toHaveURL(/\/settings$/);
+  await page.goto('/shopping'); // a fresh load: nothing before it
+  await expect(page.getByTestId('nav-back').filter({ visible: true })).toContainText(nav.backLabel);
+});
+
 test('Settings is an inset grouped list: small uppercase section headers over rounded cards', async ({ page }) => {
   await signedInWithPlan(page);
   await page.getByRole('tab', { name: en.home.tabs.settings, exact: true }).first().click().catch(() => {});
