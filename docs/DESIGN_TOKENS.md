@@ -94,7 +94,10 @@ _Contrast is enforced by `src/theme/theme.test.ts` for both schemes._
 - **Switch** (`ui/Switch`): native `Switch` on iOS; a 51×31 animated switch with `role="switch"` on Android/web. Off track is `SWITCH_OFF_MIX` between background and secondary label (≥3:1 in both schemes).
 - **SegmentedControl**: grey rounded track, raised thumb (`elevation.low`), no border.
 - **SearchField** (`ui/SearchField`): magnifier, rounded grey fill, clear button (`common.clearText`) once there is text.
-- **WheelPicker** (`ui/WheelPicker`): scroll-snap wheel, rows 44 high, 5 visible; arrow keys on web, adjustable for screen readers.
+- **WheelPicker** (`ui/WheelPicker`): scroll-snap wheel, rows 44 high, 5 visible (`rows={3}` compact); arrow keys on web (fast key presses step from the row last chosen), adjustable for screen readers.
+- **WheelField** (`ui/WheelField`): a labelled wheel for a number (`min`, `max`, `step`, `format`); the drop-in for the old slider. Used for age, height, weight, target and lifts in the quiz. A stored value off the wheel's grid shows its nearest row (`nearestWheelValue`).
+- **Stepper `wheel`**: the − / + buttons stay for one-handed nudges mid-workout; tapping the number opens a sheet with a wheel and Done. On the workout weight and reps, set/rep edits and the check-in workout count.
+- **TextField**: rounded grey fill, no outline, a tint ring on focus, the system clear button on iOS while editing (single line).
 - **ListRow / ListSection**: `subtitle`, `iconTone` (accent, red, green, orange, blue: filled square with a light glyph), and `footer` text under a section.
 
 ## Motion and haptics (iOS look, part 4)

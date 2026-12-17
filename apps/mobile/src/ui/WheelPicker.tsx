@@ -17,23 +17,33 @@ const VISIBLE = 5;
  * rest or minutes). The same scroll-snap wheel on every platform. A screen reader gets an adjustable value (swipe up and down), and
  * the arrow keys move it on the web.
  */
-export function WheelPicker<T extends string | number>({ items, value, onChange, label }: { items: readonly WheelItem<T>[]; value: T; onChange: (v: T) => void; label: string }) {
+export function WheelPicker<T extends string | number>({ items, value, onChange, label, rows = VISIBLE }: { items: readonly WheelItem<T>[]; value: T; onChange: (v: T) => void; label: string; rows?: 3 | 5 }) {
   const { colors, radius } = useTheme();
   const scroll = useRef<ComponentRef<typeof ScrollView>>(null);
   const index = Math.max(0, items.findIndex((i) => i.value === value));
   // Put the wheel on the value when it changes from outside (and on first show).
+  // Our own scroll ends with a scroll event too; it must not be read back as a choice (it would undo a key press that came meanwhile).
+  const programmaticUntil = useRef(0);
   useEffect(() => {
+    programmaticUntil.current = Date.now() + 300;
     scroll.current?.scrollTo({ y: wheelOffset(index, ROW), animated: false });
   }, [index]);
   const settle = (y: number) => {
+    if (Date.now() < programmaticUntil.current) return;
     const i = wheelIndexAt(y, ROW, items.length);
     if (i !== index && items[i]) onChange(items[i].value);
   };
+  // Keys can come faster than a re-render: step from the row we last chose, not the one last drawn.
+  const latest = useRef(index);
+  latest.current = index;
   const move = (dir: 1 | -1) => {
-    const i = wheelStep(index, dir, items.length);
-    if (i !== index && items[i]) onChange(items[i].value);
+    const i = wheelStep(latest.current, dir, items.length);
+    if (i !== latest.current && items[i]) {
+      latest.current = i;
+      onChange(items[i].value);
+    }
   };
-  const pad = ((VISIBLE - 1) / 2) * ROW;
+  const pad = ((rows - 1) / 2) * ROW;
   return (
     <View
       accessible
@@ -50,7 +60,7 @@ export function WheelPicker<T extends string | number>({ items, value, onChange,
         move(dir);
       }}
       tabIndex={0}
-      style={{ height: ROW * VISIBLE, justifyContent: 'center' }}
+      style={{ height: ROW * rows, justifyContent: 'center' }}
     >
       {/* The highlight band behind the middle row. */}
       <View pointerEvents="none" style={{ position: 'absolute', left: 0, right: 0, top: pad, height: ROW, borderRadius: radius.sm, backgroundColor: colors.surfaceAlt }} />

@@ -8,7 +8,7 @@ import {
 } from '@gymapp/shared';
 import { en } from '../copy/en';
 import { useTheme } from '../theme';
-import { Button, Card, ChipGroup, Chip, ChoiceCardGroup, Slider, Text, TextField, type IconName } from '../ui';
+import { Button, Card, ChipGroup, Chip, ChoiceCardGroup, WheelField, Text, TextField, type IconName } from '../ui';
 import { Field } from './FieldErrors';
 
 const c = en.onboarding.steps;
@@ -77,20 +77,20 @@ function Basics({ answers, update }: StepProps) {
         </Field>
       </Section>
       <Field name="age">
-        <Slider label={c.basics.age} value={answers.age ?? 30} min={Limits.age.min} max={Limits.age.max} onChange={(age) => update({ age })} />
+        <WheelField label={c.basics.age} value={answers.age ?? 30} min={Limits.age.min} max={Limits.age.max} onChange={(age) => update({ age })} />
       </Field>
       <Field name="heightCm">
         {imperial ? (
-          <Slider label={c.basics.height} value={Math.round(cmToIn(heightCm))} min={40} max={98} format={fmtHeight} onChange={(i) => update({ heightCm: Math.round(inToCm(i)) })} />
+          <WheelField label={c.basics.height} value={Math.round(cmToIn(heightCm))} min={40} max={98} format={fmtHeight} onChange={(i) => update({ heightCm: Math.round(inToCm(i)) })} />
         ) : (
-          <Slider label={c.basics.height} value={heightCm} min={Limits.heightCm.min} max={Limits.heightCm.max} format={(v) => `${v} cm`} onChange={(heightCm) => update({ heightCm })} />
+          <WheelField label={c.basics.height} value={heightCm} min={Limits.heightCm.min} max={Limits.heightCm.max} format={(v) => `${v} cm`} onChange={(heightCm) => update({ heightCm })} />
         )}
       </Field>
       <Field name="weightKg">
         {imperial ? (
-          <Slider label={c.basics.weight} value={Math.round(kgToLb(weightKg))} min={66} max={550} format={(v) => `${v} lb`} onChange={(lb) => update({ weightKg: round1(lbToKg(lb)) })} />
+          <WheelField label={c.basics.weight} value={Math.round(kgToLb(weightKg))} min={66} max={550} format={(v) => `${v} lb`} onChange={(lb) => update({ weightKg: round1(lbToKg(lb)) })} />
         ) : (
-          <Slider label={c.basics.weight} value={weightKg} min={30} max={250} step={0.5} format={(v) => `${v} kg`} onChange={(weightKg) => update({ weightKg })} />
+          <WheelField label={c.basics.weight} value={weightKg} min={30} max={250} step={0.5} format={(v) => `${v} kg`} onChange={(weightKg) => update({ weightKg })} />
         )}
       </Field>
     </>
@@ -105,9 +105,9 @@ function Target({ answers, update }: StepProps) {
     <>
       <Field name="targetWeightKg">
         {imperial ? (
-          <Slider label={c.target.targetLabel} value={Math.round(kgToLb(target))} min={66} max={550} format={(v) => `${v} lb`} onChange={(lb) => update({ targetWeightKg: round1(lbToKg(lb)) })} />
+          <WheelField label={c.target.targetLabel} value={Math.round(kgToLb(target))} min={66} max={550} format={(v) => `${v} lb`} onChange={(lb) => update({ targetWeightKg: round1(lbToKg(lb)) })} />
         ) : (
-          <Slider label={c.target.targetLabel} value={target} min={30} max={250} step={0.5} format={(v) => `${v} kg`} onChange={(targetWeightKg) => update({ targetWeightKg })} />
+          <WheelField label={c.target.targetLabel} value={target} min={30} max={250} step={0.5} format={(v) => `${v} kg`} onChange={(targetWeightKg) => update({ targetWeightKg })} />
         )}
       </Field>
       {answers.goalType === 'cut' ? (
@@ -130,13 +130,13 @@ function Experience({ answers, update }: StepProps) {
       </Field>
       <Section title={c.experience.liftsTitle}>
         <Field name="referenceLifts.squatKg">
-          <Slider label={c.experience.squat} value={lifts.squatKg ?? 0} min={0} max={300} step={2.5} format={fmt} onChange={(v) => set('squatKg', v)} />
+          <WheelField label={c.experience.squat} value={lifts.squatKg ?? 0} min={0} max={300} step={2.5} format={fmt} onChange={(v) => set('squatKg', v)} />
         </Field>
         <Field name="referenceLifts.benchKg">
-          <Slider label={c.experience.bench} value={lifts.benchKg ?? 0} min={0} max={250} step={2.5} format={fmt} onChange={(v) => set('benchKg', v)} />
+          <WheelField label={c.experience.bench} value={lifts.benchKg ?? 0} min={0} max={250} step={2.5} format={fmt} onChange={(v) => set('benchKg', v)} />
         </Field>
         <Field name="referenceLifts.deadliftKg">
-          <Slider label={c.experience.deadlift} value={lifts.deadliftKg ?? 0} min={0} max={350} step={2.5} format={fmt} onChange={(v) => set('deadliftKg', v)} />
+          <WheelField label={c.experience.deadlift} value={lifts.deadliftKg ?? 0} min={0} max={350} step={2.5} format={fmt} onChange={(v) => set('deadliftKg', v)} />
         </Field>
       </Section>
     </>
@@ -148,7 +148,7 @@ function Availability({ answers, update }: StepProps) {
   return (
     <>
       <Field name="daysPerWeek">
-        <Slider label={c.availability.days} value={answers.daysPerWeek ?? 3} min={Limits.days.min} max={Limits.days.max} onChange={(daysPerWeek) => update({ daysPerWeek })} />
+        <WheelField label={c.availability.days} value={answers.daysPerWeek ?? 3} min={Limits.days.min} max={Limits.days.max} onChange={(daysPerWeek) => update({ daysPerWeek })} />
       </Field>
       <Field name="sessionMinutes">
         <Section title={c.availability.minutes}>

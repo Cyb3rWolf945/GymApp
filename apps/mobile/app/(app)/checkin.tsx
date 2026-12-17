@@ -139,7 +139,7 @@ export default function CheckinScreen() {
       </Section>
 
       <Section index={2} title={t.workoutsTitle} hint={t.workoutsHint}>
-        <Stepper label={t.workoutsLabel} value={done} step={1} min={CHECKIN_LIMITS.workouts.min} max={CHECKIN_LIMITS.workouts.max} format={(v) => t.workoutsOf(v, planned)} onChange={setDone} />
+        <Stepper wheel label={t.workoutsLabel} value={done} step={1} min={CHECKIN_LIMITS.workouts.min} max={CHECKIN_LIMITS.workouts.max} format={(v) => t.workoutsOf(v, planned)} onChange={setDone} />
       </Section>
 
       <Section index={3} title={t.weightTitle} hint={t.weightHint} error={errors.weight}>

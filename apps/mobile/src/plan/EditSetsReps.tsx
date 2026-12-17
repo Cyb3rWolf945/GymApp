@@ -64,9 +64,9 @@ export function EditSetsReps({ slug, dayIndex, current, data, onChanged }: Props
     <Card style={{ gap: spacing.md }} testID="edit-sets-reps">
       <Text variant="heading">{s.title}</Text>
       <Text tone="muted">{s.body}</Text>
-      <Stepper label={s.sets} value={sets} step={1} min={EDIT_LIMITS.sets.min} max={EDIT_LIMITS.sets.max} onChange={setSets} />
-      <Stepper label={s.repsFrom} value={repsMin} step={1} min={EDIT_LIMITS.reps.min} max={repsMax} onChange={setRepsMin} />
-      <Stepper label={s.repsTo} value={repsMax} step={1} min={repsMin} max={EDIT_LIMITS.reps.max} onChange={setRepsMax} />
+      <Stepper wheel label={s.sets} value={sets} step={1} min={EDIT_LIMITS.sets.min} max={EDIT_LIMITS.sets.max} onChange={setSets} />
+      <Stepper wheel label={s.repsFrom} value={repsMin} step={1} min={EDIT_LIMITS.reps.min} max={repsMax} onChange={setRepsMin} />
+      <Stepper wheel label={s.repsTo} value={repsMax} step={1} min={repsMin} max={EDIT_LIMITS.reps.max} onChange={setRepsMax} />
       {error ? <Text tone="danger" accessibilityRole="alert">{s.error}</Text> : null}
       <Button label={s.save} loading={busy} disabled={!changed} onPress={() => void save()} />
     </Card>
