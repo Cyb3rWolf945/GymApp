@@ -24,6 +24,12 @@ describe('offsets and durations', () => {
     expect(transitionDuration(false)).toBe(motion.duration.base);
     expect(transitionDuration(true)).toBe(motion.duration.fast);
   });
+  it('brings a screen in from the left when going back, and does not make a sheet rise on the way back', () => {
+    expect(transitionOffset('push', false, 'pop').x).toBeLessThan(0);
+    expect(transitionOffset('push', false, 'push').x).toBeGreaterThan(0);
+    expect(transitionOffset('sheet', false, 'pop')).toEqual({ x: 0, y: 0 });
+    expect(transitionOffset('push', true, 'pop')).toEqual({ x: 0, y: 0 });
+  });
 });
 
 describe('stack config', () => {

@@ -1,5 +1,6 @@
-import { type ComponentRef, type ReactNode, type Ref, useRef, useState } from 'react';
+import { type ComponentRef, type ReactNode, type Ref, useCallback, useRef, useState } from 'react';
 import { RefreshControl, ScrollView, View, type StyleProp, type ViewStyle, useWindowDimensions } from 'react-native';
+import { usePathname } from 'expo-router';
 import { LinearGradient } from 'expo-linear-gradient';
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 import { CollapsedTitle } from './CollapsedTitle';
@@ -9,6 +10,7 @@ import { ScreenTitleContext } from './screenTitle';
 import { ScreenTransition } from '../motion';
 import { EdgeSwipeBack } from '../nav/EdgeSwipeBack';
 import { titleCollapsed } from '../nav/iosNavLogic';
+import { rememberTitle } from '../nav/navTrail';
 import { useTabBarInset } from '../nav/tabBarState';
 import { CONTENT_MAX_WIDTH, type ContentVariant, SCREEN_PADDING, useBreakpoint, useTheme } from '../theme';
 import { HAIRLINE } from './Separator';
@@ -62,7 +64,15 @@ export function Screen({ variant = 'reading', scroll = true, center = false, fra
   // Under the tab bar (phone tabs) the content scrolls on past the bar.
   const inset = useTabBarInset();
   // The large page title (`PageHeader`) tells the screen its text; once the page has scrolled past it the bar shows it small.
-  const [title, setTitle] = useState<string | null>(null);
+  const [title, setTitleState] = useState<string | null>(null);
+  const path = usePathname();
+  const setTitle = useCallback(
+    (next: string | null) => {
+      rememberTitle(path, next);
+      setTitleState(next);
+    },
+    [path],
+  );
   const [collapsed, setCollapsed] = useState(false);
   const collapsedRef = useRef(false);
   const top = useSafeAreaInsets().top;
