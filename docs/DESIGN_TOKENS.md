@@ -101,9 +101,11 @@ _Contrast is enforced by `src/theme/theme.test.ts` for both schemes._
 - **ListRow / ListSection**: `subtitle`, `iconTone` (accent, red, green, orange, blue: filled square with a light glyph), and `footer` text under a section.
 
 ## Motion and haptics (iOS look, part 4)
+- **Web push/pop** (`ScreenTransition`) settles with the `push` spring (no overshoot) instead of a timed curve; phones use the native stack spring.
+- **Toast haptics**: an error toast gives the error notification haptic and a warning toast the warning one (`toastFeedback`); plain and success toasts are silent because the action already gave its own feedback.
 - **Springs** (`motion.springs`): `sheet` (settling after a drag), `push` (toast arriving), `selection` (the segmented thumb), `list` (rows). Each is lightly under-damped (damping ratio 0.8 to 1.1, tested). Press feedback keeps `motion.spring`. List inserts/removals use `animateListChange` (`LayoutAnimation` spring on phones; instant on web and with reduced motion).
 - **Haptics** (`useFeedback`): `selection` (segmented control), `switched` (switch on Android), `long_press` (context menu), `success` / `warning` / `error`, plus the earlier `choice`, `set_logged`, `pr`, `plan_ready`. Mapped to the iOS feedback types in `hapticFor`; none on web or with reduced motion.
 - **Press feedback**: rows highlight with `surfaceAlt` and spring in slightly; buttons and cards scale to `pressScale`/dim.
-- **Pull to refresh**: `Screen onRefresh` shows the native refresh control (Today, Nutrition, Food log).
+- **Pull to refresh**: `Screen onRefresh` shows the native refresh control (Today, Plan, Nutrition, Progress, Shopping list, Food log). The web has no pull gesture, so it shows nothing there.
 - **Context menu**: `ListItem menu={[…]}` opens a sheet with the row as its preview on long-press (right-click on web), also exposed as accessibility actions. Used on food log rows, plan exercises and meals, history sessions and today's exercises.
 - Reduced motion: no springs, haptics or list animation; sheets fade.

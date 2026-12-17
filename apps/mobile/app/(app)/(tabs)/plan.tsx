@@ -26,7 +26,7 @@ function Plan({ data }: { data: PlanData }) {
   const nameOf = (slug: string) => data.exerciseNames.get(slug) ?? slug;
 
   return (
-    <Screen variant="dashboard">
+    <Screen variant="dashboard" onRefresh={reload}>
         <PageHeader title={t.planTitle} />
         <PlanOutdatedCard />
         <Card style={{ gap: spacing.sm }}>

@@ -130,7 +130,7 @@ function Shopping({ data }: { data: PlanData }) {
   };
 
   return (
-    <Screen variant="dashboard">
+    <Screen variant="dashboard" onRefresh={load}>
         <PageTour page="shopping" />
         <PageHeader title={t.title} />
         <Text tone="muted">{t.body}</Text>
