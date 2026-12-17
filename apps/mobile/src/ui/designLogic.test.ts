@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { ringFraction, ringPercent, segmentHighlight, segmentIndex, segmentStep, statColumns, truncateValue } from './designLogic';
+import { nearestWheelValue, ringFraction, ringPercent, segmentHighlight, segmentIndex, segmentStep, statColumns, truncateValue, wheelNumbers } from './designLogic';
 
 describe('segmented control', () => {
   const values = ['days', 'weeks', 'months', 'all'];
@@ -40,5 +40,15 @@ describe('stat grid and ring', () => {
     expect(ringFraction(-5, 200)).toBe(0);
     expect(ringFraction(5, 0)).toBe(0);
     expect(ringPercent(1, 3)).toBe(33);
+  });
+});
+
+describe('nearestWheelValue', () => {
+  it('snaps a value off the grid to the nearest row, and keeps one on it', () => {
+    const rows = wheelNumbers(30, 40, 0.5);
+    expect(nearestWheelValue(rows, 72)).toBe(40);
+    expect(nearestWheelValue(rows, 31.3)).toBe(31.5);
+    expect(nearestWheelValue(rows, 35)).toBe(35);
+    expect(nearestWheelValue([], 7)).toBe(7);
   });
 });

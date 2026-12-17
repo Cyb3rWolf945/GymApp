@@ -27,6 +27,7 @@ export const en = {
     sheetLess: 'Show less',
     loading: 'Loading…',
     clearText: 'Clear text',
+    wheel: { choose: (label: string) => `Choose ${label}`, done: 'Done' },
     nav: { back: 'Previous screen', backLabel: 'Back', goHome: 'Go to home', home: 'Home', goStart: 'Go to the welcome screen', start: 'Welcome' },
     offline: "You're offline. Your logs sync when you're back online.",
   },

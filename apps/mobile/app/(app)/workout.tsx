@@ -114,9 +114,9 @@ export default function WorkoutScreen() {
             ) : null}
 
             <Card style={{ gap: spacing.lg }}>
-              <Stepper label={t.weight} value={weight} step={2.5} format={(v) => `${v} kg`} onChange={setWeight} />
+              <Stepper wheel label={t.weight} value={weight} step={2.5} format={(v) => `${v} kg`} onChange={setWeight} />
               {weight > 0 ? <Button label={t.plates.open(toUnit(weight, plateCfg.unit), plateCfg.unit)} variant="ghost" onPress={() => setPlatesOpen(true)} /> : null}
-              <Stepper label={t.reps} value={reps} step={1} min={1} max={100} onChange={setReps} />
+              <Stepper wheel label={t.reps} value={reps} step={1} min={1} max={100} onChange={setReps} />
               <View style={{ gap: spacing.sm }}>
                 <Text variant="small" tone="muted">{t.effort}</Text>
                 <ChipGroup options={RPE_OPTIONS} value={rpe} onChange={setRpe} />

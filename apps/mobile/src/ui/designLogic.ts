@@ -79,3 +79,10 @@ export function wheelNumbers(min: number, max: number, step: number): number[] {
   for (let i = 0; min + i * step <= max + 1e-9; i++) out.push(Number((min + i * step).toFixed(decimals)));
   return out;
 }
+
+/** The wheel's own value nearest to `value` (a stored 72.3 kg on a 0.5 kg wheel shows 72.5); the first row when the wheel is empty. */
+export function nearestWheelValue(numbers: readonly number[], value: number): number {
+  let best = numbers[0] ?? value;
+  for (const n of numbers) if (Math.abs(n - value) < Math.abs(best - value)) best = n;
+  return best;
+}
