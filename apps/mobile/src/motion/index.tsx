@@ -5,7 +5,7 @@ import { useFocusEffect, usePathname } from 'expo-router';
 import { useNavDirection } from '../nav/navTrail';
 import { type MotionEasing, motion } from '../theme/tokens';
 import { type FeedbackEvent, type StepDirection, countUpValue, createCelebrationLedger, createVisitTracker, durationFor, hapticFor, pressScale, revealDelay, revealsIn, slideOffset } from './logic';
-import { transitionDuration, transitionFor, transitionOffset } from './navigation';
+import { transitionFor, transitionOffset } from './navigation';
 import { useReducedMotion } from './useReducedMotion';
 
 export { useReducedMotion } from './useReducedMotion';
@@ -106,7 +106,8 @@ export function ScreenTransition({ children }: { children: ReactNode }) {
         return;
       }
       progress.setValue(0);
-      const run = Animated.timing(progress, { toValue: 1, duration: transitionDuration(false), easing: easing('enter'), useNativeDriver: true });
+      // A screen settles with the iOS-like push spring (a slight overshoot-free settle) rather than a timed curve.
+      const run = Animated.spring(progress, { toValue: 1, ...motion.springs.push, overshootClamping: true, useNativeDriver: true });
       run.start();
       return () => run.stop();
     }, [active, progress]),

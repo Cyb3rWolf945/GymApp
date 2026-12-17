@@ -10,7 +10,7 @@ import {
 } from 'react';
 import { Animated, PanResponder, Pressable, View, useWindowDimensions } from 'react-native';
 import { en } from '../copy/en';
-import { easing, durationFor, useReducedMotion } from '../motion';
+import { easing, durationFor, toastFeedback, useFeedback, useReducedMotion } from '../motion';
 import { motion, useTheme } from '../theme';
 import { Icon, type IconName } from './Icon';
 import {
@@ -178,6 +178,14 @@ function ToastCard({
   closing.current = onClose;
   const hold = useRef(onHold);
   hold.current = onHold;
+  // A failure or warning is felt as it appears (iOS notification haptics); none on the web or with reduced motion.
+  const feedback = useFeedback();
+  const feel = useRef(feedback);
+  feel.current = feedback;
+  useEffect(() => {
+    const event = toastFeedback(item.tone);
+    if (event) feel.current(event);
+  }, [item.tone]);
 
   useEffect(() => {
     if (reduced) {

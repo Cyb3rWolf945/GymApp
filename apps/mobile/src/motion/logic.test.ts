@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { STEP_IDS } from '@gymapp/shared';
 import { motion } from '../theme/tokens';
 import {
-  LINE_DRAW_SHARE, SCREEN_STAGGER_MS, STAGGER_MAX_ITEMS, blendIntensity, countUpValue, createCelebrationLedger, createTapLock, createVisitTracker, drawDash, durationFor, hapticFor, hapticsAllowed,
+  LINE_DRAW_SHARE, SCREEN_STAGGER_MS, STAGGER_MAX_ITEMS, blendIntensity, countUpValue, createCelebrationLedger, createTapLock, createVisitTracker, drawDash, durationFor, hapticFor, toastFeedback, hapticsAllowed,
   lineProgress, pointsOpacity, polylineLength, pressScale, regionProgress, revealDelay, revealsIn, slideOffset, splashVisible, staggerDelay, stepDirection,
 } from './logic';
 
@@ -271,5 +271,14 @@ describe('iOS haptics and springs (#337)', () => {
       expect(ratio, name).toBeGreaterThan(0.8);
       expect(ratio, name).toBeLessThan(1.1);
     }
+  });
+});
+
+describe('toastFeedback', () => {
+  it('a failed save is felt as an error and a caution as a warning; plain messages and successes are silent', () => {
+    expect(toastFeedback('error')).toBe('error');
+    expect(toastFeedback('warning')).toBe('warning');
+    expect(toastFeedback('info')).toBeNull();
+    expect(toastFeedback('success')).toBeNull();
   });
 });

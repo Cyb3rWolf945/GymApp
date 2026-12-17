@@ -154,7 +154,7 @@ function ProgressTab() {
   const empty = rows !== null && rows.length === 0 && weights.length === 0 && sets.records.length === 0 && !failed;
 
   return (
-    <Screen variant="dashboard" style={{ flexGrow: 1 }}>
+    <Screen variant="dashboard" style={{ flexGrow: 1 }} onRefresh={load}>
         <PageHeader title={t.progressTitle} />
         {rows === null ? <ScreenSkeleton title={false} label={en.common.loading} /> : null}
         {failed ? <EmptyState kind="error" title={p.loadError} actionLabel={en.common.retry} onAction={() => void load()} /> : null}
