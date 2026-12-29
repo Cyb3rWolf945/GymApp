@@ -20,7 +20,7 @@ export function drawBodyCard(ctx: CanvasRenderingContext2D, figure: CanvasImageS
   const W = CARD_WIDTH;
   const H = CARD_HEIGHT;
   const left = 90;
-  const display = (px: number) => `700 ${px}px "${fonts.displayBold}", system-ui, sans-serif`;
+  const display = (px: number) => `900 ${px}px "${fonts.title}", system-ui, sans-serif`;
   ctx.fillStyle = c.background;
   ctx.fillRect(0, 0, W, H);
   const glow = ctx.createLinearGradient(0, 0, 0, H * 0.6);
@@ -43,10 +43,10 @@ export function drawBodyCard(ctx: CanvasRenderingContext2D, figure: CanvasImageS
   const box = figureBox(figure.width, figure.height);
   ctx.drawImage(figure, box.x, box.y, box.w, box.h);
   ctx.fillStyle = c.text;
-  ctx.font = `500 46px "${fonts.uiMedium}", system-ui, sans-serif`;
+  ctx.font = `700 46px "${fonts.body}", system-ui, sans-serif`;
   ctx.fillText(copy.caption, left, H - SAFE_BOTTOM - 40, W - left * 2);
   ctx.fillStyle = c.muted;
-  ctx.font = `500 34px "${fonts.uiMedium}", system-ui, sans-serif`;
+  ctx.font = `700 34px "${fonts.body}", system-ui, sans-serif`;
   ctx.fillText(copy.brand, left, H - SAFE_BOTTOM + 20);
 }
 

@@ -27,8 +27,8 @@ export function drawShareCard(ctx: CanvasRenderingContext2D, card: ShareCard, co
   const W = CARD_WIDTH;
   const H = CARD_HEIGHT;
   const left = 90;
-  const display = `700 %spx "${fonts.displayBold}", system-ui, sans-serif`;
-  const ui = (w: number, px: number) => `${w} ${px}px "${fonts.uiMedium}", system-ui, sans-serif`;
+  const display = `900 %spx "${fonts.title}", system-ui, sans-serif`;
+  const ui = (w: number, px: number) => `${w} ${px}px "${fonts.body}", system-ui, sans-serif`;
   const font = (px: number) => display.replace('%s', String(px));
 
   ctx.fillStyle = c.background;

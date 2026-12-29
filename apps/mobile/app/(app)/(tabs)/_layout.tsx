@@ -1,4 +1,4 @@
-import { type ColorValue, Platform } from 'react-native';
+import { type ColorValue } from 'react-native';
 import { Tabs, usePathname } from 'expo-router';
 import type { TourPage } from '@gymapp/shared';
 import { PageTour } from '../../../src/tour/PageTour';
@@ -50,7 +50,7 @@ export default function TabsLayout() {
             ? { backgroundColor: colors.secondaryGroupedBackground, borderRightColor: colors.separator, borderRightWidth: HAIRLINE, width: SIDE_NAV_WIDTH[bp], minWidth: SIDE_NAV_WIDTH[bp], maxWidth: SIDE_NAV_WIDTH[bp], paddingTop: spacing.xl }
             : { backgroundColor: colors.secondaryGroupedBackground, borderTopColor: colors.separator, height: minTapTarget + 24, paddingTop: spacing.xs },
           // In the rail the label is the tap target: line height plus padding makes it at least `minTapTarget` tall.
-          tabBarLabelStyle: side ? { ...(Platform.OS === 'ios' ? { fontWeight: '600' as const } : { fontFamily: fonts.uiSemiBold }), fontSize: 17, lineHeight: 24, paddingVertical: (minTapTarget - 24) / 2, textAlign: 'left' } : { ...(Platform.OS === 'ios' ? { fontWeight: '600' as const } : { fontFamily: fonts.uiSemiBold }), fontSize: 11 },
+          tabBarLabelStyle: side ? { fontFamily: fonts.label, fontSize: 17, lineHeight: 24, paddingVertical: (minTapTarget - 24) / 2, textAlign: 'left' } : { fontFamily: fonts.label, fontSize: 11 },
           tabBarItemStyle: side
             ? { justifyContent: 'center', alignItems: 'stretch', minHeight: minTapTarget, paddingHorizontal: spacing.lg, marginHorizontal: spacing.sm, marginBottom: spacing.xs, borderRadius: radius.md }
             : { justifyContent: 'center', minHeight: minTapTarget },

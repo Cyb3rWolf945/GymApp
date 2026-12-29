@@ -1,8 +1,7 @@
 import { useEffect, useRef } from 'react';
 import { Animated, Pressable, View } from 'react-native';
-import { LinearGradient } from 'expo-linear-gradient';
-import { durationFor, easing, usePressSpring, useHaptics, useReducedMotion } from '../motion';
-import { motion, useTheme } from '../theme';
+import { durationFor, easing, useChunkyPress, useHaptics, useReducedMotion } from '../motion';
+import { DEPTH, motion, solidShadow, useTheme } from '../theme';
 import { Icon, type IconName } from './Icon';
 import { Text } from './Text';
 
@@ -15,10 +14,10 @@ interface CardProps {
 
 /** A large, playful choice: an icon tile and a label. Same semantics as a Chip (a checkbox named by its label). */
 export function ChoiceCard({ label, icon, selected = false, onPress }: CardProps) {
-  const { colors, radius, spacing, elevation } = useTheme();
+  const { colors, radius, spacing } = useTheme();
   const reduced = useReducedMotion();
   const haptic = useHaptics();
-  const press = usePressSpring();
+  const press = useChunkyPress(DEPTH.card);
   const pop = useRef(new Animated.Value(1)).current;
   const first = useRef(true);
   useEffect(() => {
@@ -50,7 +49,8 @@ export function ChoiceCard({ label, icon, selected = false, onPress }: CardProps
         <Animated.View
           style={[
             {
-              transform: [{ scale: press.scale }],
+              transform: [{ translateY: press.translateY }],
+              marginBottom: DEPTH.card,
               minHeight: 72,
               flexDirection: 'row',
               alignItems: 'center',
@@ -58,16 +58,13 @@ export function ChoiceCard({ label, icon, selected = false, onPress }: CardProps
               paddingHorizontal: spacing.md,
               paddingVertical: spacing.sm,
               borderRadius: radius.lg,
-              borderWidth: selected ? 2 : 1,
-              borderColor: selected ? colors.accentBorder : colors.border,
-              backgroundColor: selected ? colors.surface : colors.surfaceAlt,
+              backgroundColor: selected ? colors.violetTint : colors.card,
             },
-            selected ? elevation.low : null,
+            solidShadow(selected ? colors.violet : colors.cardShadow, press.shadow),
           ]}
         >
-          <View style={{ width: 48, height: 48, borderRadius: radius.md, overflow: 'hidden', alignItems: 'center', justifyContent: 'center' }}>
-            <LinearGradient pointerEvents="none" colors={selected ? [...colors.gradient.brand] : [colors.surface, colors.surface]} style={{ position: 'absolute', top: 0, left: 0, right: 0, bottom: 0 }} />
-            <Icon name={icon} size={26} color={selected ? colors.onAccent : colors.accentText} />
+          <View style={{ width: 48, height: 48, borderRadius: radius.md, backgroundColor: selected ? colors.violet : colors.violetTint, alignItems: 'center', justifyContent: 'center' }}>
+            <Icon name={icon} size={26} color={selected ? colors.onViolet : colors.violetText} />
           </View>
           <View style={{ flex: 1 }}>
             <Text variant="bodyStrong">{label}</Text>

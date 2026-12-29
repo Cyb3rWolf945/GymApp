@@ -1,7 +1,8 @@
 import { useState } from 'react';
-import { Pressable, View } from 'react-native';
+import { Animated, Pressable, View } from 'react-native';
 import { en } from '../copy/en';
-import { useTheme } from '../theme';
+import { useChunkyPress, useFeedback } from '../motion';
+import { DEPTH, solidShadow, useTheme } from '../theme';
 import { BottomSheet } from './BottomSheet';
 import { Button } from './Button';
 import { Text } from './Text';
@@ -19,29 +20,36 @@ interface Props {
   wheel?: boolean;
 }
 
-/** Big − / + buttons around a value: one-handed, no keyboard. With `wheel`, the value opens a wheel picker. */
-export function Stepper({ label, value, step, min = 0, max = 1000, format = (v) => String(v), onChange, wheel = false }: Props) {
-  const { colors, radius, spacing, minTapTarget } = useTheme();
-  const [open, setOpen] = useState(false);
-  const clamp = (v: number) => Math.min(max, Math.max(min, Math.round(v * 100) / 100));
-  const btn = (sign: -1 | 1, text: string, name: string) => (
+/** A chunky − or + button. */
+function StepButton({ text, name, onPress }: { text: string; name: string; onPress: () => void }) {
+  const { colors, radius, minTapTarget } = useTheme();
+  const press = useChunkyPress(DEPTH.button);
+  const feedback = useFeedback();
+  const size = Math.max(minTapTarget, 56);
+  return (
     <Pressable
       accessibilityRole="button"
-      accessibilityLabel={`${name} ${label}`}
-      onPress={() => onChange(clamp(value + sign * step))}
-      style={({ pressed }) => ({
-        width: Math.max(minTapTarget, 56),
-        height: Math.max(minTapTarget, 56),
-        borderRadius: radius.md,
-        backgroundColor: colors.surfaceAlt,
-        alignItems: 'center',
-        justifyContent: 'center',
-        opacity: pressed ? 0.7 : 1,
-      })}
+      accessibilityLabel={name}
+      onPress={() => {
+        feedback('selection');
+        onPress();
+      }}
+      onPressIn={press.onPressIn}
+      onPressOut={press.onPressOut}
     >
-      <Text variant="title">{text}</Text>
+      <Animated.View style={{ width: size, height: size, marginBottom: DEPTH.button, borderRadius: radius.md, backgroundColor: colors.violetTint, alignItems: 'center', justifyContent: 'center', transform: [{ translateY: press.translateY }], ...solidShadow(colors.violetShadow, press.shadow) }}>
+        <Text variant="title" style={{ color: colors.violetText }}>{text}</Text>
+      </Animated.View>
     </Pressable>
   );
+}
+
+/** Big − / + buttons around a value: one-handed, no keyboard. With `wheel`, the value opens a wheel picker. */
+export function Stepper({ label, value, step, min = 0, max = 1000, format = (v) => String(v), onChange, wheel = false }: Props) {
+  const { spacing, minTapTarget } = useTheme();
+  const [open, setOpen] = useState(false);
+  const clamp = (v: number) => Math.min(max, Math.max(min, Math.round(v * 100) / 100));
+  const btn = (sign: -1 | 1, text: string, name: string) => <StepButton text={text} name={`${name} ${label}`} onPress={() => onChange(clamp(value + sign * step))} />;
   return (
     <View style={{ gap: spacing.xs }}>
       <Text variant="small" tone="muted">{label}</Text>

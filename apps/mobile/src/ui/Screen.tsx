@@ -6,13 +6,14 @@ import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context'
 import { CollapsedTitle } from './CollapsedTitle';
 import { Material } from './Material';
 import { NavHeader, useNavKind } from './NavHeader';
+import { PrimaryScope } from './primaryAction';
 import { ScreenTitleContext } from './screenTitle';
 import { ScreenTransition } from '../motion';
 import { EdgeSwipeBack } from '../nav/EdgeSwipeBack';
 import { titleCollapsed } from '../nav/iosNavLogic';
 import { rememberTitle } from '../nav/navTrail';
 import { useTabBarInset } from '../nav/tabBarState';
-import { CONTENT_MAX_WIDTH, type ContentVariant, SCREEN_PADDING, useBreakpoint, useTheme } from '../theme';
+import { CONTENT_MAX_WIDTH, type ContentVariant, DEPTH, SCREEN_PADDING, solidShadow, useBreakpoint, useTheme } from '../theme';
 import { HAIRLINE } from './Separator';
 
 interface Props {
@@ -82,7 +83,7 @@ export function Screen({ variant = 'reading', scroll = true, center = false, fra
     <View
       style={[
         { ...width, padding: SCREEN_PADDING[bp], gap: spacing.xl },
-        card && { backgroundColor: colors.surface, borderRadius: radius.lg, borderWidth: 1, borderColor: colors.divider, marginVertical: spacing.xl },
+        card && { backgroundColor: colors.card, borderRadius: radius.xl, marginVertical: spacing.xl, ...solidShadow(colors.cardShadow, DEPTH.card) },
         style,
       ]}
     >
@@ -99,6 +100,7 @@ export function Screen({ variant = 'reading', scroll = true, center = false, fra
   return (
     <ScreenTransition>
     <ScreenTitleContext.Provider value={setTitle}>
+    <PrimaryScope>
     <SafeAreaView style={{ flex: 1, backgroundColor: colors.background }}>
       {/* A soft glow of the secondary accent behind the top of the screen: depth, not decoration you read. */}
       <LinearGradient pointerEvents="none" colors={[...colors.gradient.glow]} style={{ position: 'absolute', top: 0, left: 0, right: 0, height: 320 }} />
@@ -133,6 +135,7 @@ export function Screen({ variant = 'reading', scroll = true, center = false, fra
       )}
       {short && scroll ? null : edge(footer, false)}
     </SafeAreaView>
+    </PrimaryScope>
     </ScreenTitleContext.Provider>
     </ScreenTransition>
   );

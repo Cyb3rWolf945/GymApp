@@ -1,11 +1,14 @@
-import { useRef } from 'react';
 import { ActivityIndicator, Animated, Pressable, type PressableProps, StyleSheet } from 'react-native';
-import { easing, usePressSpring } from '../motion';
-import { motion, useTheme } from '../theme';
+import { useChunkyPress, useFeedback } from '../motion';
+import { DEPTH, mixColors, solidShadow, useTheme } from '../theme';
 import { BUTTON_HIT_SLOP, BUTTON_SIZES, type ButtonSize, PRESSED_OPACITY } from './designLogic';
+import { usePrimaryAction } from './primaryAction';
 import { Text } from './Text';
 
-/** iOS button styles: `primary` filled, `tinted` (accent text on a light accent fill), `secondary` grey, `ghost` plain (tint text), `danger` filled in system red. */
+/**
+ * `primary` is lime and only for the main action of a screen (checked in development, see `primaryAction.tsx`); `secondary` white,
+ * `tinted` soft violet, `ghost` plain text, `danger` filled red. All but `ghost` are chunky: they sit on a solid shadow and sink into it.
+ */
 export type ButtonVariant = 'primary' | 'tinted' | 'secondary' | 'ghost' | 'danger';
 
 interface Props extends Omit<PressableProps, 'children' | 'style'> {
@@ -19,15 +22,17 @@ interface Props extends Omit<PressableProps, 'children' | 'style'> {
 
 const AnimatedPressable = Animated.createAnimatedComponent(Pressable);
 
-export function Button({ label, variant = 'primary', size = 'large', loading = false, disabled, onPressIn, onPressOut, ...rest }: Props) {
+export function Button({ label, variant = 'primary', size = 'large', loading = false, disabled, onPress, onPressIn, onPressOut, ...rest }: Props) {
   const { colors, radius } = useTheme();
   const dims = BUTTON_SIZES[size];
-  const { scale, onPressIn: springIn, onPressOut: springOut } = usePressSpring();
-  const press = useRef(new Animated.Value(0)).current; // 0 = resting, 1 = pressed in (drives the dimming)
-  const inactive = disabled || loading;
-  const bg = { primary: colors.accent, tinted: colors.accentSubtle, secondary: colors.surfaceAlt, ghost: 'transparent', danger: colors.systemRed }[variant];
-  const fg = { primary: colors.onAccent, tinted: colors.tint, secondary: colors.label, ghost: colors.tint, danger: colors.onDanger }[variant];
-  const to = (value: number) => Animated.timing(press, { toValue: value, duration: motion.duration.fast / 2, easing: easing('standard'), useNativeDriver: true }).start();
+  const depth = variant === 'ghost' ? 0 : size === 'small' ? DEPTH.small : DEPTH.button;
+  const press = useChunkyPress(depth);
+  const feedback = useFeedback();
+  const inactive = Boolean(disabled || loading);
+  usePrimaryAction(variant === 'primary' && !inactive, label);
+  const bg = { primary: colors.lime, tinted: colors.violetTint, secondary: colors.card, ghost: 'transparent', danger: colors.systemRed }[variant];
+  const fg = { primary: colors.onAccent, tinted: colors.violetText, secondary: colors.label, ghost: colors.tint, danger: colors.onDanger }[variant];
+  const shadow = { primary: colors.limeShadow, tinted: colors.violetShadow, secondary: colors.cardShadow, ghost: 'transparent', danger: mixColors(colors.systemRed, colors.shadow.color, 0.4) }[variant];
   return (
     <AnimatedPressable
       accessibilityRole="button"
@@ -35,26 +40,23 @@ export function Button({ label, variant = 'primary', size = 'large', loading = f
       accessibilityState={{ disabled: inactive, busy: loading }}
       disabled={inactive}
       hitSlop={BUTTON_HIT_SLOP}
+      onPress={(e) => {
+        feedback('choice');
+        onPress?.(e);
+      }}
       onPressIn={(e) => {
-        to(1);
-        springIn();
+        press.onPressIn();
         onPressIn?.(e);
       }}
       onPressOut={(e) => {
-        to(0);
-        springOut();
+        press.onPressOut();
         onPressOut?.(e);
       }}
       style={[
         styles.base,
-        { backgroundColor: bg, minHeight: dims.minHeight, borderRadius: dims.capsule ? radius.pill : radius.md, paddingHorizontal: dims.paddingX },
-        // A soft halo in the brand colour under the main button (the palette leaves it empty where it would look dirty).
-        variant === 'primary' && size === 'large' && !inactive && colors.accentGlow !== '' && { boxShadow: `0 6px 20px ${colors.accentGlow}` },
-        {
-          // Pressed: dim a little, and shrink on a spring (not with reduced motion).
-          opacity: Animated.multiply(press.interpolate({ inputRange: [0, 1], outputRange: [1, PRESSED_OPACITY] }), inactive ? 0.5 : 1),
-          transform: [{ scale }],
-        },
+        { backgroundColor: bg, minHeight: dims.minHeight, borderRadius: dims.capsule ? radius.pill : radius.md, paddingHorizontal: dims.paddingX, marginBottom: depth },
+        depth > 0 && solidShadow(shadow, inactive ? depth : press.shadow),
+        { opacity: inactive ? 0.5 : press.pressed ? PRESSED_OPACITY : 1, transform: [{ translateY: press.translateY }] },
       ]}
       {...rest}
     >

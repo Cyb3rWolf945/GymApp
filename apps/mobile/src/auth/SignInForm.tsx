@@ -252,7 +252,7 @@ export function SignInForm({ initialMode = 'signUp', onMethod, showHeading = tru
           <View key={m} style={{ flex: 1 }}>
             <Button
               label={authCopy.modes[m]}
-              variant={mode === m ? 'primary' : 'secondary'}
+              variant={mode === m ? 'tinted' : 'secondary'}
               accessibilityRole="tab"
               accessibilityState={{ selected: mode === m }}
               aria-selected={mode === m}

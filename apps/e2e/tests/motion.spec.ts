@@ -133,13 +133,13 @@ test('a chosen chip shows a check', async ({ page }) => {
   await expect(c).toHaveAttribute('aria-checked', 'true');
 });
 
-test('a chosen card is outlined in the brand colour', async ({ page }) => {
+test('a chosen card is filled with the violet tint (no outlines)', async ({ page }) => {
   await atGoalStep(page);
   const card = chip(page, o.goal.options.recomp);
-  const border = () => card.locator('div').first().evaluate((e) => getComputedStyle(e).borderTopColor);
-  expect(await border()).not.toBe('rgb(191, 242, 74)');
+  const fill = () => card.locator('div').first().evaluate((e) => getComputedStyle(e).backgroundColor);
+  expect(await fill()).not.toBe('rgb(51, 43, 107)');
   await card.click();
-  await expect.poll(border).toBe('rgb(191, 242, 74)');
+  await expect.poll(fill).toBe('rgb(51, 43, 107)'); // palettes.dark.violetTint
 });
 
 test('switching tabs cross-fades the new screen in', async ({ page }) => {
@@ -152,26 +152,28 @@ test('switching tabs cross-fades the new screen in', async ({ page }) => {
   await endsVisible(page, en.home.planTitle);
 });
 
-/** The scale of the element as the browser draws it (1 = no transform). */
-const scaleOf = (page: Page, label: string) =>
+/** How far down the element is drawn (px; 0 = at rest): the sixth number of its transform matrix. */
+const offsetOf = (page: Page, label: string) =>
   page.evaluate((name) => {
     const el = Array.from(document.querySelectorAll('[role="button"]')).find((b) => b.getAttribute('aria-label') === name);
-    const m = el ? getComputedStyle(el).transform.match(/matrix\(([^,]+),/) : null;
-    return m ? Number(m[1]) : 1;
+    const m = el ? getComputedStyle(el).transform.match(/matrix\(([^)]+)\)/) : null;
+    return m ? Number(m[1].split(',')[5]) : 0;
   }, label);
 
-test('a pressed button springs in, and springs back when let go', async ({ page }) => {
+test('a pressed button sinks into its shadow, and comes back when let go', async ({ page }) => {
   await atGoalStep(page);
   await chip(page, o.goal.options.recomp).click();
   const target = button(page, en.common.continue);
+  const shadow = () => target.evaluate((e) => getComputedStyle(e).boxShadow);
+  expect(await shadow()).toContain('0px 4px');
   const box = (await target.boundingBox())!;
   await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
   await page.mouse.down();
-  await expect.poll(() => scaleOf(page, en.common.continue), 'shrinks while pressed').toBeLessThan(0.99);
-  expect(await scaleOf(page, en.common.continue)).toBeGreaterThan(0.9); // a touch, not a collapse
+  await expect.poll(() => offsetOf(page, en.common.continue), 'sinks by the shadow height').toBe(4);
+  expect(await shadow()).toContain('0px 0px');
   await page.mouse.move(box.x + box.width / 2, box.y - 40); // slide off so releasing does not press it
   await page.mouse.up();
-  await expect.poll(() => scaleOf(page, en.common.continue), 'springs back').toBeGreaterThan(0.999);
+  await expect.poll(() => offsetOf(page, en.common.continue), 'comes back').toBe(0);
 });
 
 /** A list row (a ListItem): its layout and its press scale, read from the element inside the press target. */
@@ -234,7 +236,7 @@ test.describe('reduced motion', () => {
     await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
     await page.mouse.down();
     await page.waitForTimeout(300);
-    expect(await scaleOf(page, en.common.continue)).toBe(1);
+    expect(await offsetOf(page, en.common.continue)).toBe(0);
     await page.mouse.move(box.x + box.width / 2, box.y - 40);
     await page.mouse.up();
   });
@@ -276,8 +278,8 @@ test.describe('reduced motion', () => {
     expect(await opacity(o.goal.title)).toBe(1);
     expect(await opacity(o.goal.options.recomp)).toBe(1);
     // The card is already in its chosen colours (no fade between states).
-    const border = await chip(page, o.goal.options.recomp).locator('div').first().evaluate((e) => getComputedStyle(e).borderTopColor);
-    expect(border).toBe('rgb(191, 242, 74)');
+    const fill = await chip(page, o.goal.options.recomp).locator('div').first().evaluate((e) => getComputedStyle(e).backgroundColor);
+    expect(fill).toBe('rgb(51, 43, 107)'); // palettes.dark.violetTint
     await button(page, en.common.continue).click();
     await expect(page).toHaveURL(/\/onboarding\/basics/); // no pulse delay, no slide
     expect(await opacity(o.basics.title)).toBe(1);

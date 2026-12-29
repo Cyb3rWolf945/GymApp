@@ -1,7 +1,7 @@
 import { existsSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { palettes } from '../theme/tokens';
+import { brandAssets, palettes } from '../theme/tokens';
 
 // Guards the store build config: the profiles exist, the assets the config points at are there, nothing secret is
 // committed, and the app asks for no permissions it does not use.
@@ -58,7 +58,7 @@ describe('app.json', () => {
   it('has icon sources that draw the brand colours, and no transparency in the store icon', () => {
     const icon = read('assets/src/icon.svg');
     expect(icon).toMatch(/#BFF24A/i); // the brand accent
-    expect(icon).toMatch(new RegExp(`<rect width="1024" height="1024" fill="${palettes.dark.background}"`, 'i')); // opaque background
+    expect(icon).toMatch(new RegExp(`<rect width="1024" height="1024" fill="${brandAssets.mark.ink}"`, 'i')); // opaque background
   });
   it('has PNGs of the sizes the stores need', () => {
     const size = (file: string) => {

@@ -36,12 +36,12 @@ describe('navigation theme', () => {
 
 describe('page theme css', () => {
   const css = pageThemeCss();
-  it('paints html, body and the root in the dark background by default', () => {
-    expect(css).toContain(`html,body,#root{color-scheme:dark;background-color:${palettes.dark.background}}`);
+  it('paints html, body and the root in the light background by default', () => {
+    expect(css).toContain(`html,body,#root{color-scheme:light;background-color:${palettes.light.background}}`);
   });
-  it('switches to the light background for a light system theme, unless a choice is saved', () => {
-    expect(css).toMatch(/@media \(prefers-color-scheme: light\)\{html:not\(\[data-scheme\]\)/);
-    expect(css).toContain(palettes.light.background);
+  it('switches to the dark background for a dark system theme, unless a choice is saved', () => {
+    expect(css).toMatch(/@media \(prefers-color-scheme: dark\)\{html:not\(\[data-scheme\]\)/);
+    expect(css).toContain(palettes.dark.background);
   });
   it('lets a saved Dark or Light choice win over the system', () => {
     expect(css).toContain(`html[data-scheme="light"],html[data-scheme="light"] body,html[data-scheme="light"] #root{color-scheme:light;background-color:${palettes.light.background}}`);

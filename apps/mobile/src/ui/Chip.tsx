@@ -1,7 +1,7 @@
 import { useEffect, useRef } from 'react';
 import { Animated, Pressable, View } from 'react-native';
-import { durationFor, easing, useHaptics, useReducedMotion } from '../motion';
-import { motion, useTheme } from '../theme';
+import { durationFor, easing, useChunkyPress, useHaptics, useReducedMotion } from '../motion';
+import { DEPTH, motion, solidShadow, useTheme } from '../theme';
 import { Text } from './Text';
 
 interface ChipProps {
@@ -15,7 +15,8 @@ export function Chip({ label, selected = false, onPress, disabled }: ChipProps) 
   const { colors, radius, spacing, minTapTarget } = useTheme();
   const reduced = useReducedMotion();
   const haptic = useHaptics();
-  // Colour and border fade between states (JS driven: colours can't use the native driver); the scale "pop" and the
+  const press = useChunkyPress(DEPTH.small);
+  // Colour and shadow fade between states (JS driven: colours can't use the native driver); the scale "pop" and the
   // check run on the native side. They sit on separate nodes because one node can't mix the two.
   const tint = useRef(new Animated.Value(selected ? 1 : 0)).current;
   const pop = useRef(new Animated.Value(1)).current;
@@ -34,8 +35,8 @@ export function Chip({ label, selected = false, onPress, disabled }: ChipProps) 
       ]).start();
     }
   }, [selected, reduced, tint, pop]);
-  const backgroundColor = tint.interpolate({ inputRange: [0, 1], outputRange: [colors.surfaceAlt, colors.accent] });
-  const borderColor = tint.interpolate({ inputRange: [0, 1], outputRange: [colors.border, colors.accentBorder] });
+  const backgroundColor = tint.interpolate({ inputRange: [0, 1], outputRange: [colors.card, colors.violet] });
+  const shadow = selected ? colors.violetDeep : colors.cardShadow;
   return (
     <Animated.View style={{ transform: [{ scale: pop }], opacity: disabled ? 0.5 : 1 }}>
       <Pressable
@@ -45,11 +46,14 @@ export function Chip({ label, selected = false, onPress, disabled }: ChipProps) 
         aria-checked={selected}
         aria-disabled={disabled}
         disabled={disabled}
+        onPressIn={press.onPressIn}
+        onPressOut={press.onPressOut}
         onPress={() => {
           if (!selected) haptic(); // choosing, not un-choosing
           onPress?.();
         }}
       >
+        <Animated.View style={{ transform: [{ translateY: press.translateY }] }}>
         <Animated.View
           style={{
             minHeight: minTapTarget,
@@ -60,12 +64,13 @@ export function Chip({ label, selected = false, onPress, disabled }: ChipProps) 
             justifyContent: 'center',
             gap: spacing.xs,
             backgroundColor,
-            borderWidth: 1,
-            borderColor,
+            marginBottom: DEPTH.small,
+            ...solidShadow(shadow, press.shadow),
           }}
         >
-          {selected ? <CheckPop color={colors.onAccent} /> : null}
-          <Text variant="bodyStrong" style={{ color: selected ? colors.onAccent : colors.text }}>{label}</Text>
+          {selected ? <CheckPop color={colors.onViolet} /> : null}
+          <Text variant="bodyStrong" style={{ color: selected ? colors.onViolet : colors.text }}>{label}</Text>
+        </Animated.View>
         </Animated.View>
       </Pressable>
     </Animated.View>

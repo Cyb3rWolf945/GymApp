@@ -10,10 +10,10 @@ export const isThemePreference = (v: unknown): v is ThemePreference => typeof v 
 /** Anything unknown (nothing saved, a bad value) is the default: System. */
 export const parseThemePreference = (v: unknown): ThemePreference => (isThemePreference(v) ? v : DEFAULT_THEME_PREFERENCE);
 
-/** The scheme to draw. System follows the OS; when the OS says nothing (null), the app's own look: dark. */
+/** The scheme to draw. System follows the OS; when the OS says nothing (null), the app's own look: light. */
 export function resolveScheme(preference: ThemePreference, system: string | null | undefined): Scheme {
   if (preference === 'dark' || preference === 'light') return preference;
-  return system === 'light' ? 'light' : 'dark';
+  return system === 'dark' ? 'dark' : 'light';
 }
 
 /** Where the choice is saved on the device (localStorage on the web: the page reads it before React starts). */

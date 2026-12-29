@@ -16,7 +16,7 @@ export function PlanOutdatedCard() {
   return (
     <Card style={{ gap: spacing.sm }} accessibilityRole="alert">
       <Text>{t.outdatedBody}</Text>
-      <Button label={t.outdatedCta} onPress={() => router.push('/update-plan')} />
+      <Button label={t.outdatedCta} variant="tinted" onPress={() => router.push('/update-plan')} />
     </Card>
   );
 }

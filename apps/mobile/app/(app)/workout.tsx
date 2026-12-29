@@ -104,6 +104,7 @@ export default function WorkoutScreen() {
                 ))}
                 <Button
                   label={t.warmup.log}
+                  variant="secondary"
                   onPress={() => {
                     logSet(warmups.map((w) => ({ slug: exercise.slug, weightKg: w.weightKg, reps: w.reps, warmup: true })));
                     setWarmupSkipped(true);

@@ -1,7 +1,7 @@
 import { useEffect, useRef } from 'react';
 import { Animated, Platform, Pressable, Switch as NativeSwitch } from 'react-native';
 import { durationFor, easing, useFeedback, useReducedMotion } from '../motion';
-import { mixColors, useTheme } from '../theme';
+import { mixColors, solidShadow, useTheme } from '../theme';
 import { SWITCH, SWITCH_OFF_MIX, switchTravel } from './designLogic';
 
 interface Props {
@@ -17,9 +17,9 @@ export function useSwitchColors() {
   const { colors, scheme } = useTheme();
   return {
     trackOff: mixColors(colors.background, colors.secondaryLabel, SWITCH_OFF_MIX),
-    trackOn: colors.accent,
+    trackOn: colors.violet,
     thumbOff: scheme === 'dark' ? colors.label : colors.secondaryGroupedBackground,
-    thumbOn: colors.onAccent,
+    thumbOn: colors.onViolet,
   };
 }
 
@@ -29,7 +29,7 @@ export function useSwitchColors() {
  */
 export function Switch({ value, onValueChange, label, disabled = false }: Props) {
   const c = useSwitchColors();
-  const { elevation } = useTheme();
+  const { colors } = useTheme();
   const reduced = useReducedMotion();
   const feedback = useFeedback();
   const x = useRef(new Animated.Value(value ? 1 : 0)).current;
@@ -69,7 +69,7 @@ export function Switch({ value, onValueChange, label, disabled = false }: Props)
       style={{ opacity: disabled ? 0.5 : 1 }}
     >
       <Animated.View style={{ width: SWITCH.width, height: SWITCH.height, borderRadius: SWITCH.height / 2, backgroundColor: track, padding: SWITCH.inset, justifyContent: 'center' }}>
-        <Animated.View style={[{ width: SWITCH.thumb, height: SWITCH.thumb, borderRadius: SWITCH.thumb / 2, backgroundColor: thumb, transform: [{ translateX }] }, elevation.low]} />
+        <Animated.View style={[{ width: SWITCH.thumb, height: SWITCH.thumb, borderRadius: SWITCH.thumb / 2, backgroundColor: thumb, transform: [{ translateX }] }, solidShadow(colors.shadow.color, 2)]} />
       </Animated.View>
     </Pressable>
   );

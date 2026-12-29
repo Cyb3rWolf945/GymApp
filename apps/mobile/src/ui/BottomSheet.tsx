@@ -4,6 +4,7 @@ import { en } from '../copy/en';
 import { useReducedMotion } from '../motion';
 import { motion, useBreakpoint, useTheme } from '../theme';
 import { MaterialLayers, webBlurStyle } from './Material';
+import { PrimaryScope } from './primaryAction';
 import { type SheetSnap, escapeClosesSheet, settleSheet, sheetHeights, toggleSnap } from './logic';
 import { Text } from './Text';
 
@@ -104,6 +105,7 @@ export function BottomSheet({ visible, onClose, title, closeLabel = 'Close', dis
     // Wide screens: a centred dialog with a capped width instead of a sheet stuck to the bottom edge.
     return (
       <Modal visible={visible} transparent animationType="fade" onRequestClose={onClose}>
+        <PrimaryScope>
         <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center', padding: spacing.xl }}>
           {backdrop('absolute')}
           <View
@@ -113,13 +115,14 @@ export function BottomSheet({ visible, onClose, title, closeLabel = 'Close', dis
             role="dialog"
             aria-modal
             aria-label={title}
-            style={{ width: '100%', maxWidth: dialogMaxWidth, maxHeight: '90%', ...(tall ? { height: '90%' } : null), backgroundColor: colors.surface, borderRadius: radius.lg, padding: spacing.xl, gap: spacing.lg }}
+            style={{ width: '100%', maxWidth: dialogMaxWidth, maxHeight: '90%', ...(tall ? { height: '90%' } : null), backgroundColor: colors.card, borderRadius: radius.xl, padding: spacing.xl, gap: spacing.lg }}
           >
             {title ? <Text variant="heading" accessibilityRole="header">{title}</Text> : null}
             <ScrollView style={tall ? { flex: 1 } : undefined} keyboardShouldPersistTaps="handled" contentContainerStyle={{ gap: spacing.lg }}>{children}</ScrollView>
             {footer ? <View style={{ gap: spacing.sm }}>{footer}</View> : null}
           </View>
         </View>
+        </PrimaryScope>
       </Modal>
     );
   }
@@ -127,6 +130,7 @@ export function BottomSheet({ visible, onClose, title, closeLabel = 'Close', dis
   const sheetHeight = snap === 'full' ? heights.full : tall ? heights.half : undefined;
   return (
     <Modal visible={visible} transparent animationType={sheetAnimation} onRequestClose={onClose}>
+      <PrimaryScope>
       {backdrop('fill')}
       <Animated.View
         ref={focusRef as never}
@@ -142,8 +146,8 @@ export function BottomSheet({ visible, onClose, title, closeLabel = 'Close', dis
           // A "thick" material: translucent and blurred (backdrop-filter on the web, expo-blur on phones), clipped to the corners.
           overflow: 'hidden',
           ...(webBlurStyle(materials.thick.blur) ?? null),
-          borderTopLeftRadius: radius.lg,
-          borderTopRightRadius: radius.lg,
+          borderTopLeftRadius: radius.xl,
+          borderTopRightRadius: radius.xl,
           padding: spacing.xl,
           paddingBottom: spacing.xxxl,
           gap: spacing.lg,
@@ -175,6 +179,7 @@ export function BottomSheet({ visible, onClose, title, closeLabel = 'Close', dis
         <ScrollView style={sheetHeight ? { flex: 1 } : undefined} keyboardShouldPersistTaps="handled" contentContainerStyle={{ gap: spacing.lg }}>{children}</ScrollView>
         {footer ? <View style={{ gap: spacing.sm }}>{footer}</View> : null}
       </Animated.View>
+      </PrimaryScope>
     </Modal>
   );
 }

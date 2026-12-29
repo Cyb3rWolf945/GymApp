@@ -11,10 +11,10 @@ export * from './navigation';
 export { useBreakpoint } from './useBreakpoint';
 
 const OS = Platform.OS === 'ios' || Platform.OS === 'android' ? Platform.OS : 'web';
-const ThemeContext = createContext<Theme>(createTheme('dark', OS));
+const ThemeContext = createContext<Theme>(createTheme('light', OS));
 
 /** A fixed scheme (tests, previews). The app itself uses `AppThemeProvider`, which follows the saved preference. */
-export function ThemeProvider({ scheme = 'dark', children }: { scheme?: Scheme; children: ReactNode }) {
+export function ThemeProvider({ scheme = 'light', children }: { scheme?: Scheme; children: ReactNode }) {
   const theme = useMemo(() => createTheme(scheme, OS), [scheme]);
   return <ThemeContext.Provider value={theme}>{children}</ThemeContext.Provider>;
 }

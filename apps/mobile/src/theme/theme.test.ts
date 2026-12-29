@@ -5,9 +5,16 @@ describe('theme tokens', () => {
   it('dark and light palettes define the same keys', () => {
     expect(Object.keys(palettes.light).sort()).toEqual(Object.keys(palettes.dark).sort());
   });
-  it('dark is the default look and keeps the brand accent', () => {
-    expect(createTheme('dark').colors.background).toBe('#0F1117');
-    expect(palettes.dark.accent).toBe('#BFF24A');
+  it('both themes use the same lime and follow the design table (docs/DESIGN.md §2)', () => {
+    const table = {
+      light: { page: '#F5F3FF', card: '#FFFFFF', cardShadow: '#E6E1FA', ink: '#1D1A33', muted: '#5E5A78', track: '#E3DEF7' },
+      dark: { page: '#141226', card: '#221F3A', cardShadow: '#0B0A18', ink: '#F3F1FF', muted: '#B9B4D6', track: '#34304F' },
+    } as const;
+    for (const scheme of ['light', 'dark'] as const) {
+      const c = palettes[scheme];
+      expect(c).toMatchObject({ ...table[scheme], lime: '#C6F432', violet: '#6A4DF4', coral: '#FF7A59', teal: '#17B897', sky: '#3B9BFF', sun: '#FFB830' });
+      expect([c.background, c.surface, c.text, c.accent]).toEqual([c.page, c.card, c.ink, c.lime]);
+    }
   });
   it.each(['dark', 'light'] as const)('%s: text and button contrast meet WCAG AA (4.5:1)', (scheme) => {
     const c = palettes[scheme];
@@ -25,8 +32,8 @@ describe('theme tokens', () => {
   it('spacing grows and body text is readable', () => {
     const v = Object.values(spacing);
     expect([...v].sort((a, b) => a - b)).toEqual(v);
-    expect(typography.body.fontSize).toBeGreaterThanOrEqual(16);
-    expect(typography.caption.fontSize).toBeGreaterThanOrEqual(12);
+    expect(typography.body.fontSize).toBeGreaterThanOrEqual(14);
+    expect(typography.caption.fontSize).toBeGreaterThanOrEqual(11);
   });
 });
 
@@ -91,37 +98,32 @@ describe('identity v2: type, spacing and radius', () => {
       else expect(v % 8, name).toBe(0);
     }
   });
-  it('radius grows, is the iOS 10 / 12 / 16 set, and the pill is fully round', () => {
+  it('radius grows within 14 to 28, and the pill is fully round', () => {
     const r = [radius.sm, radius.md, radius.lg, radius.xl];
     expect([...r].sort((a, b) => a - b)).toEqual(r);
-    expect([radius.sm, radius.md, radius.lg]).toEqual([10, 12, 16]);
+    expect(r).toEqual([14, 16, 22, 28]);
     expect(radius.pill).toBeGreaterThanOrEqual(999);
   });
 });
 
-// iOS look 1/4 (#334): the iOS text styles.
-describe('type scale (iOS text styles)', () => {
-  it('has the iOS sizes: Large Title 34, Title 1-3 at 28, 22 and 20, Headline and Body 17, Callout 16, Subheadline 15, Footnote 13, Captions 12 and 11', () => {
+// Playful coach (#349): the text styles, in Nunito.
+describe('type scale', () => {
+  it('titles are 24 to 32, body 14 to 15, captions 11 to 12, and nothing is smaller than 11', () => {
     expect(Object.fromEntries(Object.entries(TEXT_STYLES).map(([k, v]) => [k, v.fontSize]))).toEqual({
-      largeTitle: 34, title1: 28, title2: 22, title3: 20, headline: 17, body: 17, callout: 16, subheadline: 15, footnote: 13, caption1: 12, caption2: 11,
+      largeTitle: 32, title1: 28, title2: 26, title3: 24, headline: 15, body: 15, callout: 15, subheadline: 14, footnote: 12, caption1: 12, caption2: 11,
     });
   });
-  it('titles are bold, the headline is semibold, the rest regular, and the sizes only go down', () => {
-    expect(TEXT_STYLES.largeTitle.fontWeight).toBe('700');
-    expect(TEXT_STYLES.headline.fontWeight).toBe('600');
-    expect(TEXT_STYLES.body.fontWeight).toBe('400');
+  it('titles are 900, the headline 800, the rest 700, and the sizes only go down', () => {
+    expect(TEXT_STYLES.largeTitle.fontWeight).toBe('900');
+    expect(TEXT_STYLES.headline.fontWeight).toBe('800');
+    expect(TEXT_STYLES.body.fontWeight).toBe('700');
     const sizes = Object.values(TEXT_STYLES).map((t) => t.fontSize);
     expect([...sizes].sort((a, b) => b - a)).toEqual(sizes);
     for (const [name, t] of Object.entries(TEXT_STYLES)) expect(t.lineHeight, name).toBeGreaterThan(t.fontSize);
   });
-  it('iOS draws the system font (no family, a real fontWeight); Android and the web draw Inter, one file per weight, no fontWeight', () => {
-    const ios = typographyFor('ios');
-    for (const [name, t] of Object.entries(ios)) {
-      expect(t.fontFamily, name).toBeUndefined();
-      expect(t.fontWeight, name).toBeDefined();
-    }
-    const families = new Set<string>([fonts.uiRegular, fonts.uiMedium, fonts.uiSemiBold, fonts.uiBold]);
-    for (const os of ['android', 'web'] as const) {
+  it('every platform draws Nunito, one file per weight, with no fontWeight', () => {
+    const families = new Set<string>([fonts.body, fonts.label, fonts.title]);
+    for (const os of ['ios', 'android', 'web'] as const) {
       for (const [name, t] of Object.entries(typographyFor(os))) {
         expect(families.has(t.fontFamily ?? ''), `${os} ${name}`).toBe(true);
         expect(t, `${os} ${name}`).not.toHaveProperty('fontWeight');
@@ -133,15 +135,13 @@ describe('type scale (iOS text styles)', () => {
     expect(strip(typographyFor('android'))).toEqual(strip(typographyFor('ios')));
     expect(strip(typographyFor('web'))).toEqual(strip(typographyFor('ios')));
   });
-  it('the names screens already use map onto the iOS styles, and body text is 17', () => {
+  it('the names screens already use map onto the styles', () => {
     const t = typographyFor('ios');
-    expect(t.display.fontSize).toBe(34);
-    expect(t.heading.fontSize).toBe(20);
-    expect(t.bodyStrong.fontWeight).toBe('600');
-    expect(t.small.fontSize).toBe(15);
-    expect(t.body.fontSize).toBe(17);
-    expect(createTheme('dark', 'ios').typography.body.fontFamily).toBeUndefined();
-    expect(createTheme('dark', 'android').typography.body.fontFamily).toBe(fonts.uiRegular);
+    expect(t.display.fontSize).toBe(32);
+    expect(t.heading.fontSize).toBe(24);
+    expect(t.bodyStrong.fontFamily).toBe(fonts.label);
+    expect(t.small.fontSize).toBe(14);
+    expect(createTheme('dark', 'android').typography.body.fontFamily).toBe(fonts.body);
   });
   it('text can grow with the person\'s font size setting, but only up to a cap', () => {
     expect(MAX_FONT_SCALE).toBeGreaterThan(1);
@@ -270,15 +270,15 @@ describe.each(['dark', 'light'] as const)('%s palette: tokens by job (E-70)', (s
   it('the five chart colours are all visible on a card (3:1) and different', () => {
     expect(new Set(c.chart).size).toBe(5);
     for (const col of c.chart) expect(contrastRatio(col, c.surface), `${col} on card`).toBeGreaterThanOrEqual(3);
-    expect(c.chart[0]).toBe(scheme === 'dark' ? c.accent : c.accentText.replace('3F6212', '4D7C0F'));
+    expect(c.chart[0]).toBe(c.accentText);
   });
   it('the heat ramp is ordered by brightness, so it works in greyscale (dark: up to the hot top band)', () => {
     const l = c.heat.map(luminance);
-    // Dark keeps the look the map always had: lime bands that brighten, then a hot orange top band (a hue step, not a brightness step).
+    // Dark has lime bands that brighten, then a coral top band (a hue step, not a brightness step).
     const steps = scheme === 'dark' ? 3 : l.length - 1;
     for (let i = 1; i <= steps; i++) expect(scheme === 'dark' ? l[i] > l[i - 1] : l[i] < l[i - 1], `step ${i}`).toBe(true);
     expect(c.heat[0]).not.toBe(c.heat[1]);
-    if (scheme === 'dark') expect(c.heat[4]).toBe('#F59A52');
+    if (scheme === 'dark') expect(c.heat[4]).toBe(c.coral);
   });
   it('shadows grow with the level', () => {
     expect(c.shadow.sm).toBeLessThan(c.shadow.md);
@@ -286,24 +286,36 @@ describe.each(['dark', 'light'] as const)('%s palette: tokens by job (E-70)', (s
   });
 });
 
-describe('the light palette keeps the neon identity and a visible structure (E-70)', () => {
+describe('the light palette keeps a vivid lime and a visible structure', () => {
   const c = palettes.light;
-  it('the brand fill is a vivid lime next to the dark one, with dark text on it; the green is only for text', () => {
+  it('the brand fill is a vivid lime with dark text on it; violet is what text uses', () => {
     const [r, g, b] = [1, 3, 5].map((i) => parseInt(c.accent.slice(i, i + 2), 16));
     expect(g).toBeGreaterThan(220);
     expect(r).toBeGreaterThan(150);
     expect(b).toBeLessThan(90);
     expect(luminance(c.onAccent)).toBeLessThan(0.05);
-    expect(c.accentText).not.toBe(c.accent);
+    expect(c.accentText).toBe(c.violetDeep);
   });
-  it('cards separate from the page by about 1.15 to 1.25, with a shadow as well', () => {
-    const ratio = contrastRatio(c.surface, c.background);
-    expect(ratio).toBeGreaterThanOrEqual(1.15);
-    expect(ratio).toBeLessThanOrEqual(1.25);
-    expect(elevations.light.low.boxShadow).toBeTruthy();
+  it('cards separate from the page by their fill and a solid drop shadow', () => {
+    expect(contrastRatio(c.card, c.page)).toBeGreaterThan(1.05);
+    expect(contrastRatio(c.cardShadow, c.card)).toBeGreaterThan(1.2);
   });
-  it('dark keeps its brand lime as text too', () => {
+  it('dark keeps the lime as text too', () => {
     expect(palettes.dark.accentText).toBe(palettes.dark.accent);
+  });
+});
+
+// Playful coach (#349): text on the new colours.
+describe.each(['dark', 'light'] as const)('%s palette: text on colour', (scheme) => {
+  const c = palettes[scheme];
+  it('white never sits on coral or sky; their strong shades carry it', () => {
+    for (const fill of [c.coral, c.sky]) expect(contrastRatio(c.onViolet, fill)).toBeLessThan(4.5);
+    for (const fill of [c.coralStrong, c.skyStrong]) expect(contrastRatio(c.onViolet, fill), fill).toBeGreaterThanOrEqual(4.5);
+  });
+  it('text on lime, violet, teal, sun tint and the tints reads', () => {
+    const pairs = { lime: [c.onAccent, c.lime], violet: [c.onViolet, c.violet], violetDeep: [c.onViolet, c.violetDeep], teal: [c.onTeal, c.teal], violetTint: [c.violetText, c.violetTint], sunTint: [c.onSun, c.sunTint], missed: [c.missed.title, c.missed.tile] } as const;
+    for (const [name, [fg, bg]] of Object.entries(pairs)) expect(contrastRatio(fg, bg), name).toBeGreaterThanOrEqual(4.5);
+    for (const bg of [c.coralTint, c.tealTint, c.skyTint, c.sunTint]) expect(contrastRatio(c.ink, bg), bg).toBeGreaterThanOrEqual(4.5);
   });
 });
 
@@ -325,11 +337,11 @@ describe('no colour literals outside the tokens (E-70)', () => {
     expect(bad).toEqual([]);
   });
   it('the fixed brand colours exist in one place', () => {
-    expect(brandAssets.mark.lime).toBe(palettes.dark.accent);
+    // The logo keeps its own colours whatever the theme's lime is.
+    expect(brandAssets.mark.lime).toBe('#BFF24A');
   });
 });
 
-it('dark keeps its look: the selected tint is the old accent-over-card mix', () => {
-  const old = mixColors(palettes.dark.surface, palettes.dark.accent, 0.12);
-  expect(palettes.dark.accentSubtle.toLowerCase()).toBe(old.toLowerCase());
+it('the selected tint is the violet tint in both themes', () => {
+  for (const scheme of ['dark', 'light'] as const) expect(palettes[scheme].accentSubtle).toBe(palettes[scheme].violetTint);
 });

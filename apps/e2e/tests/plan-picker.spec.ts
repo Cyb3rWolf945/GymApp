@@ -95,13 +95,13 @@ test('desktop hover: an unselected card lightens its border towards the accent; 
   await radio(page, 'Pro').hover();
   await page.waitForTimeout(300);
   expect(await border('Pro')).toBe(selected);
-  expect(selected).toBe('rgb(191, 242, 74)'); // the accent
+  expect(selected).toBe('rgb(198, 244, 50)'); // palettes.dark.accentBorder
 });
 
 test('in light mode the selected card has the light accent border (accentBorder) and the others the plain border', async ({ page }) => {
   await page.emulateMedia({ colorScheme: 'light' });
   await paywall(page);
   const border = (tier: string) => radio(page, tier).locator('xpath=./div/div').evaluate((e) => getComputedStyle(e).borderTopColor);
-  await expect.poll(() => border('Pro')).toBe('rgb(94, 143, 10)');
-  expect(await border('Basic')).not.toBe('rgb(94, 143, 10)');
+  await expect.poll(() => border('Pro')).toBe('rgb(106, 77, 244)');
+  expect(await border('Basic')).not.toBe('rgb(106, 77, 244)');
 });
