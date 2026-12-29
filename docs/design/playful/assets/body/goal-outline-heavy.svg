@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 400" role="img" aria-label="Goal outline, 105 kg, 32% body fat, front view" style="display: block; overflow: visible">
+      <g transform="translate(100 0) scale(1.000 1) translate(-100 0)" fill="none" stroke="#8FBF12" stroke-width="3" stroke-dasharray="7 6" stroke-linejoin="round">
+        <path d="M 89.7 64 C 89.7 76 59.1 74 51.1 86 C 48.1 98 54 104 54 120 C 54 142 61.7 150 61.7 170 C 61.7 184 59.9 190 59.9 206 L 62.9 222 L 137.1 222 L 140.1 206 C 140.1 190 138.3 184 138.3 170 C 138.3 150 146 142 146 120 C 146 104 151.9 98 148.9 86 C 140.9 74 110.4 76 110.4 64 Z"></path><path d="M 50.7 204 C 48.7 250 57.9 276 57.9 292 C 59.6 312 60.6 332 67.8 374 L 81.8 374 C 86.1 332 88.1 312 89.8 292 C 89.8 262 94.2 232 99 206 Z"></path><path d="M 149.3 204 C 151.3 250 142.1 276 142.1 292 C 140.4 312 139.4 332 132.2 374 L 118.2 374 C 113.9 332 111.9 312 110.2 292 C 110.2 262 105.8 232 101 206 Z"></path>
+        <path d="M 50.1 94 L 37.3 158 L 37.3 158 L 31.6 218"></path><path d="M 149.9 94 L 162.7 158 L 162.7 158 L 168.4 218"></path>
+        <ellipse cx="100" cy="36" rx="22" ry="26"></ellipse>
+      </g>
+  </svg>

@@ -1,0 +1,23 @@
+<svg width="240" height="248" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 124" role="img" aria-label="Drop, think" style="display: block; overflow: visible">
+    <ellipse cx="60" cy="121" rx="32" ry="4.5" fill="#1D1A33" opacity="0.12"></ellipse>
+    <path d="M 30 96 Q 16 104 18 118" fill="none" stroke="#1F6FD1" stroke-width="9" stroke-linecap="round"></path>
+    <path d="M 90 96 Q 104 104 102 118" fill="none" stroke="#1F6FD1" stroke-width="9" stroke-linecap="round"></path>
+    <circle cx="18" cy="118" r="6.5" fill="#1F6FD1"></circle><circle cx="102" cy="118" r="6.5" fill="#1F6FD1"></circle>
+      <path d="M34 119 a12 7 0 0 1 24 0 z" fill="#1F6FD1"></path><path d="M62 119 a12 7 0 0 1 24 0 z" fill="#1F6FD1"></path>
+      <path d="M60 8 C60 8 22 54 22 80 C22 101 39 116 60 116 C81 116 98 101 98 80 C98 54 60 8 60 8Z" fill="#3B9BFF"></path>
+      <path d="M60 8 C60 8 98 54 98 80 C98 101 81 116 60 116 C78 109 89 96 89 80 C89 58 60 8 60 8Z" fill="#2584EA"></path>
+      <ellipse cx="60" cy="86" rx="27" ry="21" fill="#66B2FF"></ellipse>
+      <ellipse cx="38" cy="66" rx="5" ry="10" fill="#A9D3FF" transform="rotate(22 38 66)"></ellipse>
+    <circle cx="33" cy="90" r="5.5" fill="#FF9C80" opacity="0.7"></circle>
+    <circle cx="87" cy="90" r="5.5" fill="#FF9C80" opacity="0.7"></circle>
+      <circle cx="45" cy="78" r="10.5" fill="#FFFFFF"></circle>
+      <circle cx="75" cy="78" r="10.5" fill="#FFFFFF"></circle>
+      <circle cx="48.5" cy="74.5" r="6.2" fill="#1D1A33"></circle>
+      <circle cx="78.5" cy="74.5" r="6.2" fill="#1D1A33"></circle>
+      <circle cx="46.5" cy="72.5" r="2" fill="#FFFFFF"></circle>
+      <circle cx="76.5" cy="72.5" r="2" fill="#FFFFFF"></circle>
+    <path d="" fill="none" stroke="#1D1A33" stroke-width="4" stroke-linecap="round"></path>
+    <path d="M 36 62 L 52 62 M 68 57 L 84 60" fill="none" stroke="#1D1A33" stroke-width="4" stroke-linecap="round"></path>
+    <path d="M 53 97 L 67 95" fill="none" stroke="#1D1A33" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"></path>
+      <circle cx="100" cy="30" r="3" fill="#1F6FD1"></circle><circle cx="108" cy="20" r="4" fill="#1F6FD1"></circle><circle cx="116" cy="8" r="5" fill="#1F6FD1"></circle>
+  </svg>
