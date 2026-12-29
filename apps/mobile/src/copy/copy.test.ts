@@ -56,7 +56,7 @@ describe('copy', () => {
   });
 
   describe('coach styles (E-55)', () => {
-    const styles = ['calm', 'direct', 'hype'] as const;
+    const styles = ['friendly', 'calm', 'direct', 'hype'] as const;
     const sets = { greeting: en.coach.greeting, summaryTitle: en.coach.summaryTitle, prCheer: en.coach.prCheer };
     it('every style has at least two variants of each encouragement line', () => {
       for (const [name, set] of Object.entries(sets)) for (const st of styles) expect(set[st].length, `${name}.${st}`).toBeGreaterThanOrEqual(2);

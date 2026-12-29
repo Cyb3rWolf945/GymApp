@@ -77,7 +77,7 @@ NODE_USE_ENV_PROXY=1 SUPABASE_ACCESS_TOKEN=<token> pnpm tsx scripts/smoke-ai.ts
 MODEL_PROFILE=prod CONFIRM_PROD_SMOKE=yes SUPABASE_ACCESS_TOKEN=<token> pnpm tsx scripts/smoke-ai.ts
 ```
 
-The prod run must print `6/6 passed` with the paid models listed. It exits 1 otherwise.
+The prod run must print `8/8 passed` with the paid models listed. It exits 1 otherwise.
 
 ## 5. Stripe live (Owner approval required)
 
@@ -96,7 +96,7 @@ Do this only after you have asked for and given approval in the "MVP status" iss
 - [ ] All functions deployed, secrets set, `APP_ENV=production` and `MODEL_PROFILE=prod` together (step 2)
 - [ ] `stripe-reconcile` and `daily-maintenance` scheduled daily, `send-reminders` hourly (step 2)
 - [ ] Web and admin deployed on their domains; auth redirect URLs set; first admin added with TOTP (step 3)
-- [ ] AI smoke test: prod profile `6/6 passed` (step 4)
+- [ ] AI smoke test: prod profile `8/8 passed` (step 4)
 - [ ] Legal text replaced by lawyer-approved text, company and DPO details filled in, versions bumped (`packages/shared/src/legal/docs.ts`)
 - [ ] Owner approval given, then Stripe live checked with one real purchase and refund (step 5)
 - [ ] Free-generation policy confirmed and rate limiting planned (E-28)

@@ -4,13 +4,13 @@ import { MODEL_PROFILES, getRuntimeModelProfile } from './models.config.ts';
 import { SMOKE_PROFILES, type SmokeOutcome, smokeGuard, smokePassed, summarizeSmoke } from './smoke.ts';
 
 describe('smoke profiles', () => {
-  it('are three synthetic profiles that turn into valid plan inputs', () => {
-    expect(SMOKE_PROFILES).toHaveLength(3);
+  it('are four synthetic profiles, one per coach style, that turn into valid plan inputs', () => {
+    expect(SMOKE_PROFILES).toHaveLength(4);
     for (const p of SMOKE_PROFILES) {
       const inputs = buildPlanInputs(p.row as never, new Date('2026-11-24'));
       expect(inputs.targets.training.kcal, p.name).toBeGreaterThan(1200);
     }
-    const [, vegetarian, vegan] = SMOKE_PROFILES.map((p) => buildPlanInputs(p.row as never, new Date('2026-11-24')));
+    const [, , vegetarian, vegan] = SMOKE_PROFILES.map((p) => buildPlanInputs(p.row as never, new Date('2026-11-24')));
     expect(vegetarian.diet).toBe('vegetarian');
     expect(vegetarian.allergens).toContain('nuts');
     expect(vegan.diet).toBe('vegan');
