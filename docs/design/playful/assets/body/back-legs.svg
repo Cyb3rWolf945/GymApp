@@ -1,0 +1,31 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 400" role="img" aria-label="Body model, 78 kg, 18% body fat, back view" style="display: block; overflow: visible">
+      <ellipse cx="100" cy="392" rx="70" ry="8" fill="#1D1A33" opacity="0.10"></ellipse>
+      <g transform="translate(100 0) scale(1.000 1) translate(-100 0)">
+        <path d="M 51.5 94 L 41.8 158" fill="none" stroke="#A090EE" stroke-width="24" stroke-linecap="round"></path>
+        <path d="M 41.8 158 L 37.7 218" fill="none" stroke="#A090EE" stroke-width="17.5" stroke-linecap="round"></path>
+        <path d="M 51.5 94 L 41.8 158" fill="none" stroke="#E6E0FF" stroke-width="15.8" stroke-linecap="round" transform="translate(-2.7 0)"></path>
+        <path d="M 41.8 158 L 37.7 218" fill="none" stroke="#E6E0FF" stroke-width="10.8" stroke-linecap="round" transform="translate(-2.7 0)"></path>
+        <circle cx="37.7" cy="226" r="10.2" fill="#C7BCF7"></circle>
+        <path d="M 148.5 94 L 158.2 158" fill="none" stroke="#A090EE" stroke-width="24" stroke-linecap="round"></path>
+        <path d="M 158.2 158 L 162.3 218" fill="none" stroke="#A090EE" stroke-width="17.5" stroke-linecap="round"></path>
+        <path d="M 148.5 94 L 158.2 158" fill="none" stroke="#E6E0FF" stroke-width="15.8" stroke-linecap="round" transform="translate(-2.7 0)"></path>
+        <path d="M 158.2 158 L 162.3 218" fill="none" stroke="#E6E0FF" stroke-width="10.8" stroke-linecap="round" transform="translate(-2.7 0)"></path>
+        <circle cx="162.3" cy="226" r="10.2" fill="#C7BCF7"></circle>
+        <path d="M 58 204 C 56 250 64.1 276 64.1 292 C 64.6 312 65.6 332 71.5 374 L 85.5 374 C 88.6 332 90.3 312 91.2 292 C 91.2 262 94.9 232 99 206 Z" fill="#A090EE"></path>
+        <path d="M 142 204 C 144 250 135.9 276 135.9 292 C 135.4 312 134.4 332 128.5 374 L 114.5 374 C 111.4 332 109.7 312 108.8 292 C 108.8 262 105.1 232 101 206 Z" fill="#A090EE"></path>
+        <path d="M 58 204 C 56 250 64.1 276 64.1 292 C 64.6 312 65.6 332 71.5 374 L 85.5 374 C 88.6 332 90.3 312 91.2 292 C 91.2 262 94.9 232 99 206 Z" fill="#E6E0FF" transform="translate(-6 0) translate(100 0) scale(0.9 1) translate(-100 0)"></path>
+        <path d="M 142 204 C 144 250 135.9 276 135.9 292 C 135.4 312 134.4 332 128.5 374 L 114.5 374 C 111.4 332 109.7 312 108.8 292 C 108.8 262 105.1 232 101 206 Z" fill="#E6E0FF" transform="translate(-6 0) translate(100 0) scale(0.9 1) translate(-100 0)"></path>
+        <ellipse cx="76.5" cy="384" rx="13" ry="7" fill="#A090EE"></ellipse>
+        <ellipse cx="123.5" cy="384" rx="13" ry="7" fill="#A090EE"></ellipse>
+        <path d="M 89.5 64 C 89.5 76 60.5 74 52.5 86 C 49.5 98 59.4 104 59.4 120 C 59.4 142 70.8 150 70.8 170 C 70.8 184 66.1 190 66.1 206 L 69.1 222 L 130.9 222 L 133.9 206 C 133.9 190 129.2 184 129.2 170 C 129.2 150 140.6 142 140.6 120 C 140.6 104 150.5 98 147.5 86 C 139.5 74 110.5 76 110.5 64 Z" fill="#A090EE"></path>
+        <path d="M 89.5 64 C 89.5 76 60.5 74 52.5 86 C 49.5 98 59.4 104 59.4 120 C 59.4 142 70.8 150 70.8 170 C 70.8 184 66.1 190 66.1 206 L 69.1 222 L 130.9 222 L 133.9 206 C 133.9 190 129.2 184 129.2 170 C 129.2 150 140.6 142 140.6 120 C 140.6 104 150.5 98 147.5 86 C 139.5 74 110.5 76 110.5 64 Z" fill="#E6E0FF" transform="translate(-6 0) translate(100 0) scale(0.9 1) translate(-100 0)"></path>
+        <ellipse cx="78.1" cy="112" rx="13" ry="24" fill="#FFFFFF" opacity="0.55"></ellipse>
+        <ellipse cx="68.3" cy="246" rx="6" ry="26" fill="#FFFFFF" opacity="0.5"></ellipse>
+        <ellipse cx="111.3" cy="246" rx="6" ry="26" fill="#FFFFFF" opacity="0.5"></ellipse>
+        <path d="M 68.1 210 a 15.6 15 0 1 0 31.2 0 a 15.6 15 0 1 0 -31.2 0" fill="#FF7A59" opacity="0.92"></path><path d="M 100.7 210 a 15.6 15 0 1 0 31.2 0 a 15.6 15 0 1 0 -31.2 0" fill="#FF7A59" opacity="0.92"></path><path d="M 69.6 322 a 8.9 18 0 1 0 17.8 0 a 8.9 18 0 1 0 -17.8 0" fill="#FFB830" opacity="0.92"></path><path d="M 112.6 322 a 8.9 18 0 1 0 17.8 0 a 8.9 18 0 1 0 -17.8 0" fill="#FFB830" opacity="0.92"></path>
+        <path d="M 100 76 L 100 196 M 73.9 98 Q 85.8 122 92 132 M 126.1 98 Q 114.3 122 108 132 M 69.5 214 Q 84.7 228 100 214 Q 115.3 228 130.5 214" fill="none" stroke="#A090EE" stroke-width="3" stroke-linecap="round" opacity="0.6"></path>
+        <rect x="89.5" y="56" width="21" height="22" rx="8" fill="#C7BCF7"></rect>
+        <ellipse cx="100" cy="36" rx="22" ry="26" fill="#A090EE"></ellipse>
+        <ellipse cx="97.6" cy="35" rx="19" ry="24" fill="#E6E0FF"></ellipse>
+      </g>
+  </svg>

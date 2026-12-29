@@ -17,3 +17,6 @@ The spec is `docs/DESIGN.md`. This folder holds the references it points to.
     | `@@TAB:x@@` | the tab bar with `x` active |
 
   - Key components: `Mascot.html`, `BodyFig.html`, `FoodPlate.html`, `Toast.html`, `TabBar.html`.
+
+## Tasks
+The work is split into one-PR tasks with full specs in `tasks/` (start with `tasks/README.md`). Finished drawings to copy from are in `assets/`.
