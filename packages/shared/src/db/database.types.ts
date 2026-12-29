@@ -935,6 +935,21 @@ export type Database = {
         };
         Update: Partial<Database['public']['Tables']['stripe_webhook_failures']['Insert']>;
       };
+      water_logs: {
+        Row: {
+          id: string;
+          user_id: string;
+          logged_at: string;
+          ml: number;
+        };
+        Insert: {
+          id?: string;
+          user_id?: string;
+          logged_at?: string;
+          ml: number;
+        };
+        Update: Partial<Database['public']['Tables']['water_logs']['Insert']>;
+      };
       weekly_checkins: {
         Row: {
           id: string;

@@ -1,19 +1,13 @@
 import { describe, expect, it } from 'vitest';
-import { TAB_BAR_HEIGHT, TAB_BAR_INSET, fabKind, tabBadge } from './tabBarLogic';
+import { LOG_BUTTON_SIZE, TAB_BAR_HEIGHT, TAB_BAR_INSET, tabBadge, tabSlots } from './tabBarLogic';
 
-describe('fabKind', () => {
-  it('resumes an open workout, starts today\'s, or logs weight on a rest day', () => {
-    expect(fabKind(true, true)).toBe('resume');
-    expect(fabKind(false, true)).toBe('resume');
-    expect(fabKind(true, false)).toBe('start');
-    expect(fabKind(false, false)).toBe('weight');
+describe('tab bar', () => {
+  it('shows Today, Train, Log, Food, Progress, and leaves Settings out', () => {
+    expect(tabSlots(['index', 'plan', 'nutrition', 'progress', 'settings'])).toEqual(['index', 'plan', null, 'nutrition', 'progress']);
   });
-});
-
-describe('tab bar size', () => {
-  it('is the iOS bar height, and leaves room under it for the content and the round action', () => {
-    expect(TAB_BAR_HEIGHT).toBe(49);
-    expect(TAB_BAR_INSET).toBeGreaterThanOrEqual(TAB_BAR_HEIGHT + 56);
+  it('has a 62 px Log button, and leaves room under the bar for the content and the part of the button above it', () => {
+    expect(LOG_BUTTON_SIZE).toBe(62);
+    expect(TAB_BAR_INSET).toBeGreaterThanOrEqual(TAB_BAR_HEIGHT + 30);
   });
 });
 

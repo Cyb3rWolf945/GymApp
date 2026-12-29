@@ -1,6 +1,6 @@
 import { expect, test, type Page } from '@playwright/test';
 import { en } from '../../mobile/src/copy/en';
-import { signedInWithPlan } from '../support/app';
+import { signedInWithPlan, openSettings } from '../support/app';
 
 // iOS look 2/4: "‹ Back" at the top left, a small centred title in the bar once the large title scrolls away, swipe from the left
 // edge to go back (touch), and inset grouped lists in Settings.
@@ -32,7 +32,7 @@ test('the back control is a chevron with "Back" in words', async ({ page }) => {
 test('a tab page shows its title small in a translucent bar once the large title has scrolled away', async ({ page }) => {
   test.skip(!phoneOnly(), 'needs a page long enough to scroll');
   await signedInWithPlan(page);
-  await page.getByRole('tab', { name: en.home.tabs.settings, exact: true }).click();
+  await openSettings(page);
   // Every tab stays mounted, so pick this page's bar by its title.
   const small = page.getByTestId('collapsed-title').filter({ hasText: /^Settings$/ });
   await expect(small).toHaveCount(0); // at the top: only the large title is on the page
@@ -57,7 +57,7 @@ test('a screen with a back bar shows its title small between Back and Home when 
 test('touch: a swipe from the left edge goes back; a swipe from further in does not', async ({ page }) => {
   test.skip(!phoneOnly(), 'touch swipe is a phone gesture');
   await signedInWithPlan(page);
-  await page.getByRole('tab', { name: en.home.tabs.settings, exact: true }).click();
+  await openSettings(page);
   await page.getByRole('button', { name: new RegExp(`^${en.appearance.title}`) }).filter({ visible: true }).first().click();
   await expect(page).toHaveURL(/\/settings\/appearance/);
 
@@ -72,7 +72,7 @@ test('touch: a swipe from the left edge goes back; a swipe from further in does 
 test('the back label shows the title of the screen you came from, and Back when you opened the screen by link', async ({ page }) => {
   test.skip(!phoneOnly(), 'one viewport is enough');
   await signedInWithPlan(page);
-  await page.getByRole('tab', { name: en.home.tabs.settings, exact: true }).click();
+  await openSettings(page);
   await page.getByRole('button', { name: new RegExp(`^${en.appearance.title}`) }).filter({ visible: true }).first().click();
   await expect(page).toHaveURL(/\/settings\/appearance/);
   const back = page.getByTestId('nav-back').filter({ visible: true });
@@ -85,7 +85,7 @@ test('the back label shows the title of the screen you came from, and Back when 
 
 test('Settings is an inset grouped list: small uppercase section headers over rounded cards', async ({ page }) => {
   await signedInWithPlan(page);
-  await page.getByRole('tab', { name: en.home.tabs.settings, exact: true }).first().click().catch(() => {});
+  await openSettings(page).catch(() => {});
   await page.goto('/settings');
   const header = page.getByText('Account', { exact: true }).filter({ visible: true }).first();
   await expect(header).toBeVisible();

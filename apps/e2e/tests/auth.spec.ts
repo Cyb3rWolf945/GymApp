@@ -2,7 +2,7 @@ import { expect, test, type Page } from '@playwright/test';
 import { authCopy } from '../../mobile/src/auth/copy';
 import { en } from '../../mobile/src/copy/en';
 import { FAKE_EMAIL_CODE } from '../support/fake-backend';
-import { button, completeQuiz, seedPlan, shown, start } from '../support/app';
+import { button, completeQuiz, seedPlan, shown, start, openSettings } from '../support/app';
 import { SESSION_STORAGE_KEY, fakeSession } from '../support/fixtures';
 
 // Account creation and log-in against the fake backend: it stands in for Supabase Auth and records the "emails" it
@@ -15,9 +15,9 @@ const fill = async (page: Page, email: string, password?: string) => {
   await page.getByLabel(authCopy.emailLabel, { exact: true }).fill(email);
   if (password !== undefined) await page.getByLabel(authCopy.passwordLabel, { exact: true }).fill(password);
 };
-const signedIn = (page: Page) => expect(page.getByRole('tab', { name: en.home.tabs.settings, exact: true })).toBeVisible();
+const signedIn = (page: Page) => expect(page.getByRole('tab', { name: en.home.tabs.today, exact: true })).toBeVisible();
 const logOut = async (page: Page) => {
-  await page.getByRole('tab', { name: en.home.tabs.settings, exact: true }).click();
+  await openSettings(page);
   await button(page, authCopy.signOut).click();
 };
 
@@ -174,7 +174,7 @@ test('Settings lists the sign-in methods; the only one cannot be unlinked, a sec
   seedPlan(backend);
   await page.addInitScript(([key, session]) => localStorage.setItem(key, JSON.stringify(session)), [SESSION_STORAGE_KEY, fakeSession()] as const);
   await page.goto('/');
-  await page.getByRole('tab', { name: en.home.tabs.settings, exact: true }).click();
+  await openSettings(page);
   await expect(shown(page, authCopy.methods.title)).toBeVisible();
   await expect(shown(page, authCopy.methods.lastMethod)).toBeVisible(); // email is the only method
   await expect(button(page, authCopy.methods.link(authCopy.methods.names.google))).toBeVisible();

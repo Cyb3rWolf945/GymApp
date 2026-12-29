@@ -38,6 +38,7 @@ function Today({ data }: { data: PlanData }) {
   const wide = useBreakpoint() !== 'compact' && width >= TWO_COLUMN_MIN_WIDTH;
   const { active, start } = useWorkout();
   const { style } = useCoachStyle();
+  const compact = useBreakpoint() === 'compact';
   const { user } = useAuth();
   const { reload } = usePlanData();
   const toast = useToast();
@@ -124,7 +125,12 @@ function Today({ data }: { data: PlanData }) {
 
   return (
     <Screen variant="dashboard" onRefresh={reload}>
-      <PageHeader title={t.title} subtitle={pickLine(en.coach.greeting, style, seedOf(day))} />
+      <PageHeader
+        title={t.title}
+        subtitle={pickLine(en.coach.greeting, style, seedOf(day))}
+        // Settings has no tab on a phone: it opens from here. Wider windows list it in the sidebar.
+        actions={compact ? [{ icon: 'person-circle-outline', label: t.tabs.settings, onPress: () => router.push('/settings') }] : []}
+      />
       <PastDueBanner />
       <PlanOutdatedCard />
       <WeeklyChangesCard />

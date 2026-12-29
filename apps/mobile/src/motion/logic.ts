@@ -44,8 +44,8 @@ export type Haptic =
  * allowed (web, or reduced motion).
  */
 /** The haptic a toast gives when it appears: a failure and a warning are felt, a plain message or a success (the action already gave its own feedback) is not. */
-export function toastFeedback(tone: 'info' | 'success' | 'warning' | 'error'): FeedbackEvent | null {
-  return tone === 'error' ? 'error' : tone === 'warning' ? 'warning' : null;
+export function toastFeedback(tone: string): FeedbackEvent | null {
+  return tone === 'error' ? 'error' : tone === 'warning' || tone === 'missed' ? 'warning' : null;
 }
 
 export function hapticFor(event: FeedbackEvent, platform: string, reduced: boolean): Haptic | null {

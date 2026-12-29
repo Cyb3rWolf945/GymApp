@@ -31,9 +31,10 @@ export async function fetchRecentFoodLogs(since: string): Promise<FoodLog[]> {
   return ((data ?? []) as Record<string, unknown>[]).map(toLog);
 }
 
-export async function addFoodLogs(rows: FoodLogInsert[]): Promise<boolean> {
-  const { error } = await supabase.from('food_logs').insert(rows as never);
-  return !error;
+/** Saves the rows; the new ids (for Undo), or `null` when it failed. */
+export async function addFoodLogs(rows: FoodLogInsert[]): Promise<string[] | null> {
+  const { data, error } = await supabase.from('food_logs').insert(rows as never).select('id');
+  return error ? null : ((data ?? []) as { id: string }[]).map((r) => r.id);
 }
 
 export async function deleteFoodLog(id: string): Promise<boolean> {

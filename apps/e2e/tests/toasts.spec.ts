@@ -48,14 +48,13 @@ test('it hides by itself after about 4 s, and stays while the pointer is on it',
   await expect(toasts(page)).toHaveCount(0, { timeout: 8000 });
 });
 
-test('at most 3 are stacked, the newest last', async ({ page }) => {
+test('one toast at a time: a new one replaces the old', async ({ page }) => {
   await today(page);
-  for (let i = 0; i < 4; i++) {
-    await options(page).first().click();
-    await page.waitForTimeout(250);
-  }
-  expect(await toasts(page).count()).toBeLessThanOrEqual(3);
-  expect(await toasts(page).count()).toBeGreaterThan(0);
+  await options(page).first().click();
+  await expect(toasts(page)).toHaveCount(1);
+  await options(page).first().click();
+  await page.waitForTimeout(250);
+  await expect(toasts(page)).toHaveCount(1);
 });
 
 test('a sideways swipe dismisses it', async ({ page }) => {

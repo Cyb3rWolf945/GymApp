@@ -133,3 +133,13 @@ export async function openSettingsRow(page: Page, label: string): Promise<void> 
   const escaped = label.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
   await page.getByRole('button', { name: new RegExp(`^${escaped}`) }).filter({ visible: true }).first().click();
 }
+
+/** Opens Settings: its button on Today on a phone, its entry in the sidebar on wider windows. */
+export async function openSettings(page: Page): Promise<void> {
+  const name = en.home.tabs.settings;
+  const tab = page.getByRole('tab', { name, exact: true });
+  const fromToday = page.getByRole('button', { name, exact: true }).filter({ visible: true });
+  await expect(tab.or(fromToday).first()).toBeVisible();
+  if (await tab.count()) await tab.click();
+  else await fromToday.first().click();
+}
