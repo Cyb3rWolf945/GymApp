@@ -279,7 +279,7 @@ function ToastCard({
       testID="toast"
       style={{
         // A mouse drag must dismiss the toast, not select its text (a selection ends the drag on the web).
-        userSelect: 'none',
+        ...({ userSelect: 'none' } as object), // web only
         opacity: enter,
         transform: [
           { translateY: enter.interpolate({ inputRange: [0, 1], outputRange: [slide, 0] }) },
