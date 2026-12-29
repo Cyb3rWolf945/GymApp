@@ -278,6 +278,29 @@ export const brandAssets = {
   apple: { black: '#000000', white: '#FFFFFF' },
 } as const;
 
+/** The coach mascots (docs/DESIGN.md §3). Characters, so their colours are fixed; only `dark` changes a few of them. */
+export const mascotColors = {
+  kett: { deep: '#4B32C9', body: '#6A4DF4', side: '#5A3FE0', belly: '#8169FF', shine: '#A797FF', glow: '#B4A7F2' },
+  drop: { deep: '#1F6FD1', body: '#3B9BFF', side: '#2584EA', belly: '#66B2FF', shine: '#A9D3FF', glow: '#A9D3FF' },
+  blaze: { deep: '#D9532F', body: '#FF7A59', side: '#EC6342', core: '#FFB830', glow: '#FFD28A' },
+  iron: {
+    deep: '#1D1A33', band: '#C6F432', bandDeep: '#8FBF12', label: '#8C88A6', glow: '#C6F432',
+    light: { rim: '#2E2A4A', side: '#221E3A', ring: '#45406A', hub: '#3A3560', deep: '#1D1A33' },
+    dark: { rim: '#4A4570', side: '#3A3560', ring: '#6C6696', hub: '#575282', deep: '#4A4570' },
+  },
+  ink: '#1D1A33',
+  white: '#FFFFFF',
+  cheek: '#FF9C80',
+  tongue: '#FF7A59',
+  tear: '#BEE3FF',
+  tearEdge: '#3B9BFF',
+  star: '#FFB830',
+  lime: '#C6F432',
+  limeEdge: '#8FBF12',
+  shadow: '#1D1A33',
+  shadowDark: '#000000',
+} as const;
+
 /** One-handed gym use: every tappable thing is at least this big (px). */
 export const MIN_TAP_TARGET = 48;
 

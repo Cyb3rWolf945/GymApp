@@ -56,6 +56,7 @@ export const SF_SYMBOLS: Record<string, SFSymbol> = {
   flask: 'testtube.2',
   flower: 'camera.macro',
   'git-compare': 'arrow.triangle.swap',
+  'happy': 'face.smiling',
   'help-circle-outline': 'questionmark.circle',
   home: 'house.fill',
   'home-outline': 'house',

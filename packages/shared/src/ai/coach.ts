@@ -1,8 +1,13 @@
 // E-55: coach style. It changes the TONE of what the app and the models write, never the training or nutrition content.
 
-export const COACH_STYLES = ['calm', 'direct', 'hype'] as const;
+export const COACH_STYLES = ['friendly', 'calm', 'direct', 'hype'] as const;
 export type CoachStyle = (typeof COACH_STYLES)[number];
-export const DEFAULT_COACH_STYLE: CoachStyle = 'calm';
+export const DEFAULT_COACH_STYLE: CoachStyle = 'friendly';
+
+/** The mascot that goes with each style (docs/DESIGN.md §3). Changing the style changes the mascot. */
+export const COACH_MASCOTS = { friendly: 'kett', calm: 'drop', hype: 'blaze', direct: 'iron' } as const satisfies Record<CoachStyle, string>;
+export type MascotKind = (typeof COACH_MASCOTS)[CoachStyle];
+export const coachMascot = (style: unknown): MascotKind => COACH_MASCOTS[parseCoachStyle(style)];
 
 export const isCoachStyle = (v: unknown): v is CoachStyle => typeof v === 'string' && (COACH_STYLES as readonly string[]).includes(v);
 
@@ -14,6 +19,7 @@ export const parseCoachStyle = (v: unknown): CoachStyle => (isCoachStyle(v) ? v 
  * Every style: 2nd person, no guilt or shame, no medical claims, and the content rules still win.
  */
 export const COACH_STYLE_PROMPTS: Record<CoachStyle, string> = {
+  friendly: 'Friendly: warm and simple. Plain everyday words, like a training buddy. At most one exclamation mark per message.',
   calm: 'Calm: gentle and explanatory. Short sentences that say why. Reassuring, never pushy.',
   direct: 'Direct: short and to the point. One idea per sentence, no filler, no exclamation marks.',
   hype: 'Hype: energetic and upbeat. Celebrate effort, at most one exclamation mark per sentence.',
@@ -29,7 +35,7 @@ export const coachStyleBlock = (style: unknown): string => {
   return `<coach_style>${s}: ${COACH_STYLE_PROMPTS[s]}</coach_style>`;
 };
 
-/** A line from a per-style list of variants. Same seed, same line (stable within a day or a workout); falls back to Calm, then to ''. */
+/** A line from a per-style list of variants. Same seed, same line (stable within a day or a workout); falls back to the default style, then to ''. */
 export function pickLine(lines: Partial<Record<CoachStyle, readonly string[]>>, style: unknown, seed = 0): string {
   const list = lines[parseCoachStyle(style)]?.length ? lines[parseCoachStyle(style)]! : (lines[DEFAULT_COACH_STYLE] ?? []);
   return list.length === 0 ? '' : list[Math.abs(Math.trunc(seed)) % list.length];

@@ -21,10 +21,12 @@ interface RowProps {
   last?: boolean;
   /** A control instead of the chevron (a switch). */
   trailing?: ReactNode;
+  /** A picture instead of the icon tile (the coach). */
+  leading?: ReactNode;
 }
 
 /** A full-width row: coloured icon, label, muted value, chevron. A button when it has `onPress`. */
-export function ListRow({ label, icon, subtitle, iconTone = 'accent', value, onPress, last = false, trailing }: RowProps) {
+export function ListRow({ label, icon, subtitle, iconTone = 'accent', value, onPress, last = false, trailing, leading }: RowProps) {
   const { colors, radius, spacing, minTapTarget } = useTheme();
   const feedback = useFeedback();
   // The hairline under a row starts after the icon (iOS inset separator) and the last row of a section has none.
@@ -33,6 +35,7 @@ export function ListRow({ label, icon, subtitle, iconTone = 'accent', value, onP
   const tile = { accent: [colors.accentSubtle, null], red: [colors.systemRed, colors.onDanger], green: [colors.systemGreen, colors.onSuccess], orange: [colors.systemOrange, colors.onWarning], blue: [colors.info, colors.onInfo] }[iconTone];
   const body = (
     <View style={{ minHeight: Math.max(minTapTarget, 56), flexDirection: 'row', alignItems: 'center', gap: spacing.md, paddingVertical: spacing.sm }}>
+      {leading}
       {icon ? (
         <View style={{ width: 36, height: 36, borderRadius: radius.sm, backgroundColor: tile[0], alignItems: 'center', justifyContent: 'center' }}>
           {tile[1] ? <Icon name={icon} size={20} color={tile[1]} /> : <Icon name={icon} size={20} tone="accent" />}

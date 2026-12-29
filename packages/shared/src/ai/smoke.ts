@@ -1,7 +1,7 @@
 import type { PipelineResult } from './pipeline.ts';
 import type { PlanKind } from './schemas.ts';
 
-// Smoke test for a model profile: three synthetic profiles, each asked for a workout and a meal plan.
+// Smoke test for a model profile: four synthetic profiles, each asked for a workout and a meal plan.
 // Synthetic data only: never a real user. Run with `scripts/smoke-ai.ts` (dev: free models, prod: production only).
 
 export interface SmokeProfile {
@@ -11,6 +11,10 @@ export interface SmokeProfile {
 }
 
 export const SMOKE_PROFILES: readonly SmokeProfile[] = [
+  {
+    name: 'maintain, home, no equipment',
+    row: { coach_style: 'friendly', sex: 'female', birth_date: '1993-07-08', height_cm: 170, weight_kg: 65, experience: 'beginner', onboarding: { goalType: 'recomp', daysPerWeek: 3, sessionMinutes: 30, equipment: ['bodyweight'], contraindications: [], diet: 'omnivore', allergens: [], activity: 'light' } },
+  },
   {
     name: 'cut, gym, no restrictions',
     row: { coach_style: 'calm', sex: 'male', birth_date: '1991-05-12', height_cm: 180, weight_kg: 88, experience: 'intermediate', onboarding: { goalType: 'cut', cutPace: 'moderate', targetWeightKg: 82, daysPerWeek: 4, sessionMinutes: 60, equipment: ['full_gym'], contraindications: [], diet: 'omnivore', allergens: [], activity: 'light' } },

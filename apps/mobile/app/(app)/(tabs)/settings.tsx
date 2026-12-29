@@ -7,7 +7,7 @@ import { authCopy } from '../../../src/auth/copy';
 import { SignInMethods } from '../../../src/auth/SignInMethods';
 import { FocusFade } from '../../../src/motion';
 import { en } from '../../../src/copy/en';
-import { useCoachStyle } from '../../../src/coach/useCoachStyle';
+import { useCoach } from '../../../src/coach/useCoach';
 import { usePlanData } from '../../../src/home/usePlanData';
 import { fetchMySubscription } from '../../../src/plan/api';
 import { fetchFinishedSessions } from '../../../src/progress/api';
@@ -17,7 +17,7 @@ import { useTips } from '../../../src/tour/useTips';
 import { usePlateConfig } from '../../../src/workout/plateSettings';
 import { supabase } from '../../../src/supabase';
 import { useThemePreference } from '../../../src/theme';
-import { Button, ListRow, ListSection, PageHeader, PromoBanner, Screen, StatGrid, Text, useToast } from '../../../src/ui';
+import { Button, ListRow, ListSection, PageHeader, PromoBanner, Screen, StatGrid, Text, useToast, Mascot } from '../../../src/ui';
 
 const t = en.home;
 
@@ -28,7 +28,7 @@ function SettingsTab() {
   const toast = useToast();
   const push = usePushReminders();
   const weekly = useWeeklyAdaptSetting();
-  const coach = useCoachStyle();
+  const coach = useCoach();
   const tips = useTips();
   const appearance = useThemePreference();
   const plates = usePlateConfig();
@@ -75,7 +75,7 @@ function SettingsTab() {
 
         <ListSection title={t.rows.preferences} grouped>
           <ListRow icon="contrast-outline" label={en.appearance.title} value={en.appearance.options[appearance.preference]} onPress={() => router.push('/settings/appearance')} />
-          <ListRow icon="chatbubble-ellipses-outline" label={en.coach.settingsTitle} value={en.coach.styles[coach.style].label} onPress={() => router.push('/settings/coach')} />
+          <ListRow leading={<Mascot kind={coach.kind} size={36} bob={false} decorative />} label={en.coach.rowLabel(en.coach.mascots[coach.kind].name)} value={en.coach.change} onPress={() => router.push('/settings/coach')} />
           <ListRow icon="barbell-outline" label={en.plateSettings.title} value={`${plates.config.bar} ${plates.config.unit}`} onPress={() => router.push('/settings/plates')} />
           {weekly.enabled !== null ? <ListRow icon="sync-outline" label={t.weekly.settingsTitle} value={onOff(weekly.enabled)} onPress={() => router.push('/settings/weekly')} /> : null}
           <ListRow icon="notifications-outline" label={t.reminders.title} value={push.supported ? onOff(push.enabled) : undefined} onPress={() => router.push('/settings/reminders')} />

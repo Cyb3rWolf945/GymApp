@@ -14,11 +14,11 @@ afterAll(() => db.close());
 const styleOf = async (u: string) => (await db.query<{ coach_style: string }>(`select coach_style from public.profiles where user_id = '${u}'`)).rows[0].coach_style;
 
 describe('profiles.coach_style (E-55)', () => {
-  it('is Calm by default', async () => {
-    expect(await styleOf(A)).toBe('calm');
+  it('is Friendly by default', async () => {
+    expect(await styleOf(A)).toBe('friendly');
   });
-  it('accepts calm, direct and hype, and nothing else', async () => {
-    for (const s of ['direct', 'hype', 'calm']) {
+  it('accepts friendly, calm, direct and hype, and nothing else', async () => {
+    for (const s of ['direct', 'hype', 'calm', 'friendly']) {
       await db.exec(`update public.profiles set coach_style = '${s}' where user_id = '${A}'`);
       expect(await styleOf(A)).toBe(s);
     }
@@ -29,6 +29,6 @@ describe('profiles.coach_style (E-55)', () => {
     await asUser(db, A, () => db.query(`update public.profiles set coach_style = 'hype' where user_id = '${A}'`));
     await asUser(db, A, () => db.query(`update public.profiles set coach_style = 'direct' where user_id = '${B}'`));
     expect(await styleOf(A)).toBe('hype');
-    expect(await styleOf(B)).toBe('calm');
+    expect(await styleOf(B)).toBe('friendly');
   });
 });
