@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { STEP_IDS } from '@gymapp/shared';
 import { motion } from '../theme/tokens';
-import {
+import { chunkyPress,
   LINE_DRAW_SHARE, SCREEN_STAGGER_MS, STAGGER_MAX_ITEMS, blendIntensity, countUpValue, createCelebrationLedger, createTapLock, createVisitTracker, drawDash, durationFor, hapticFor, toastFeedback, hapticsAllowed,
   lineProgress, pointsOpacity, polylineLength, pressScale, regionProgress, revealDelay, revealsIn, slideOffset, splashVisible, staggerDelay, stepDirection,
 } from './logic';
@@ -280,5 +280,15 @@ describe('toastFeedback', () => {
     expect(toastFeedback('warning')).toBe('warning');
     expect(toastFeedback('info')).toBeNull();
     expect(toastFeedback('success')).toBeNull();
+  });
+});
+
+describe('chunkyPress', () => {
+  it('sinks by the shadow height and drops the shadow while held', () => {
+    expect(chunkyPress(true, false, 4)).toEqual({ offset: 4, shadow: 0 });
+    expect(chunkyPress(false, false, 4)).toEqual({ offset: 0, shadow: 4 });
+  });
+  it('moves nothing with reduced motion', () => {
+    expect(chunkyPress(true, true, 4)).toEqual({ offset: 0, shadow: 4 });
   });
 });

@@ -1,6 +1,7 @@
 import type { ReactNode } from 'react';
 import { Pressable, View } from 'react-native';
-import { useTheme } from '../theme';
+import { useFeedback } from '../motion';
+import { DEPTH, solidShadow, useTheme } from '../theme';
 import { truncateValue } from './designLogic';
 import { Icon, type IconName } from './Icon';
 import { HAIRLINE } from './Separator';
@@ -25,6 +26,7 @@ interface RowProps {
 /** A full-width row: coloured icon, label, muted value, chevron. A button when it has `onPress`. */
 export function ListRow({ label, icon, subtitle, iconTone = 'accent', value, onPress, last = false, trailing }: RowProps) {
   const { colors, radius, spacing, minTapTarget } = useTheme();
+  const feedback = useFeedback();
   // The hairline under a row starts after the icon (iOS inset separator) and the last row of a section has none.
   const inset = icon ? 36 + spacing.md : 0;
   // The icon sits in a rounded square: a light tint with an accent glyph, or a filled system colour with the matching on-colour glyph.
@@ -47,7 +49,15 @@ export function ListRow({ label, icon, subtitle, iconTone = 'accent', value, onP
   );
   if (!onPress) return body;
   return (
-    <Pressable accessibilityRole="button" accessibilityLabel={value ? `${label}: ${value}` : label} onPress={onPress} style={({ pressed }) => ({ opacity: pressed ? 0.7 : 1 })}>
+    <Pressable
+      accessibilityRole="button"
+      accessibilityLabel={value ? `${label}: ${value}` : label}
+      onPress={() => {
+        feedback('choice');
+        onPress();
+      }}
+      style={({ pressed }) => ({ opacity: pressed ? 0.7 : 1 })}
+    >
       {body}
     </Pressable>
   );
@@ -68,7 +78,7 @@ export function ListSection({ title, footer, grouped = false, children }: { titl
           <Text variant="heading" accessibilityRole="header" aria-level={2}>{title}</Text>
         )
       ) : null}
-      <View style={grouped ? { backgroundColor: colors.secondaryGroupedBackground, borderRadius: radius.md, overflow: 'hidden', paddingHorizontal: spacing.lg } : undefined}>{children}</View>
+      <View style={grouped ? { backgroundColor: colors.card, borderRadius: radius.lg, overflow: 'hidden', paddingHorizontal: spacing.lg, marginBottom: DEPTH.card, ...solidShadow(colors.cardShadow, DEPTH.card) } : undefined}>{children}</View>
       {footer ? <Text variant="footnote" tone="muted" style={{ paddingHorizontal: spacing.lg }}>{footer}</Text> : null}
     </View>
   );

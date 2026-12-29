@@ -76,6 +76,15 @@ export function hapticFor(event: FeedbackEvent, platform: string, reduced: boole
 /** How far a pressed thing shrinks: `1` (no change) with reduced motion, otherwise `scale`. */
 export const pressScale = (reduced: boolean, scale: number): number => (reduced ? 1 : scale);
 
+/**
+ * How a chunky element looks while held: it moves down by its shadow height and the shadow drops to 0. With reduced motion
+ * nothing moves and the shadow stays (the press then only dims).
+ */
+export function chunkyPress(pressed: boolean, reduced: boolean, depth: number): { offset: number; shadow: number } {
+  const sunk = pressed && !reduced;
+  return { offset: sunk ? depth : 0, shadow: sunk ? 0 : depth };
+}
+
 /** The number shown while counting up to `to`: eased, whole numbers, never past `to`. */
 export function countUpValue(to: number, progress: number): number {
   const p = Math.min(1, Math.max(0, progress));

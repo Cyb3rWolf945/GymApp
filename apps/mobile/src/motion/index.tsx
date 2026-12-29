@@ -4,7 +4,7 @@ import * as Haptics from 'expo-haptics';
 import { useFocusEffect, usePathname } from 'expo-router';
 import { useNavDirection } from '../nav/navTrail';
 import { type MotionEasing, motion } from '../theme/tokens';
-import { type FeedbackEvent, type StepDirection, countUpValue, createCelebrationLedger, createVisitTracker, durationFor, hapticFor, pressScale, revealDelay, revealsIn, slideOffset } from './logic';
+import { type FeedbackEvent, type StepDirection, chunkyPress, countUpValue, createCelebrationLedger, createVisitTracker, durationFor, hapticFor, pressScale, revealDelay, revealsIn, slideOffset } from './logic';
 import { transitionFor, transitionOffset } from './navigation';
 import { useReducedMotion } from './useReducedMotion';
 
@@ -303,4 +303,26 @@ export function animateListChange(reduced: boolean) {
     update: { type: 'spring', springDamping: motion.listLayout.springDamping },
     delete: { type: 'easeInEaseOut', property: 'opacity' },
   });
+}
+
+/**
+ * The chunky press (docs/DESIGN.md §2): in 80 ms the element moves down by its shadow height while the shadow goes to 0.
+ * `translateY` is the animated offset, `shadow` the height to draw now. With reduced motion neither changes.
+ */
+export function useChunkyPress(depth: number) {
+  const reduced = useReducedMotion();
+  const y = useRef(new Animated.Value(0)).current;
+  const [pressed, setPressed] = useState(false);
+  const to = useCallback(
+    (down: boolean) => {
+      setPressed(down);
+      const { offset } = chunkyPress(down, reduced, depth);
+      if (reduced) y.setValue(offset);
+      else Animated.timing(y, { toValue: offset, duration: motion.press, easing: easing('standard'), useNativeDriver: true }).start();
+    },
+    [reduced, depth, y],
+  );
+  const onPressIn = useCallback(() => to(true), [to]);
+  const onPressOut = useCallback(() => to(false), [to]);
+  return { translateY: y, pressed, shadow: chunkyPress(pressed, reduced, depth).shadow, onPressIn, onPressOut };
 }

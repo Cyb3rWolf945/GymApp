@@ -16,11 +16,11 @@ describe('appearance preference', () => {
       expect(resolveScheme('light', os)).toBe('light');
     }
   });
-  it('System follows the OS, and is dark when the OS says nothing', () => {
+  it('System follows the OS, and is light when the OS says nothing', () => {
     expect(resolveScheme('system', 'light')).toBe('light');
     expect(resolveScheme('system', 'dark')).toBe('dark');
-    expect(resolveScheme('system', null)).toBe('dark');
-    expect(resolveScheme('system', undefined)).toBe('dark');
-    expect(resolveScheme('system', 'unspecified')).toBe('dark');
+    expect(resolveScheme('system', null)).toBe('light');
+    expect(resolveScheme('system', undefined)).toBe('light');
+    expect(resolveScheme('system', 'unspecified')).toBe('light');
   });
 });

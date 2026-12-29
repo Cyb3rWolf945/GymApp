@@ -1,4 +1,4 @@
-// Design tokens. Dark first; light is supported. Pure data: no React imports, so it is unit-testable.
+// Design tokens (docs/DESIGN.md §2, "playful coach"). Light first; dark is a full theme. Pure data: no React imports, so it is unit-testable.
 
 export type Scheme = 'dark' | 'light';
 
@@ -12,18 +12,18 @@ export interface Palette {
   divider: string;
   text: string;
   muted: string;
-  /** The brand fill: buttons, selected fills, progress. Neon lime in both themes. Never used as text on a surface. */
+  /** The brand lime: the fill of the one main action of a screen (and progress). Never used as text on a light surface. */
   accent: string;
   /** Text/icon colour on top of `accent`. */
   onAccent: string;
-  /** The brand colour as text, links and icons on a surface: the same lime in dark, a deep green in light (so it reads on white). */
+  /** The colour of text, links and icons that stand out on a surface: deep violet in light, lime in dark. */
   accentText: string;
   /** A tinted background for selected and hover states, with `accentBorder` as its outline. */
   accentSubtle: string;
   accentBorder: string;
   /** The soft halo under the main button: the brand colour, translucent. */
   accentGlow: string;
-  /** Secondary accent (electric violet): charts, highlights and decoration next to the brand colour, never a second "primary". */
+  /** Violet as text: the coach, headers and protein. Never a second "primary" fill. */
   accent2: string;
   /** Text/icon colour on top of `accent2`. */
   onAccent2: string;
@@ -42,6 +42,43 @@ export interface Palette {
   skeleton: { base: string; highlight: string };
   /** Shadow colour, and its opacity per elevation level (cards and sheets). */
   shadow: { color: string; sm: number; md: number; lg: number };
+  // ---- Playful coach roles (docs/DESIGN.md §2). `page`, `card`, `ink` are the backgrounds and text above under the design's names.
+  page: string;
+  card: string;
+  /** The solid drop under cards, rows and secondary buttons (no blur). */
+  cardShadow: string;
+  ink: string;
+  /** Empty bars and segments. */
+  track: string;
+  lime: string;
+  limeShadow: string;
+  violet: string;
+  violetDeep: string;
+  violetTint: string;
+  violetShadow: string;
+  /** Violet-coloured text on a violet tint or on the page. */
+  violetText: string;
+  /** Text and icons on `violet` and `violetDeep`, and on the `…Strong` shades. */
+  onViolet: string;
+  coral: string;
+  coralDeep: string;
+  coralTint: string;
+  /** The shade of coral (or sky) that white text can sit on: never put white on `coral` or `sky` themselves. */
+  coralStrong: string;
+  teal: string;
+  tealDeep: string;
+  tealTint: string;
+  onTeal: string;
+  sky: string;
+  skyDeep: string;
+  skyTint: string;
+  skyStrong: string;
+  sun: string;
+  sunDeep: string;
+  sunTint: string;
+  onSun: string;
+  /** Missed-day states. */
+  missed: { border: string; tile: string; title: string; stripe: string };
   // ---- iOS-style roles (#334). Named like iOS system colours so screens can be written the iOS way. They point at the same
   // neutrals as the roles above, so adopting them never changes a colour by itself.
   /** The page behind grouped lists (iOS "grouped background"). */
@@ -76,97 +113,157 @@ export interface Palette {
 }
 
 export const palettes: Record<Scheme, Palette> = {
-  dark: {
-    background: '#0F1117',
-    surface: '#181B25',
-    surfaceAlt: '#212535',
-    border: '#343A4F',
-    divider: '#272B3B',
-    text: '#F2F4FA',
-    muted: '#A9AFC4',
-    accent: '#BFF24A',
-    onAccent: '#0F1117',
-    accentText: '#BFF24A',
-    accentSubtle: '#2C3529',
-    accentBorder: '#BFF24A',
-    accentGlow: 'rgba(191,242,74,0.2)',
-    accent2: '#A79BF5',
-    onAccent2: '#0F1117',
-    danger: '#F58A8A',
-    onDanger: '#0F1117',
-    success: '#58D68D',
-    onSuccess: '#0F1117',
-    warning: '#F5B861',
-    onWarning: '#0F1117',
-    info: '#82B8F5',
-    onInfo: '#0F1117',
-    focusRing: '#BFF24A',
-    overlay: 'rgba(0,0,0,0.6)',
-    skeleton: { base: '#212535', highlight: '#2E3347' },
-    shadow: { color: '#000000', sm: 0.3, md: 0.4, lg: 0.5 },
-    groupedBackground: '#0F1117',
-    secondaryGroupedBackground: '#181B25',
-    separator: 'rgba(235,238,250,0.16)',
-    label: '#F2F4FA',
-    secondaryLabel: '#A9AFC4',
-    tertiaryLabel: '#868CA3',
-    tint: '#BFF24A',
-    systemRed: '#F58A8A',
-    systemGreen: '#58D68D',
-    systemOrange: '#F5B861',
-    chart: ['#BFF24A', '#A79BF5', '#62DDB4', '#F5B861', '#F58A8A'],
-    // The accent over the body tone at growing opacity, then a warm amber top band (a hue step, not a brightness step).
-    heat: ['#2A2E3E', '#6F8C3E', '#8FB843', '#B0DC4A', '#F59A52'],
-    gradient: {
-      brand: ['#BFF24A', '#62DDB4'],
-      card: ['#1E212C', '#181B25'],
-      glow: ['rgba(167,155,245,0.2)', 'rgba(15,17,23,0)'],
-    },
-  },
   light: {
-    background: '#EBEEF4',
+    background: '#F5F3FF',
     surface: '#FFFFFF',
-    surfaceAlt: '#F5F7FB',
-    border: '#7B8195',
-    divider: '#E0E4EC',
-    text: '#12151F',
-    muted: '#515769',
-    accent: '#BDF03F',
-    onAccent: '#0B0D14',
-    accentText: '#3F6212',
-    accentSubtle: '#EEF9D0',
-    accentBorder: '#5E8F0A',
-    accentGlow: 'rgba(189,240,63,0.4)',
-    accent2: '#6552E0',
+    surfaceAlt: '#EFECFF',
+    border: '#7E79A3',
+    divider: '#E3DEF7',
+    text: '#1D1A33',
+    muted: '#5E5A78',
+    accent: '#C6F432',
+    onAccent: '#1D1A33',
+    accentText: '#4B32C9',
+    accentSubtle: '#ECE8FF',
+    accentBorder: '#6A4DF4',
+    accentGlow: 'rgba(198,244,50,0.4)',
+    accent2: '#5A3EE6',
     onAccent2: '#FFFFFF',
     danger: '#B91C1C',
     onDanger: '#FFFFFF',
-    success: '#166534',
+    success: '#0B7560',
     onSuccess: '#FFFFFF',
-    warning: '#92400E',
+    warning: '#8A5300',
     onWarning: '#FFFFFF',
-    info: '#1D4ED8',
+    info: '#1A5FB4',
     onInfo: '#FFFFFF',
-    focusRing: '#3F6212',
+    focusRing: '#4B32C9',
     overlay: 'rgba(0,0,0,0.4)',
-    skeleton: { base: '#E4E8F0', highlight: '#F5F7FB' },
-    shadow: { color: '#0B0D14', sm: 0.08, md: 0.12, lg: 0.18 },
-    groupedBackground: '#EBEEF4',
+    skeleton: { base: '#E6E1FA', highlight: '#F5F3FF' },
+    shadow: { color: '#1D1A33', sm: 0.08, md: 0.12, lg: 0.18 },
+    page: '#F5F3FF',
+    card: '#FFFFFF',
+    cardShadow: '#E6E1FA',
+    ink: '#1D1A33',
+    track: '#E3DEF7',
+    lime: '#C6F432',
+    limeShadow: '#8FBF12',
+    violet: '#6A4DF4',
+    violetDeep: '#4B32C9',
+    onViolet: '#FFFFFF',
+    coral: '#FF7A59',
+    coralDeep: '#D9532F',
+    coralStrong: '#C2410C',
+    teal: '#17B897',
+    sky: '#3B9BFF',
+    skyDeep: '#1F6FD1',
+    skyStrong: '#1F5FA8',
+    sun: '#FFB830',
+    sunDeep: '#D68E00',
+    violetTint: '#ECE8FF',
+    violetShadow: '#D3CBFA',
+    violetText: '#4B32C9',
+    coralTint: '#FFE9E2',
+    tealDeep: '#0E8E74',
+    tealTint: '#DDF7EF',
+    onTeal: '#0B2E27',
+    skyTint: '#E2F0FF',
+    sunTint: '#FFF2D6',
+    onSun: '#8A5300',
+    missed: { border: '#FFC9BD', tile: '#FFE1DC', title: '#9A1F14', stripe: '#FF9C80' },
+    groupedBackground: '#F5F3FF',
     secondaryGroupedBackground: '#FFFFFF',
-    separator: 'rgba(60,64,80,0.22)',
-    label: '#12151F',
-    secondaryLabel: '#515769',
-    tertiaryLabel: '#6B7183',
-    tint: '#3F6212',
+    separator: 'rgba(29,26,51,0.14)',
+    label: '#1D1A33',
+    secondaryLabel: '#5E5A78',
+    tertiaryLabel: '#6F6B8A',
+    tint: '#4B32C9',
     systemRed: '#B91C1C',
-    systemGreen: '#166534',
-    systemOrange: '#92400E',
-    chart: ['#4D7C0F', '#6552E0', '#0F766E', '#B45309', '#B91C1C'],
-    heat: ['#DCE0E9', '#C9E586', '#A4D12F', '#5F9A14', '#C2410C'],
+    systemGreen: '#0B7560',
+    systemOrange: '#8A5300',
+    chart: ['#4B32C9', '#D9532F', '#0E8E74', '#1F6FD1', '#B45309'],
+    heat: ['#E3DEF7', '#C9BEFA', '#9F8BF6', '#6A4DF4', '#9A3412'],
     gradient: {
-      brand: ['#BDF03F', '#62DDB4'],
-      card: ['#FFFFFF', '#F8F9FC'],
-      glow: ['rgba(101,82,224,0.1)', 'rgba(238,241,246,0)'],
+      brand: ['#C6F432', '#62DDB4'],
+      card: ['#FFFFFF', '#FFFFFF'],
+      glow: ['rgba(106,77,244,0.1)', 'rgba(245,243,255,0)'],
+    },
+  },
+  dark: {
+    background: '#141226',
+    surface: '#221F3A',
+    surfaceAlt: '#2C2850',
+    border: '#4A4570',
+    divider: '#34304F',
+    text: '#F3F1FF',
+    muted: '#B9B4D6',
+    accent: '#C6F432',
+    onAccent: '#1D1A33',
+    accentText: '#C6F432',
+    accentSubtle: '#332B6B',
+    accentBorder: '#C6F432',
+    accentGlow: 'rgba(198,244,50,0.2)',
+    accent2: '#B4A7F2',
+    onAccent2: '#141226',
+    danger: '#F58A8A',
+    onDanger: '#141226',
+    success: '#58D6A8',
+    onSuccess: '#141226',
+    warning: '#FFB830',
+    onWarning: '#141226',
+    info: '#82B8F5',
+    onInfo: '#141226',
+    focusRing: '#C6F432',
+    overlay: 'rgba(0,0,0,0.6)',
+    skeleton: { base: '#2C2850', highlight: '#34304F' },
+    shadow: { color: '#000000', sm: 0.3, md: 0.4, lg: 0.5 },
+    page: '#141226',
+    card: '#221F3A',
+    cardShadow: '#0B0A18',
+    ink: '#F3F1FF',
+    track: '#34304F',
+    lime: '#C6F432',
+    limeShadow: '#8FBF12',
+    violet: '#6A4DF4',
+    violetDeep: '#4B32C9',
+    onViolet: '#FFFFFF',
+    coral: '#FF7A59',
+    coralDeep: '#D9532F',
+    coralStrong: '#C2410C',
+    teal: '#17B897',
+    sky: '#3B9BFF',
+    skyDeep: '#1F6FD1',
+    skyStrong: '#1F5FA8',
+    sun: '#FFB830',
+    sunDeep: '#D68E00',
+    violetTint: '#332B6B',
+    violetShadow: '#0B0A18',
+    violetText: '#D6CEFF',
+    coralTint: '#4A2A24',
+    tealDeep: '#0F5C4C',
+    tealTint: '#163D36',
+    onTeal: '#0B2E27',
+    skyTint: '#1E3550',
+    sunTint: '#43331A',
+    onSun: '#FFD27A',
+    missed: { border: '#7A2E24', tile: '#3A2028', title: '#FFB3A1', stripe: '#FF9C80' },
+    groupedBackground: '#141226',
+    secondaryGroupedBackground: '#221F3A',
+    separator: 'rgba(243,241,255,0.16)',
+    label: '#F3F1FF',
+    secondaryLabel: '#B9B4D6',
+    tertiaryLabel: '#938EB3',
+    tint: '#C6F432',
+    systemRed: '#F58A8A',
+    systemGreen: '#58D6A8',
+    systemOrange: '#FFB830',
+    chart: ['#C6F432', '#B4A7F2', '#17B897', '#FFB830', '#FF7A59'],
+    // The accent over the body tone at growing opacity, then a coral top band (a hue step, not a brightness step).
+    heat: ['#34304F', '#6F8C3E', '#8FB843', '#B0DC4A', '#FF7A59'],
+    gradient: {
+      brand: ['#C6F432', '#62DDB4'],
+      card: ['#262341', '#221F3A'],
+      glow: ['rgba(106,77,244,0.2)', 'rgba(20,18,38,0)'],
     },
   },
 };
@@ -238,6 +335,8 @@ export const motion = {
   },
   /** Delay between a step's title, text and options entering (ms). */
   stagger: 40,
+  /** A pressed chunky element sinks into its shadow in this many ms. */
+  press: 80,
   /** A pressed button shrinks to this. */
   pressScale: 0.97,
   /** Press states use a spring (not a timed ease): quick, with a slight settle. Passed to `Animated.spring`. */
@@ -267,8 +366,14 @@ export const motion = {
 export type MotionDuration = keyof typeof motion.duration;
 export type MotionEasing = keyof typeof motion.easing;
 
-/** Corner radii like iOS: 10 (small controls), 12 (cards and fields), 16 (sheets and large cards), 24 (hero) and the pill. */
-export const radius = { sm: 10, md: 12, lg: 16, xl: 24, pill: 999 } as const;
+/** Chunky corners (docs/DESIGN.md §2): 14 (small controls), 16 (buttons and fields), 22 (cards), 28 (heroes and sheets) and the pill. */
+export const radius = { sm: 14, md: 16, lg: 22, xl: 28, pill: 999 } as const;
+
+/** How tall the solid shadow under a pressable or a card is (px). Pressing moves the element down by this much. */
+export const DEPTH = { small: 3, button: 4, card: 5 } as const;
+
+/** The solid drop under a chunky element: no blur. `depth` 0 draws nothing. */
+export const solidShadow = (color: string, depth: number): { boxShadow: string } => ({ boxShadow: `0px ${depth}px 0px 0px ${color}` });
 
 /**
  * Elevation: how far a surface floats above the page. A soft shadow (`boxShadow`, the same on web and phones) instead of
@@ -299,9 +404,9 @@ export type MaterialThickness = 'thin' | 'regular' | 'thick';
 export interface MaterialToken { background: string; blur: number; intensity: number }
 export const materials: Record<Scheme, Record<MaterialThickness, MaterialToken>> = {
   dark: {
-    thin: { background: 'rgba(24,27,37,0.56)', blur: 12, intensity: 40 },
-    regular: { background: 'rgba(24,27,37,0.78)', blur: 20, intensity: 60 },
-    thick: { background: 'rgba(24,27,37,0.9)', blur: 30, intensity: 80 },
+    thin: { background: 'rgba(34,31,58,0.56)', blur: 12, intensity: 40 },
+    regular: { background: 'rgba(34,31,58,0.78)', blur: 20, intensity: 60 },
+    thick: { background: 'rgba(34,31,58,0.9)', blur: 30, intensity: 80 },
   },
   light: {
     thin: { background: 'rgba(255,255,255,0.58)', blur: 12, intensity: 40 },
@@ -311,40 +416,35 @@ export const materials: Record<Scheme, Record<MaterialThickness, MaterialToken>>
 };
 
 /**
- * Typefaces. iOS uses the system font (San Francisco, through `System`) with real font weights. Android and the web use Inter, one
- * file per weight (custom fonts need a family name per weight, so there is no `fontWeight` there), with the same sizes, line heights,
- * weights and tracking. Space Grotesk stays only for the share image and the tab labels (see `docs/DESIGN_TOKENS.md`). Fonts are
- * loaded once at the root (`app/_layout.tsx`).
+ * Typeface: Nunito on every platform, one file per weight (custom fonts need a family name per weight, so there is no `fontWeight`).
+ * 900 is for titles and numbers, 800 for labels, 700 for body text. Loaded once at the root (`app/_layout.tsx`).
  */
 export const fonts = {
-  displayBold: 'SpaceGrotesk_700Bold',
-  displaySemiBold: 'SpaceGrotesk_600SemiBold',
-  uiRegular: 'Inter_400Regular',
-  uiMedium: 'Inter_500Medium',
-  uiSemiBold: 'Inter_600SemiBold',
-  uiBold: 'Inter_700Bold',
+  body: 'Nunito_700Bold',
+  label: 'Nunito_800ExtraBold',
+  title: 'Nunito_900Black',
 } as const;
 
 export type PlatformOS = 'ios' | 'android' | 'web';
-export type FontWeight = '400' | '500' | '600' | '700';
+export type FontWeight = '700' | '800' | '900';
 
-/** The iOS text styles (Human Interface Guidelines, default Dynamic Type size): size, line height, weight and tracking. */
+/** The text styles (iOS names, playful sizes: titles 24-32, body 14-15, captions 11-12, nothing below 11). */
 export const TEXT_STYLES = {
-  largeTitle: { fontSize: 34, lineHeight: 41, fontWeight: '700', letterSpacing: 0.37 },
-  title1: { fontSize: 28, lineHeight: 34, fontWeight: '700', letterSpacing: 0.36 },
-  title2: { fontSize: 22, lineHeight: 28, fontWeight: '700', letterSpacing: 0.35 },
-  title3: { fontSize: 20, lineHeight: 25, fontWeight: '600', letterSpacing: 0.38 },
-  headline: { fontSize: 17, lineHeight: 22, fontWeight: '600', letterSpacing: -0.41 },
-  body: { fontSize: 17, lineHeight: 22, fontWeight: '400', letterSpacing: -0.41 },
-  callout: { fontSize: 16, lineHeight: 21, fontWeight: '400', letterSpacing: -0.32 },
-  subheadline: { fontSize: 15, lineHeight: 20, fontWeight: '400', letterSpacing: -0.24 },
-  footnote: { fontSize: 13, lineHeight: 18, fontWeight: '400', letterSpacing: -0.08 },
-  caption1: { fontSize: 12, lineHeight: 16, fontWeight: '400', letterSpacing: 0 },
-  caption2: { fontSize: 11, lineHeight: 13, fontWeight: '400', letterSpacing: 0.07 },
+  largeTitle: { fontSize: 32, lineHeight: 39, fontWeight: '900', letterSpacing: 0 },
+  title1: { fontSize: 28, lineHeight: 34, fontWeight: '900', letterSpacing: 0 },
+  title2: { fontSize: 26, lineHeight: 32, fontWeight: '900', letterSpacing: 0 },
+  title3: { fontSize: 24, lineHeight: 30, fontWeight: '900', letterSpacing: 0 },
+  headline: { fontSize: 15, lineHeight: 20, fontWeight: '800', letterSpacing: 0 },
+  body: { fontSize: 15, lineHeight: 21, fontWeight: '700', letterSpacing: 0 },
+  callout: { fontSize: 15, lineHeight: 20, fontWeight: '700', letterSpacing: 0 },
+  subheadline: { fontSize: 14, lineHeight: 19, fontWeight: '700', letterSpacing: 0 },
+  footnote: { fontSize: 12, lineHeight: 17, fontWeight: '700', letterSpacing: 0 },
+  caption1: { fontSize: 12, lineHeight: 16, fontWeight: '700', letterSpacing: 0 },
+  caption2: { fontSize: 11, lineHeight: 14, fontWeight: '700', letterSpacing: 0 },
 } as const satisfies Record<string, { fontSize: number; lineHeight: number; fontWeight: FontWeight; letterSpacing: number }>;
 export type TextStyleName = keyof typeof TEXT_STYLES;
 
-/** The names screens already use, mapped onto the iOS styles (so every existing screen picks up the iOS scale). */
+/** The names screens already use, mapped onto the styles above. */
 export const LEGACY_TEXT_STYLES = {
   display: 'largeTitle',
   title: 'title2',
@@ -358,13 +458,14 @@ export type TypographyVariant = TextStyleName | keyof typeof LEGACY_TEXT_STYLES;
 export interface TextStyleToken { fontFamily?: string; fontWeight?: FontWeight; fontSize: number; lineHeight: number; letterSpacing: number }
 export type Typography = Record<TypographyVariant, TextStyleToken>;
 
-const INTER_BY_WEIGHT: Record<FontWeight, string> = { '400': fonts.uiRegular, '500': fonts.uiMedium, '600': fonts.uiSemiBold, '700': fonts.uiBold };
+const NUNITO_BY_WEIGHT: Record<FontWeight, string> = { '700': fonts.body, '800': fonts.label, '900': fonts.title };
 
-/** Every text style for a platform: the system font with a `fontWeight` on iOS, Inter by weight everywhere else. */
+/** Every text style for a platform: Nunito by weight everywhere (the same on iOS, Android and the web). */
 export function typographyFor(os: PlatformOS): Typography {
+  void os; // the same on every platform now; callers keep saying which one they draw on
   const make = (name: TextStyleName): TextStyleToken => {
     const { fontSize, lineHeight, fontWeight, letterSpacing } = TEXT_STYLES[name];
-    return os === 'ios' ? { fontWeight, fontSize, lineHeight, letterSpacing } : { fontFamily: INTER_BY_WEIGHT[fontWeight], fontSize, lineHeight, letterSpacing };
+    return { fontFamily: NUNITO_BY_WEIGHT[fontWeight], fontSize, lineHeight, letterSpacing };
   };
   const out = {} as Typography;
   for (const name of Object.keys(TEXT_STYLES) as TextStyleName[]) out[name] = make(name);
@@ -372,7 +473,7 @@ export function typographyFor(os: PlatformOS): Typography {
   return out;
 }
 
-/** The web/Android scale (Inter), for code that has no platform at hand (tests, the share image). */
+/** The scale, for code that has no platform at hand (tests, the share image). */
 export const typography: Typography = typographyFor('web');
 
 /** Dynamic Type: text grows with the person's font size setting, up to this multiple (so layouts never break). */

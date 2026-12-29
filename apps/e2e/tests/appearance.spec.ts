@@ -63,6 +63,6 @@ test('the main screens draw with the light palette (text and the active tab use 
     }
     return out;
   }, en.home.title);
-  expect(colors.filter((c) => !c.tab).map((c) => c.color)).toContain('rgb(18, 21, 31)'); // palettes.light.text
-  expect(colors.filter((c) => c.tab).map((c) => c.color)).toContain('rgb(63, 98, 18)'); // palettes.light.accent (dark accent is rgb(191, 242, 74))
+  expect(colors.filter((c) => !c.tab).map((c) => c.color)).toContain('rgb(29, 26, 51)'); // palettes.light.text
+  expect(colors.filter((c) => c.tab).map((c) => c.color)).toContain('rgb(75, 50, 201)'); // palettes.light.accentText (the dark one is the lime, rgb(198, 244, 50))
 });

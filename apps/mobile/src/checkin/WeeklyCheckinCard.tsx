@@ -41,7 +41,7 @@ export function WeeklyCheckinCard({ workoutDays, preferredDays }: { workoutDays:
       <Text variant="heading">{t.cardTitle}</Text>
       <Text tone="muted">{t.cardBody}</Text>
       <View style={{ gap: spacing.sm }}>
-        <Button label={t.cardCta} onPress={() => router.push({ pathname: '/checkin', params: { planned: String(trainingDays.length) } })} />
+        <Button label={t.cardCta} variant="tinted" onPress={() => router.push({ pathname: '/checkin', params: { planned: String(trainingDays.length) } })} />
         <Button label={t.cardDismiss} variant="ghost" onPress={() => void dismissCheckin(user.id, week)} />
       </View>
     </Card>

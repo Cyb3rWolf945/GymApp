@@ -3,7 +3,7 @@ import { palettes } from './tokens';
 
 /**
  * The CSS for the page itself, written into the HTML before any script runs, so the browser never paints its own white
- * (or a dark page under a light app). Dark is the default; a light system theme switches to light; a saved choice
+ * (or a light page under a dark app). Light is the default; a dark system theme switches to dark; a saved choice
  * (`data-scheme`, set by a tiny script in the head from the saved preference) wins over the system.
  */
 export function pageThemeCss(): string {
@@ -11,8 +11,8 @@ export function pageThemeCss(): string {
   const light = palettes.light.background;
   const paint = (c: string, scheme: string) => `color-scheme:${scheme};background-color:${c}`;
   return [
-    `html,body,#root{${paint(dark, 'dark')}}`,
-    `@media (prefers-color-scheme: light){html:not([data-scheme]),html:not([data-scheme]) body,html:not([data-scheme]) #root{${paint(light, 'light')}}}`,
+    `html,body,#root{${paint(light, 'light')}}`,
+    `@media (prefers-color-scheme: dark){html:not([data-scheme]),html:not([data-scheme]) body,html:not([data-scheme]) #root{${paint(dark, 'dark')}}}`,
     `html[data-scheme="light"],html[data-scheme="light"] body,html[data-scheme="light"] #root{${paint(light, 'light')}}`,
     `html[data-scheme="dark"],html[data-scheme="dark"] body,html[data-scheme="dark"] #root{${paint(dark, 'dark')}}`,
     ...autofillCss(),
@@ -35,8 +35,8 @@ export function autofillCss(): string[] {
   return [':-webkit-autofill', ':autofill'].flatMap((pseudo) => {
     const name = pseudo.slice(1);
     return [
-      `${fields(name)}{${fill('dark')}}`,
-      `@media (prefers-color-scheme: light){${fields(name, 'html:not([data-scheme]) ')}{${fill('light')}}}`,
+      `${fields(name)}{${fill('light')}}`,
+      `@media (prefers-color-scheme: dark){${fields(name, 'html:not([data-scheme]) ')}{${fill('dark')}}}`,
       `${fields(name, 'html[data-scheme="light"] ')}{${fill('light')}}`,
       `${fields(name, 'html[data-scheme="dark"] ')}{${fill('dark')}}`,
     ];

@@ -133,13 +133,13 @@ test('a chosen chip shows a check', async ({ page }) => {
   await expect(c).toHaveAttribute('aria-checked', 'true');
 });
 
-test('a chosen card is outlined in the brand colour', async ({ page }) => {
+test('a chosen card is filled with the violet tint (no outlines)', async ({ page }) => {
   await atGoalStep(page);
   const card = chip(page, o.goal.options.recomp);
-  const border = () => card.locator('div').first().evaluate((e) => getComputedStyle(e).borderTopColor);
-  expect(await border()).not.toBe('rgb(191, 242, 74)');
+  const fill = () => card.locator('div').first().evaluate((e) => getComputedStyle(e).backgroundColor);
+  expect(await fill()).not.toBe('rgb(51, 43, 107)');
   await card.click();
-  await expect.poll(border).toBe('rgb(191, 242, 74)');
+  await expect.poll(fill).toBe('rgb(51, 43, 107)'); // palettes.dark.violetTint
 });
 
 test('switching tabs cross-fades the new screen in', async ({ page }) => {
@@ -276,8 +276,8 @@ test.describe('reduced motion', () => {
     expect(await opacity(o.goal.title)).toBe(1);
     expect(await opacity(o.goal.options.recomp)).toBe(1);
     // The card is already in its chosen colours (no fade between states).
-    const border = await chip(page, o.goal.options.recomp).locator('div').first().evaluate((e) => getComputedStyle(e).borderTopColor);
-    expect(border).toBe('rgb(191, 242, 74)');
+    const fill = await chip(page, o.goal.options.recomp).locator('div').first().evaluate((e) => getComputedStyle(e).backgroundColor);
+    expect(fill).toBe('rgb(51, 43, 107)'); // palettes.dark.violetTint
     await button(page, en.common.continue).click();
     await expect(page).toHaveURL(/\/onboarding\/basics/); // no pulse delay, no slide
     expect(await opacity(o.basics.title)).toBe(1);

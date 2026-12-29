@@ -16,7 +16,7 @@ export function WeeklyChangesCard() {
     <Card style={{ gap: spacing.sm }}>
       <Text variant="heading">{t.cardTitle}</Text>
       <Text tone="muted">{t.cardBody}</Text>
-      <Button label={t.cardCta} onPress={() => router.push('/weekly-changes')} />
+      <Button label={t.cardCta} variant="tinted" onPress={() => router.push('/weekly-changes')} />
     </Card>
   );
 }

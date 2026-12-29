@@ -5,7 +5,7 @@ import { signedInWithPlan, start } from '../support/app';
 // background (no white flash), with no console errors.
 test.use({ reducedMotion: 'no-preference' });
 
-const DARK_BACKGROUND = 'rgb(15, 17, 23)'; // palettes.dark.background
+const DARK_BACKGROUND = 'rgb(20, 18, 38)'; // palettes.dark.background
 
 let withTransition = 0;
 async function settles(page: Page, path: string) {

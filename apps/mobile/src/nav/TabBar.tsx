@@ -1,5 +1,5 @@
 import { type ComponentProps, useMemo } from 'react';
-import { Platform, Pressable, View } from 'react-native';
+import { Pressable, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { type Tabs, useRouter } from 'expo-router';
 import { buildToday } from '@gymapp/shared';
@@ -87,7 +87,7 @@ export function TabBar({ state, descriptors, emitter, navigateToTab, icons }: Ba
                   </View>
                 ) : null}
               </View>
-              <Text variant="caption2" style={{ color: tint, ...(Platform.OS === 'ios' ? { fontWeight: '600' as const } : { fontFamily: fonts.uiSemiBold }) }} numberOfLines={1}>{label}</Text>
+              <Text variant="caption2" style={{ color: tint, fontFamily: fonts.label }} numberOfLines={1}>{label}</Text>
             </Pressable>
           );
         })}
