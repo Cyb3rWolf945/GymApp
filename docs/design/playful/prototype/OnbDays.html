@@ -1,0 +1,61 @@
+Your week
+<x-dc>
+@@ROOT@@
+  @@OBHEAD:OnbBody.dc.html|50@@
+  @@BUBBLE:kett|{{mood}}|{{q}}|{{sub}}@@
+  <div style="display: flex; flex-direction: column; gap: 12px; padding: 4px 20px 0">
+    <div style="background: #FFFFFF; border-radius: 24px; padding: 14px 16px; display: flex; flex-direction: column; gap: 10px; box-shadow: 0 4px 0 #E6E1FA">
+      <span style="font-size: 15px; font-weight: 900">Days a week</span>
+      <div role="radiogroup" aria-label="Days a week" style="display: flex; justify-content: space-between">
+        <sc-for list="{{counts}}" as="n" hint-placeholder-count="5">
+          <button role="radio" aria-checked="{{n.on}}" onClick="{{n.pick}}" class="press" style="{{n.style}}">{{n.label}}</button>
+        </sc-for>
+      </div>
+    </div>
+    <div style="background: #FFFFFF; border-radius: 24px; padding: 14px 16px; display: flex; flex-direction: column; gap: 10px; box-shadow: 0 4px 0 #E6E1FA">
+      <span style="font-size: 15px; font-weight: 900">Which days?</span>
+      <div style="display: flex; justify-content: space-between">
+        <sc-for list="{{days}}" as="d" hint-placeholder-count="7">
+          <button aria-pressed="{{d.on}}" aria-label="{{d.aria}}" onClick="{{d.flip}}" style="{{d.style}}">{{d.label}}</button>
+        </sc-for>
+      </div>
+    </div>
+    <div style="background: #FFFFFF; border-radius: 24px; padding: 14px 16px; display: flex; flex-direction: column; gap: 10px; box-shadow: 0 4px 0 #E6E1FA">
+      <span style="font-size: 15px; font-weight: 900">Time per workout</span>
+      <div role="radiogroup" aria-label="Minutes per workout" style="display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px">
+        <sc-for list="{{mins}}" as="m" hint-placeholder-count="4">
+          <button role="radio" aria-checked="{{m.on}}" onClick="{{m.pick}}" class="press" style="{{m.style}}">{{m.label}}<span style="font-size: 11px; font-weight: 800; display: block">min</span></button>
+        </sc-for>
+      </div>
+    </div>
+  </div>
+  <div style="position: absolute; left: 20px; right: 20px; bottom: 34px">
+    <a href="OnbGear.dc.html" class="press" style="height: 60px; border-radius: 20px; background: #C6F432; color: #1D1A33; text-decoration: none; display: flex; align-items: center; justify-content: center; font-weight: 900; font-size: 18px; box-shadow: 0 6px 0 #8FBF12">Continue</a>
+  </div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+  constructor(p) { super(p); this.state = { days: [true, false, true, false, true, true, false], min: 1 }; }
+  renderVals() {
+    const PRE = { 2: [0, 3], 3: [0, 2, 4], 4: [0, 2, 4, 5], 5: [0, 1, 3, 4, 5], 6: [0, 1, 2, 3, 4, 5] };
+    const { days, min } = this.state;
+    const n = days.filter(Boolean).length;
+    const btn = (on, deep) => 'width: 54px; height: 54px; border-radius: 18px; border: 0; font-family: inherit; font-size: 22px; font-weight: 900; cursor: pointer; ' + (on ? 'background: #6A4DF4; color: #FFFFFF; box-shadow: 0 4px 0 #4B32C9;' : 'background: #F1EEFC; color: #1D1A33; box-shadow: 0 4px 0 #DCD7F2;');
+    const counts = [2, 3, 4, 5, 6].map(k => ({ label: String(k), on: n === k, style: btn(n === k), pick: () => this.setState({ days: [0, 1, 2, 3, 4, 5, 6].map(i => PRE[k].includes(i)) }) }));
+    const L = ['M', 'T', 'W', 'T', 'F', 'S', 'S'], N = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'];
+    const dayList = L.map((label, i) => ({
+      label, on: days[i], aria: N[i],
+      style: 'width: 40px; height: 40px; border-radius: 20px; font-family: inherit; font-size: 15px; font-weight: 900; cursor: pointer; ' + (days[i] ? 'border: 0; background: #C6F432; color: #1D1A33; box-shadow: 0 3px 0 #8FBF12;' : 'border: 2.5px dashed #DCD7F2; background: #FFFFFF; color: #6E6A8A;'),
+      flip: () => { const d = days.slice(); d[i] = !d[i]; const c = d.filter(Boolean).length; if (c >= 2 && c <= 6) this.setState({ days: d }); }
+    }));
+    const mins = [30, 45, 60, 90].map((m, i) => ({
+      label: String(m), on: min === i, pick: () => this.setState({ min: i }),
+      style: 'height: 62px; border-radius: 18px; border: 0; font-family: inherit; font-size: 20px; font-weight: 900; line-height: 1; cursor: pointer; ' + (min === i ? 'background: #1D1A33; color: #FFFFFF; box-shadow: 0 4px 0 #000000;' : 'background: #F1EEFC; color: #1D1A33; box-shadow: 0 4px 0 #DCD7F2;')
+    }));
+    const q = n <= 3 ? n + ' days. Short and steady.' : n === 4 ? '4 days. A great balance.' : n + ' days! Let’s go.';
+    const sub = n >= 5 ? 'I’ll keep an eye on your recovery.' : 'Each day gets its own plan.';
+    return { counts, days: dayList, mins, q, sub, mood: n >= 5 ? 'cheer' : 'happy' };
+  }
+}
+</script>

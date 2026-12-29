@@ -1,0 +1,165 @@
+Today
+<x-dc>
+<div style="position: relative; width: 390px; height: 844px; box-sizing: border-box; background: {{T.page}}; color: {{T.ink}}; font-family: Nunito, system-ui, sans-serif; overflow: hidden">
+  <div style="background: {{T.head}}; border-radius: 0 0 32px 32px; padding: 52px 20px 18px; color: #FFFFFF; display: flex; flex-direction: column; gap: 14px; position: relative; overflow: hidden">
+    <svg width="220" height="220" viewBox="0 0 220 220" aria-hidden="true" style="position: absolute; right: -60px; top: -50px"><circle cx="110" cy="110" r="100" fill="{{T.headC}}"></circle><circle cx="110" cy="110" r="58" fill="{{T.head}}"></circle></svg>
+    <div style="display: flex; align-items: center; gap: 8px; position: relative">
+      <a href="Profile.dc.html" aria-label="Your profile" style="width: 46px; height: 46px; border-radius: 23px; background: #FFB830; border: 3px solid #FFFFFF; box-sizing: border-box; display: flex; align-items: flex-end; justify-content: center; overflow: hidden">
+        <svg width="34" height="34" viewBox="0 0 34 34" aria-hidden="true"><circle cx="17" cy="12" r="7" fill="#1D1A33"></circle><path d="M4 34c0-8 6-12 13-12s13 4 13 12z" fill="#6A4DF4"></path></svg>
+      </a>
+      <div style="flex: 1; display: flex; flex-direction: column">
+        <span style="font-size: 13px; font-weight: 700; color: #E4DEFF">Wednesday, 30 Dec</span>
+        <h1 style="margin: 0; font-size: 26px; font-weight: 900; line-height: 1.1">Hey Alex</h1>
+      </div>
+      <a href="Chat.dc.html" aria-label="Chat with Kett" class="press" style="width: 40px; height: 40px; border-radius: 20px; background: {{T.hBtn}}; color: #FFFFFF; display: flex; align-items: center; justify-content: center; position: relative">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 5h16v11H9l-5 4z"></path></svg>
+      </a>
+      <a href="Notifs.dc.html" aria-label="Notifications, 2 new" class="press" style="width: 40px; height: 40px; border-radius: 20px; background: {{T.hBtn}}; color: #FFFFFF; display: flex; align-items: center; justify-content: center; position: relative">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 16V11a6 6 0 0 1 12 0v5l2 2H4zM10 20a2 2 0 0 0 4 0"></path></svg>
+        <span style="position: absolute; top: 4px; right: 5px; width: 10px; height: 10px; border-radius: 5px; background: #FF7A59; border: 2px solid {{T.head}}"></span>
+      </a>
+      <a href="Progress.dc.html" aria-label="{{streakAria}}" style="{{streakChip}}">
+        <svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2c1 4 6 6 6 12a6 6 0 0 1-12 0c0-3 2-5 3-7 1 2 2 3 3 3 0-3-1-5 0-8z" fill="{{flame}}"></path></svg>
+        {{streak}}
+      </a>
+    </div>
+    <div style="display: flex; justify-content: space-between; position: relative">
+      <sc-for list="{{days}}" as="d" hint-placeholder-count="7">
+        <div style="display: flex; flex-direction: column; align-items: center; gap: 4px">
+          <span style="font-size: 11px; font-weight: 800; color: #E4DEFF">{{d.l}}</span>
+          <div style="{{d.box}}">
+            <sc-if value="{{d.missed}}" hint-placeholder-val="{{ false }}">
+              <svg width="44" height="44" viewBox="0 0 44 44" aria-hidden="true" style="position: absolute; inset: 0"><path d="M14 14l16 16M30 14L14 30" stroke="#FF9C80" stroke-width="3" stroke-linecap="round"></path></svg>
+            </sc-if>
+            <span style="position: relative">{{d.n}}</span>
+          </div>
+          <span style="{{d.tag}}">{{d.what}}</span>
+        </div>
+      </sc-for>
+    </div>
+  </div>
+
+  <div style="display: flex; flex-direction: column; gap: 10px; padding: 12px 20px 0">
+    <sc-if value="{{showMissed}}" hint-placeholder-val="{{ true }}">
+      <div style="background: {{T.card}}; border-radius: 26px; padding: 14px; display: flex; flex-direction: column; gap: 10px; border: 2.5px solid {{T.missB}}; box-shadow: 0 5px 0 {{T.missB}}">
+        <div style="display: flex; gap: 12px; align-items: center">
+          <div style="width: 58px; height: 58px; flex: none; border-radius: 18px; background: {{T.missTile}}; display: flex; align-items: center; justify-content: center">
+            <div style="width: 52px; height: 52px"><dc-import name="Mascot" kind="kett" mood="sad" bob="{{noBob}}" dark="{{dark}}" hint-size="52px,52px"></dc-import></div>
+          </div>
+          <div style="flex: 1; display: flex; flex-direction: column; gap: 1px">
+            <span style="font-size: 16px; font-weight: 900; color: {{T.missInk}}">You missed Legs on Tuesday</span>
+            <span style="font-size: 13px; font-weight: 700; color: {{T.muted}}">Your 12-day streak ended. Train today to start a new one.</span>
+          </div>
+        </div>
+        <div style="display: flex; flex-direction: column; gap: 6px">
+          <div style="display: flex; gap: 5px">
+            <div style="flex: 1; height: 10px; border-radius: 5px; background: #C6F432"></div>
+            <div style="flex: 1; height: 10px; border-radius: 5px; background: repeating-linear-gradient(135deg, #FF9C80 0 4px, {{T.missTile}} 4px 8px)"></div>
+            <div style="flex: 1; height: 10px; border-radius: 5px; background: {{T.track}}"></div>
+            <div style="flex: 1; height: 10px; border-radius: 5px; background: {{T.track}}"></div>
+          </div>
+          <span style="font-size: 12px; font-weight: 800; color: {{T.muted}}">This week: 1 done · 1 missed · 2 to go</span>
+        </div>
+        <div style="display: flex; gap: 8px">
+          <button onClick="{{move}}" class="press" style="flex: 1; height: 44px; border-radius: 14px; border: 0; background: {{T.soft}}; color: {{T.softInk}}; font-family: inherit; font-weight: 900; font-size: 14px; cursor: pointer; box-shadow: 0 4px 0 {{T.softSh}}">Move Legs to Saturday</button>
+          <button onClick="{{skip}}" class="press" style="height: 44px; padding: 0 14px; border-radius: 14px; border: 0; background: {{T.card}}; color: {{T.muted}}; font-family: inherit; font-weight: 900; font-size: 14px; cursor: pointer; box-shadow: inset 0 0 0 2px {{T.track}}, 0 4px 0 {{T.track}}">Skip it</button>
+        </div>
+      </div>
+    </sc-if>
+
+    <div style="background: {{T.card}}; border-radius: 28px; padding: 14px 16px; display: flex; flex-direction: column; gap: 10px; box-shadow: 0 6px 0 {{T.sh}}">
+      <div style="display: flex; gap: 12px; align-items: center">
+        <div style="flex: 1; display: flex; flex-direction: column; gap: 5px">
+          <span style="align-self: flex-start; padding: 4px 10px; border-radius: 10px; background: {{T.soft}}; color: {{T.softInk}}; font-size: 12px; font-weight: 800">Today · Day 2 of 4</span>
+          <h2 style="margin: 0; font-size: 27px; font-weight: 900; line-height: 1">Upper Push</h2>
+          <span style="font-size: 14px; font-weight: 700; color: {{T.muted}}">6 exercises · 52 min</span>
+        </div>
+        <svg width="72" height="72" viewBox="0 0 92 92" aria-hidden="true"><circle cx="46" cy="46" r="44" fill="{{T.dumbBg}}"></circle><rect x="14" y="40" width="64" height="12" rx="6" fill="{{T.ink}}"></rect><rect x="16" y="26" width="14" height="40" rx="6" fill="#FF7A59"></rect><rect x="62" y="26" width="14" height="40" rx="6" fill="#FF7A59"></rect><rect x="8" y="33" width="8" height="26" rx="4" fill="#FFB830"></rect><rect x="76" y="33" width="8" height="26" rx="4" fill="#FFB830"></rect></svg>
+      </div>
+      <a href="Workout.dc.html" class="press" style="display: flex; align-items: center; justify-content: center; gap: 10px; height: 56px; border-radius: 18px; background: #C6F432; color: #1D1A33; text-decoration: none; font-weight: 900; font-size: 18px; box-shadow: 0 5px 0 #8FBF12">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M7 4.5v15a1 1 0 0 0 1.5.9l12-7.5a1 1 0 0 0 0-1.8l-12-7.5A1 1 0 0 0 7 4.5z"></path></svg>
+        Start workout
+      </a>
+    </div>
+
+    <div style="display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px">
+      <sc-for list="{{rings}}" as="r" hint-placeholder-count="3">
+        <a href="{{r.href}}" style="background: {{T.card}}; border-radius: 18px; padding: 6px 8px; display: flex; align-items: center; gap: 6px; box-shadow: 0 4px 0 {{T.sh}}; text-decoration: none; color: {{T.ink}}">
+          <svg width="34" height="34" viewBox="0 0 58 58" aria-hidden="true" style="flex: none"><circle cx="29" cy="29" r="23" fill="none" stroke="{{r.tint}}" stroke-width="9"></circle><circle cx="29" cy="29" r="23" fill="none" stroke="{{r.color}}" stroke-width="9" stroke-linecap="round" stroke-dasharray="144.5" stroke-dashoffset="{{r.off}}" transform="rotate(-90 29 29)"></circle><path d="{{r.icon}}" fill="{{r.color}}" transform="translate(18 18) scale(0.92)"></path></svg>
+          <span style="display: flex; flex-direction: column; min-width: 0"><span style="font-size: 15px; font-weight: 900; line-height: 1.1">{{r.val}}</span><span style="font-size: 11px; font-weight: 800; color: {{T.muted}}">{{r.label}}</span></span>
+        </a>
+      </sc-for>
+    </div>
+    <a href="Community.dc.html" class="press" style="display: flex; align-items: center; gap: 10px; padding: 6px 12px 6px 8px; border-radius: 18px; background: {{T.comm}}; color: {{T.commInk}}; text-decoration: none; box-shadow: 0 4px 0 {{T.commSh}}">
+      <span style="display: flex; flex: none">
+        <span style="width: 28px; height: 28px; border-radius: 15px; background: #C2410C; color: #FFFFFF; font-size: 13px; font-weight: 900; display: flex; align-items: center; justify-content: center; border: 2px solid {{T.comm}}">M</span>
+        <span style="width: 28px; height: 28px; margin-left: -9px; border-radius: 15px; background: #1D1A33; color: #FFFFFF; font-size: 13px; font-weight: 900; display: flex; align-items: center; justify-content: center; border: 2px solid {{T.comm}}">L</span>
+        <span style="width: 28px; height: 28px; margin-left: -9px; border-radius: 15px; background: #1F5FA8; color: #FFFFFF; font-size: 13px; font-weight: 900; display: flex; align-items: center; justify-content: center; border: 2px solid {{T.comm}}">J</span>
+      </span>
+      <span style="flex: 1; font-size: 14px; font-weight: 900; line-height: 1.2">3 people like you hit a win today</span>
+      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 5l7 7-7 7"></path></svg>
+    </a>
+  </div>
+
+  <sc-if value="{{hasToast}}" hint-placeholder-val="{{ false }}">
+    <div style="position: absolute; left: 16px; right: 16px; top: 48px">
+      <dc-import name="Toast" kind="{{tk}}" heading="{{th}}" detail="{{td}}" action-label="Undo" on-action="{{undo}}" hint-size="100%,84px"></dc-import>
+    </div>
+  </sc-if>
+
+  <div style="position: absolute; left: 0; right: 0; bottom: 0">
+    <dc-import name="TabBar" active="today" dark="{{dark}}" hint-size="100%,100px"></dc-import>
+  </div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"dark":{"editor":"boolean","default":false},"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+  constructor(p) { super(p); this.state = { missed: 'open', toast: null }; }
+  componentWillUnmount() { clearTimeout(this.t); clearTimeout(this.t0); }
+  show(toast) { clearTimeout(this.t); clearTimeout(this.t0); this.setState({ toast: null }); this.t0 = setTimeout(() => this.setState({ toast }), 20); this.t = setTimeout(() => this.setState({ toast: null }), 4000); }
+  renderVals() {
+    const { missed, toast } = this.state;
+    const dark = this.props.dark === true;
+    const T = dark ? {
+      page: '#141226', ink: '#F3F1FF', muted: '#B9B4D6', head: '#2A2160', headC: '#33287A', card: '#221F3A', sh: '#0B0A18',
+      missB: '#7A2E24', missTile: '#3A2028', missInk: '#FFB3A1', track: '#34304F', soft: '#332B6B', softInk: '#D6CEFF', softSh: '#1A1540',
+      dumbBg: '#3A2A2E', comm: '#0F5C4C', commInk: '#E6FFF8', commSh: '#07362D', hBtn: 'rgba(255,255,255,0.14)'
+    } : {
+      page: '#F5F3FF', ink: '#1D1A33', muted: '#5E5A78', head: '#6A4DF4', headC: '#7B60FF', card: '#FFFFFF', sh: '#E6E1FA',
+      missB: '#FFC9BD', missTile: '#FFE1DC', missInk: '#9A1F14', track: '#E3DEF7', soft: '#ECE8FF', softInk: '#4B32C9', softSh: '#D3CBFA',
+      dumbBg: '#FFE9E2', comm: '#17B897', commInk: '#0B2E27', commSh: '#0E8E74', hBtn: 'rgba(255,255,255,0.18)'
+    };
+    const base = 'position: relative; width: 44px; height: 44px; border-radius: 22px; display: flex; align-items: center; justify-content: center; font-size: 15px; font-weight: 900; box-sizing: border-box;';
+    const plan = [['M', 28, 'done', 'Pull'], ['T', 29, 'missed', 'Legs'], ['W', 30, 'today', 'Push'], ['T', 31, '', ''], ['F', 1, 'plan', 'Lower'], ['S', 2, missed === 'moved' ? 'plan' : '', missed === 'moved' ? 'Legs' : ''], ['S', 3, '', '']];
+    const look = {
+      done: 'background: #C6F432; color: #1D1A33; box-shadow: 0 3px 0 #8FBF12;',
+      missed: 'background: #2A1C70; color: #FFFFFF; border: 2.5px dashed #FF9C80; text-decoration: line-through;',
+      today: dark ? 'background: #FFFFFF; color: #2A2160; box-shadow: 0 4px 0 #0B0A18;' : 'background: #FFFFFF; color: #4B32C9; box-shadow: 0 4px 0 #3A24A8;',
+      plan: 'border: 2.5px solid #B8A8FF; color: #FFFFFF;',
+      '': 'color: #FFFFFF; font-weight: 700;'
+    };
+    const days = plan.map(([l, n, k, what]) => ({
+      l, n, what: k === 'missed' ? 'Missed' : what || ' ', missed: k === 'missed',
+      box: base + look[k],
+      tag: 'font-size: 10px; font-weight: 900; height: 13px; color: ' + (k === 'missed' ? '#FFB3A1' : k === 'done' ? '#C6F432' : '#E4DEFF') + ';'
+    }));
+    const pct = (p) => String(Math.round(144.5 * (1 - p)));
+    const rings = [
+      { label: 'kcal', val: '1,240', color: '#FF7A59', tint: dark ? '#4A2A24' : '#FFE9E2', off: pct(0.52), href: 'Nutrition.dc.html', icon: 'M12 2c1 4 6 6 6 12a6 6 0 0 1-12 0c0-3 2-5 3-7 1 2 2 3 3 3 0-3-1-5 0-8z' },
+      { label: 'protein', val: '86 g', color: '#6A4DF4', tint: dark ? '#332B6B' : '#ECE8FF', off: pct(0.54), href: 'Nutrition.dc.html', icon: 'M7 3h10l-1 6a4 4 0 0 1-8 0zM9 13h6l1 8H8z' },
+      { label: 'water', val: '1.5 L', color: '#3B9BFF', tint: dark ? '#1E3550' : '#E2F0FF', off: pct(0.5), href: 'QuickLog.dc.html', icon: 'M12 2s7 8 7 13a7 7 0 0 1-14 0c0-5 7-13 7-13z' }
+    ];
+    return {
+      noBob: false, dark, T,
+      days, rings,
+      streak: '0', flame: '#C9C4DB', streakAria: 'Streak: 0 days. Your 12-day streak ended on Tuesday',
+      streakChip: 'display: flex; align-items: center; gap: 6px; height: 40px; padding: 0 12px; border-radius: 20px; background: #FFFFFF; color: {{T.muted}}; font-weight: 900; font-size: 15px; text-decoration: none; position: relative;',
+      showMissed: missed === 'open',
+      hasToast: !!toast, tk: toast ? toast.k : 'success', th: toast ? toast.h : '', td: toast ? toast.d : '',
+      move: () => { this.setState({ missed: 'moved' }); this.show({ k: 'coach', h: 'Legs moved to Saturday', d: 'Your week is back on track' }); },
+      skip: () => { this.setState({ missed: 'skipped' }); this.show({ k: 'missed', h: 'Legs skipped this week', d: 'You will do 3 of 4 workouts' }); },
+      undo: () => { clearTimeout(this.t); this.setState({ missed: 'open', toast: null }); }
+    };
+  }
+}
+</script>

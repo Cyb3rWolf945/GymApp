@@ -1,0 +1,64 @@
+Toasts and feedback
+<x-dc>
+<div style="width: 720px; height: 844px; box-sizing: border-box; background: #F5F3FF; color: #1D1A33; font-family: Nunito, system-ui, sans-serif; padding: 36px; display: flex; flex-direction: column; gap: 18px">
+  <div style="display: flex; flex-direction: column; gap: 4px">
+    <span style="font-size: 13px; font-weight: 900; letter-spacing: 1px; text-transform: uppercase; color: #5B3FE6">Every tap answers back</span>
+    <h1 style="margin: 0; font-size: 32px; font-weight: 900">Toasts and feedback</h1>
+    <p style="margin: 0; font-size: 15px; font-weight: 700; color: #5E5A78">Tap a kind to fire it. One toast at a time: a new one replaces the old.</p>
+  </div>
+  <div style="display: flex; gap: 8px; flex-wrap: wrap">
+    <sc-for list="{{kinds}}" as="k" hint-placeholder-count="7">
+      <button onClick="{{k.fire}}" class="press" style="{{k.btn}}"><span style="{{k.dot}}"></span>{{k.label}}</button>
+    </sc-for>
+  </div>
+  <div style="height: 120px; border-radius: 26px; background: #E9E5FA; display: flex; align-items: center; justify-content: center">
+    <sc-if value="{{has}}" hint-placeholder-val="{{ true }}">
+      <div style="width: 380px">
+        <dc-import name="Toast" kind="{{k}}" heading="{{h}}" detail="{{d}}" action-label="{{a}}" on-action="{{clear}}" hint-size="100%,84px"></dc-import>
+      </div>
+    </sc-if>
+    <sc-if value="{{empty}}" hint-placeholder-val="{{ false }}"><span style="font-size: 14px; font-weight: 800; color: #6E6A8A">The toast shows here</span></sc-if>
+  </div>
+  <div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px">
+    <sc-for list="{{specs}}" as="s" hint-placeholder-count="6">
+      <div style="background: #FFFFFF; border-radius: 20px; padding: 12px 16px; display: flex; flex-direction: column; gap: 4px; box-shadow: 0 5px 0 #E6E1FA">
+        <span style="font-size: 15px; font-weight: 900">{{s.t}}</span>
+        <span style="font-size: 13px; font-weight: 700; line-height: 1.45; color: #5E5A78">{{s.d}}</span>
+      </div>
+    </sc-for>
+  </div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":720,"height":844}}'>
+class Component extends DCLogic {
+  constructor(p) { super(p); this.state = { k: 'success' }; }
+  componentWillUnmount() { clearTimeout(this.t); clearTimeout(this.t0); }
+  renderVals() {
+    const K = {
+      success: ['Success', '#C6F432', 'Set 2 done!', '+2.5 kg on last time. Strong.', 'Undo'],
+      record: ['New record', '#FFB830', 'New best on bench!', '65 kg × 8, up from 62.5 kg', ''],
+      coach: ['Coach', '#6A4DF4', 'Legs moved to Saturday', 'Your week is back on track', 'Undo'],
+      swap: ['Swap', '#6A4DF4', 'Swapped to Tuna pasta salad', 'Same macros, give or take', 'Undo'],
+      missed: ['Missed day', '#FF9C80', 'Your 12-day streak ended', 'Train today to start a new one', ''],
+      offline: ['Offline', '#3B9BFF', 'Saved on your phone', 'It syncs when you are back online', ''],
+      error: ['Error', '#B42318', 'Couldn’t save your set', 'Check your connection and try again', 'Retry']
+    };
+    const fire = (k) => { clearTimeout(this.t); clearTimeout(this.t0); this.setState({ k: null }); this.t0 = setTimeout(() => this.setState({ k }), 20); if (k !== 'error') this.t = setTimeout(() => this.setState({ k: null }), 4000); };
+    const kinds = Object.keys(K).map(k => ({
+      label: K[k][0], fire: () => fire(k),
+      dot: 'width: 12px; height: 12px; border-radius: 6px; background: ' + K[k][1] + ';',
+      btn: 'height: 46px; padding: 0 14px; border-radius: 15px; border: 0; font-family: inherit; font-weight: 900; font-size: 14px; cursor: pointer; display: flex; align-items: center; gap: 8px; background: #FFFFFF; color: #1D1A33; box-shadow: 0 4px 0 #DCD7F2;' + (this.state.k === k ? ' outline: 3px solid #6A4DF4;' : '')
+    }));
+    const c = K[this.state.k] || K.success;
+    const specs = [
+      { t: 'Where and how long', d: 'Top of the screen, under the status bar. 4 s; the bar at the bottom shows the time left. Errors stay until tapped.' },
+      { t: 'Undo, not “Are you sure?”', d: 'Logging, checking off, moving and swapping happen at once. The toast offers Undo.' },
+      { t: 'Colour = kind', d: 'Lime success, sun record, violet coach and swap, coral missed, sky offline, red error. The border and its 5 px shadow take the kind’s colour.' },
+      { t: 'Haptics and sound', d: 'Light tap on every check, success pattern on a set, heavy plus confetti on a record, a soft double buzz on an error.' },
+      { t: 'Missed days', d: 'Crossed-out number on a dark day, dashed coral border, streak flame goes grey. Say what happened and what to do next. Never shame.' },
+      { t: 'Calm motion', d: 'Toasts spring in, checks pop, buttons sink. With Reduce Motion on, nothing moves: states just change.' }
+    ];
+    return { kinds, specs, has: !!this.state.k, empty: !this.state.k, k: this.state.k || 'success', h: c[2], d: c[3], a: c[4], clear: () => { clearTimeout(this.t); this.setState({ k: null }); } };
+  }
+}
+</script>

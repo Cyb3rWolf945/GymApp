@@ -1,0 +1,128 @@
+Coach chat
+<x-dc>
+@@ROOT@@
+  <div style="display: flex; align-items: center; gap: 10px; padding: 50px 16px 10px; background: #FFFFFF; box-shadow: 0 4px 0 #E6E1FA; position: relative; z-index: 2">
+    <a href="Main.dc.html" aria-label="Back to Today" class="press" style="width: 44px; height: 44px; flex: none; border-radius: 14px; background: #F1EEFC; color: #1D1A33; display: flex; align-items: center; justify-content: center">
+      <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7"></path></svg>
+    </a>
+    <span style="width: 48px; height: 50px; flex: none"><dc-import name="Mascot" kind="kett" mood="{{headMood}}" hint-size="48px,50px"></dc-import></span>
+    <span style="flex: 1; display: flex; flex-direction: column">
+      <span style="font-size: 18px; font-weight: 900">Kett</span>
+      <span style="font-size: 12px; font-weight: 800; color: #0B7F68">{{status}}</span>
+    </span>
+    <span style="padding: 4px 10px; border-radius: 10px; background: #FFF2D6; color: #8A5300; font-size: 12px; font-weight: 900">Elite</span>
+  </div>
+  <div style="display: flex; gap: 6px; align-items: center; padding: 10px 16px 0; overflow: hidden">
+    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#4B32C9" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex: none"><path d="M12 3a7 7 0 0 0-4 12.7V19h8v-3.3A7 7 0 0 0 12 3zM10 22h4"></path></svg>
+    <span style="font-size: 12px; font-weight: 900; color: #4B32C9; flex: none">Kett remembers</span>
+    <sc-for list="{{mem}}" as="m" hint-placeholder-count="3"><span style="flex: none; padding: 4px 9px; border-radius: 10px; background: #ECE8FF; color: #3B2A9E; font-size: 11px; font-weight: 900">{{m}}</span></sc-for>
+  </div>
+  <div style="display: flex; flex-direction: column; gap: 10px; padding: 12px 16px 0">
+    <sc-for list="{{msgs}}" as="m" hint-placeholder-count="5">
+      <div style="{{m.wrap}}">
+        <sc-if value="{{m.coach}}" hint-placeholder-val="{{ true }}">
+          <div style="{{m.bubble}}">{{m.text}}</div>
+        </sc-if>
+        <sc-if value="{{m.user}}" hint-placeholder-val="{{ false }}">
+          <div style="{{m.bubble}}">{{m.text}}</div>
+        </sc-if>
+        <sc-if value="{{m.card}}" hint-placeholder-val="{{ false }}">
+          <div style="background: #FFFFFF; border-radius: 20px; padding: 12px; display: flex; flex-direction: column; gap: 8px; box-shadow: 0 4px 0 #E6E1FA; border: 2.5px solid #C6F432; max-width: 290px">
+            <span style="font-size: 12px; font-weight: 900; color: #5E7A00; text-transform: uppercase; letter-spacing: 0.5px">{{m.cardTag}}</span>
+            <sc-for list="{{m.rows}}" as="r" hint-placeholder-count="2">
+              <span style="display: flex; align-items: center; gap: 8px; font-size: 14px; font-weight: 800"><span style="text-decoration: line-through; color: #8C88A6">{{r.from}}</span><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#4B32C9" stroke-width="3" stroke-linecap="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"></path></svg><span style="font-weight: 900">{{r.to}}</span></span>
+            </sc-for>
+            <div style="display: flex; gap: 8px">
+              <button onClick="{{m.yes}}" class="press" style="{{m.yesStyle}}">{{m.yesLabel}}</button>
+              <button onClick="{{m.no}}" class="press" style="height: 40px; padding: 0 12px; border-radius: 13px; border: 0; background: #F1EEFC; color: #3B3756; font-family: inherit; font-size: 13px; font-weight: 900; cursor: pointer; box-shadow: 0 3px 0 #DCD7F2">Keep squats</button>
+            </div>
+          </div>
+        </sc-if>
+        <sc-if value="{{m.note}}" hint-placeholder-val="{{ false }}">
+          <div style="display: flex; gap: 8px; align-items: flex-start; max-width: 290px; padding: 8px 10px; border-radius: 14px; background: #FFF2D6; color: #6B4100; font-size: 12px; font-weight: 800; line-height: 1.35">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" aria-hidden="true" style="flex: none; margin-top: 1px"><circle cx="12" cy="12" r="9"></circle><path d="M12 8v5M12 16.5v.5"></path></svg>
+            <span>{{m.text}}</span>
+          </div>
+        </sc-if>
+      </div>
+    </sc-for>
+    <sc-if value="{{typing}}" hint-placeholder-val="{{ false }}">
+      <div style="display: flex; align-items: center; gap: 6px">
+        <span style="width: 34px; height: 36px"><dc-import name="Mascot" kind="kett" mood="think" hint-size="34px,36px"></dc-import></span>
+        <span class="pop" style="display: flex; gap: 4px; padding: 10px 12px; border-radius: 16px; background: #FFFFFF; box-shadow: 0 3px 0 #E6E1FA"><span class="bob" style="width: 8px; height: 8px; border-radius: 4px; background: #6A4DF4"></span><span class="bob" style="width: 8px; height: 8px; border-radius: 4px; background: #8169FF"></span><span class="bob" style="width: 8px; height: 8px; border-radius: 4px; background: #B4A7F2"></span></span>
+      </div>
+    </sc-if>
+  </div>
+  <div style="position: absolute; left: 0; right: 0; bottom: 0; padding: 10px 16px 28px; background: #F5F3FF; display: flex; flex-direction: column; gap: 10px">
+    <div style="display: flex; gap: 8px; overflow: hidden">
+      <sc-for list="{{chips}}" as="c" hint-placeholder-count="3">
+        <button onClick="{{c.send}}" class="press" style="flex: none; height: 40px; padding: 0 12px; border-radius: 14px; border: 0; background: #FFFFFF; color: #4B32C9; font-family: inherit; font-size: 13px; font-weight: 900; cursor: pointer; box-shadow: inset 0 0 0 2px #D3CBFA, 0 3px 0 #D3CBFA">{{c.label}}</button>
+      </sc-for>
+    </div>
+    <div style="display: flex; gap: 8px; align-items: center">
+      <label style="flex: 1; height: 52px; border-radius: 18px; background: #FFFFFF; display: flex; align-items: center; padding: 0 14px; box-shadow: 0 4px 0 #E6E1FA">
+        <span style="position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0)">Message Kett</span>
+        <input value="{{draft}}" onInput="{{type}}" placeholder="Ask Kett anything" style="flex: 1; border: 0; outline: none; background: transparent; font-family: inherit; font-size: 15px; font-weight: 700; color: #1D1A33">
+      </label>
+      <button aria-label="Talk to Kett" class="press" style="width: 52px; height: 52px; border-radius: 18px; border: 0; background: #ECE8FF; color: #4B32C9; cursor: pointer; display: flex; align-items: center; justify-content: center; box-shadow: 0 4px 0 #D3CBFA">
+        <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" aria-hidden="true"><rect x="9" y="3" width="6" height="12" rx="3"></rect><path d="M5 11a7 7 0 0 0 14 0M12 18v3"></path></svg>
+      </button>
+      <button onClick="{{sendDraft}}" aria-label="Send" class="press" style="width: 52px; height: 52px; border-radius: 18px; border: 0; background: #C6F432; color: #1D1A33; cursor: pointer; display: flex; align-items: center; justify-content: center; box-shadow: 0 4px 0 #8FBF12">
+        <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"></path></svg>
+      </button>
+    </div>
+  </div>
+  @@TOAST@@
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+  constructor(p) {
+    super(p);
+    this.state = { toast: null, typing: false, draft: '', swapped: false, msgs: [
+      { k: 'coach', text: 'Hey Alex! Legs moved to Saturday. Anything on your mind?' },
+      { k: 'user', text: 'My left knee feels a bit sore after squats.' },
+      { k: 'coach', text: 'Thanks for telling me. Same knee as in November, right? Let’s go easy on it this week.' },
+      { k: 'card' },
+      { k: 'note', text: 'I’m a coach, not a doctor. If the pain is sharp, swells or lasts over a week, see a physio.' }
+    ] };
+  }
+@@TOASTJS@@
+  reply(q) {
+    const A = {
+      'What to eat now?': 'You have 1,780 kcal left. Try the chicken rice bowl: 48 g protein, ready in 15 min.',
+      'I’m tired': 'Then we do a short one. 25 minutes, lighter weights. Still counts for your streak.',
+      'Shorter workout': 'Upper Push stays, but I cut it to 5 exercises and 40 min today.'
+    };
+    const msgs = this.state.msgs.concat([{ k: 'user', text: q }]);
+    this.setState({ msgs: msgs.slice(-5), typing: true, draft: '' });
+    clearTimeout(this.tm);
+    this.tm = setTimeout(() => this.setState({ typing: false, msgs: this.state.msgs.concat([{ k: 'coach', text: A[q] || 'Got it. I’ll keep that in mind for your next plan.' }]).slice(-5) }), 1100);
+  }
+  renderVals() {
+    const { msgs, typing, swapped, draft } = this.state;
+    const B = 'max-width: 280px; padding: 10px 13px; font-size: 14px; font-weight: 700; line-height: 1.4;';
+    const list = msgs.map(m => ({
+      coach: m.k === 'coach', user: m.k === 'user', card: m.k === 'card', note: m.k === 'note', text: m.text || '',
+      wrap: 'display: flex; ' + (m.k === 'user' ? 'justify-content: flex-end;' : 'justify-content: flex-start;'),
+      bubble: B + (m.k === 'user' ? 'background: #6A4DF4; color: #FFFFFF; border-radius: 18px 18px 4px 18px; box-shadow: 0 3px 0 #4B32C9;' : 'background: #FFFFFF; color: #1D1A33; border-radius: 18px 18px 18px 4px; box-shadow: 0 3px 0 #E6E1FA;'),
+      cardTag: swapped ? 'Swapped for Saturday' : 'Easier on your knee, Saturday',
+      rows: [{ from: 'Back squat', to: 'Leg press' }, { from: 'Lunges', to: 'Glute bridge' }],
+      yesLabel: swapped ? 'Swapped' : 'Swap them',
+      yesStyle: 'flex: 1; height: 40px; border-radius: 13px; border: 0; font-family: inherit; font-size: 13px; font-weight: 900; cursor: pointer; ' + (swapped ? 'background: #17B897; color: #0B2E27; box-shadow: 0 3px 0 #0E8E74;' : 'background: #C6F432; color: #1D1A33; box-shadow: 0 3px 0 #8FBF12;'),
+      yes: () => { if (swapped) return; this.setState({ swapped: true }); this.show({ k: 'coach', h: 'Legs day updated', d: 'Leg press and glute bridge on Saturday', a: 'Undo' }); },
+      no: () => this.show({ k: 'coach', h: 'Keeping squats', d: 'I’ll lower the weight by 10%' })
+    }));
+    return {
+      ...this.tv(), msgs: list, typing, draft,
+      headMood: typing ? 'think' : swapped ? 'cheer' : 'happy',
+      status: typing ? 'Typing…' : 'Online · knows your plan',
+      mem: ['Left knee, Nov', 'No dairy'],
+      chips: ['What to eat now?', 'I’m tired', 'Shorter workout'].map(label => ({ label, send: () => this.reply(label) })),
+      type: (e) => this.setState({ draft: e.target.value }),
+      sendDraft: () => { if (draft.trim()) this.reply(draft.trim()); },
+      undo: () => { clearTimeout(this.t); this.setState({ swapped: false, toast: null }); }
+    };
+  }
+}
+</script>

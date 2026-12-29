@@ -1,0 +1,143 @@
+Live workout
+<x-dc>
+<div style="position: relative; width: 390px; height: 844px; box-sizing: border-box; background: #F5F3FF; color: #1D1A33; font-family: Nunito, system-ui, sans-serif; overflow: hidden; display: flex; flex-direction: column">
+  <div style="display: flex; align-items: center; gap: 10px; padding: 50px 16px 10px">
+    <a href="Main.dc.html" aria-label="Back to Today" class="press" style="width: 44px; height: 44px; border-radius: 14px; background: #FFFFFF; color: #1D1A33; display: flex; align-items: center; justify-content: center; box-shadow: 0 4px 0 #E6E1FA">
+      <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7"></path></svg>
+    </a>
+    <div style="flex: 1; display: flex; flex-direction: column; gap: 6px">
+      <span style="font-size: 13px; font-weight: 800; color: #5E5A78">Upper Push · exercise 2 of 6</span>
+      <div style="display: flex; gap: 5px">
+        <div style="flex: 1; height: 8px; border-radius: 4px; background: #C6F432"></div>
+        <div style="flex: 1; height: 8px; border-radius: 4px; background: #6A4DF4"></div>
+        <div style="flex: 1; height: 8px; border-radius: 4px; background: #E3DEF7"></div>
+        <div style="flex: 1; height: 8px; border-radius: 4px; background: #E3DEF7"></div>
+        <div style="flex: 1; height: 8px; border-radius: 4px; background: #E3DEF7"></div>
+        <div style="flex: 1; height: 8px; border-radius: 4px; background: #E3DEF7"></div>
+      </div>
+    </div>
+    <span style="height: 36px; padding: 0 12px; border-radius: 12px; background: #1D1A33; color: #FFFFFF; font-weight: 900; font-size: 14px; display: flex; align-items: center">18:42</span>
+  </div>
+
+  <div style="flex: 1; display: flex; flex-direction: column; gap: 12px; padding: 6px 16px 0; overflow: hidden">
+    <div style="background: #6A4DF4; color: #FFFFFF; border-radius: 26px; padding: 12px 14px 12px 6px; display: flex; gap: 8px; align-items: center; position: relative; overflow: hidden">
+      <svg width="150" height="150" viewBox="0 0 150 150" aria-hidden="true" style="position: absolute; right: -40px; bottom: -60px"><circle cx="75" cy="75" r="70" fill="#7B60FF"></circle></svg>
+      <button onClick="{{poke}}" aria-label="Ask Kett for a tip" style="width: 88px; height: 92px; flex: none; border: 0; padding: 0; background: transparent; cursor: pointer; position: relative">
+        <dc-import name="Mascot" kind="kett" mood="{{mood}}" hint-size="88px,92px"></dc-import>
+      </button>
+      <div style="flex: 1; display: flex; flex-direction: column; gap: 6px; position: relative; min-width: 0">
+        <div style="display: flex; align-items: baseline; gap: 8px"><h1 style="margin: 0; font-size: 22px; font-weight: 900; line-height: 1.05">Bench press</h1><a href="Exercise.dc.html" style="font-size: 13px; font-weight: 900; color: #C6F432; text-decoration: none">How?</a></div>
+        <div aria-live="polite" class="{{bubCls}}" style="background: #FFFFFF; color: #1D1A33; border-radius: 16px 16px 16px 4px; padding: 8px 10px; box-shadow: 0 4px 0 #4B32C9">
+          <div style="font-size: 14px; font-weight: 900; line-height: 1.25">{{say}}</div>
+        </div>
+      </div>
+    </div>
+
+    <div style="display: flex; flex-direction: column; gap: 8px">
+      <sc-for list="{{sets}}" as="s" hint-placeholder-count="4">
+        <div style="{{s.row}}">
+          <span style="{{s.badge}}">{{s.n}}</span>
+          <div style="flex: 1; display: flex; flex-direction: column">
+            <span style="font-size: 17px; font-weight: 900">{{s.main}}</span>
+            <span style="font-size: 12px; font-weight: 700; color: #6E6A8A">Last time 60 × 8</span>
+          </div>
+          <button onClick="{{s.toggle}}" aria-label="{{s.aria}}" class="{{s.cls}}" style="{{s.check}}">
+            <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"></path></svg>
+          </button>
+        </div>
+      </sc-for>
+    </div>
+
+    <div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px">
+      <div style="background: #FFFFFF; border-radius: 22px; padding: 10px; display: flex; align-items: center; justify-content: space-between; box-shadow: 0 5px 0 #E6E1FA">
+        <button onClick="{{kgDown}}" aria-label="Lower weight by 2.5 kg" class="press" style="width: 44px; height: 44px; border-radius: 14px; border: 0; background: #ECE8FF; color: #4B32C9; font-size: 24px; font-weight: 900; font-family: inherit; cursor: pointer; box-shadow: 0 4px 0 #D3CBFA">−</button>
+        <div style="display: flex; flex-direction: column; align-items: center"><span style="font-size: 24px; font-weight: 900; line-height: 1">{{kg}}</span><span style="font-size: 12px; font-weight: 800; color: #6E6A8A">kg</span></div>
+        <button onClick="{{kgUp}}" aria-label="Raise weight by 2.5 kg" class="press" style="width: 44px; height: 44px; border-radius: 14px; border: 0; background: #ECE8FF; color: #4B32C9; font-size: 24px; font-weight: 900; font-family: inherit; cursor: pointer; box-shadow: 0 4px 0 #D3CBFA">+</button>
+      </div>
+      <div style="background: #FFFFFF; border-radius: 22px; padding: 10px; display: flex; align-items: center; justify-content: space-between; box-shadow: 0 5px 0 #E6E1FA">
+        <button onClick="{{repDown}}" aria-label="One rep fewer" class="press" style="width: 44px; height: 44px; border-radius: 14px; border: 0; background: #ECE8FF; color: #4B32C9; font-size: 24px; font-weight: 900; font-family: inherit; cursor: pointer; box-shadow: 0 4px 0 #D3CBFA">−</button>
+        <div style="display: flex; flex-direction: column; align-items: center"><span style="font-size: 24px; font-weight: 900; line-height: 1">{{reps}}</span><span style="font-size: 12px; font-weight: 800; color: #6E6A8A">reps</span></div>
+        <button onClick="{{repUp}}" aria-label="One rep more" class="press" style="width: 44px; height: 44px; border-radius: 14px; border: 0; background: #ECE8FF; color: #4B32C9; font-size: 24px; font-weight: 900; font-family: inherit; cursor: pointer; box-shadow: 0 4px 0 #D3CBFA">+</button>
+      </div>
+    </div>
+
+    <sc-if value="{{resting}}" hint-placeholder-val="{{ true }}">
+      <div style="display: flex; align-items: center; gap: 12px; background: #E2F0FF; border-radius: 22px; padding: 10px 12px">
+        <svg width="44" height="44" viewBox="0 0 44 44" aria-hidden="true"><circle cx="22" cy="22" r="18" fill="none" stroke="#C3DFFF" stroke-width="6"></circle><circle cx="22" cy="22" r="18" fill="none" stroke="#3B9BFF" stroke-width="6" stroke-linecap="round" stroke-dasharray="113" stroke-dashoffset="42" transform="rotate(-90 22 22)"></circle></svg>
+        <div style="flex: 1; display: flex; flex-direction: column"><span style="font-size: 12px; font-weight: 800; color: #1F5FA8">Breathe. Rest</span><span style="font-size: 22px; font-weight: 900; color: #0F3D73; line-height: 1.1">1:34</span></div>
+        <button class="press" style="height: 44px; padding: 0 12px; border-radius: 14px; border: 0; background: #FFFFFF; color: #1F5FA8; font-family: inherit; font-weight: 900; font-size: 14px; cursor: pointer; box-shadow: 0 4px 0 #C3DFFF">+30 s</button>
+        <button class="press" style="height: 44px; padding: 0 14px; border-radius: 14px; border: 0; background: #1F6FD1; color: #FFFFFF; font-family: inherit; font-weight: 900; font-size: 14px; cursor: pointer; box-shadow: 0 4px 0 #154FA0">Skip</button>
+      </div>
+    </sc-if>
+  </div>
+
+  <div style="padding: 12px 16px 30px">
+    <sc-if value="{{notAll}}" hint-placeholder-val="{{ true }}">
+      <button onClick="{{logNext}}" class="press" style="width: 100%; height: 60px; border-radius: 20px; border: 0; background: #C6F432; color: #1D1A33; font-family: inherit; font-weight: 900; font-size: 18px; cursor: pointer; box-shadow: 0 6px 0 #8FBF12">{{cta}}</button>
+    </sc-if>
+    <sc-if value="{{all}}" hint-placeholder-val="{{ false }}">
+      <a href="Summary.dc.html" class="press" style="display: flex; align-items: center; justify-content: center; height: 60px; border-radius: 20px; background: #C6F432; color: #1D1A33; text-decoration: none; font-weight: 900; font-size: 18px; box-shadow: 0 6px 0 #8FBF12">Finish workout</a>
+    </sc-if>
+  </div>
+
+  <sc-if value="{{toastPr}}" hint-placeholder-val="{{ false }}">
+    <svg class="conf" width="390" height="160" viewBox="0 0 390 160" aria-hidden="true" style="position: absolute; left: 0; top: 30px; z-index: 6; pointer-events: none"><rect x="40" y="20" width="10" height="16" rx="3" fill="#6A4DF4" transform="rotate(20 45 28)"></rect><rect x="120" y="8" width="10" height="16" rx="3" fill="#FF7A59" transform="rotate(-25 125 16)"></rect><circle cx="200" cy="14" r="6" fill="#FFB830"></circle><rect x="270" y="10" width="10" height="16" rx="3" fill="#17B897" transform="rotate(35 275 18)"></rect><circle cx="350" cy="24" r="5" fill="#6A4DF4"></circle><rect x="330" y="120" width="10" height="16" rx="3" fill="#C6F432" transform="rotate(-15 335 128)"></rect><circle cx="24" cy="130" r="5" fill="#FF7A59"></circle></svg>
+  </sc-if>
+  @@TOAST@@
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+  constructor(p) { super(p); this.state = { done: [true, false, false, false], logged: [{ kg: 60, reps: 8 }, null, null, null], kg: 65, reps: 8, toast: null, react: null, tip: 0, n: 0 }; }
+@@TOASTJS@@  renderVals() {
+    const { done, logged, kg, reps, toast } = this.state;
+    const next = done.indexOf(false);
+    const all = next === -1;
+    const log = (i) => {
+      const d = done.slice(); const l = logged.slice(); d[i] = true; l[i] = { kg, reps };
+      const left = d.filter(x => !x).length;
+      const react = left === 0 ? (kg > 62.5 ? ['cheer', 'New best! ' + kg + ' kg. Say it louder!'] : ['cheer', 'All 4 sets done. That’s the job.'])
+        : reps < 6 ? ['think', 'Tough one. Rest 30 s more, then drop 2.5 kg.']
+        : kg > 60 && reps >= 8 ? ['cheer', '+' + (kg - 60) + ' kg and all ' + reps + ' reps. Strong!']
+        : reps >= 10 ? ['cheer', reps + ' reps? Too easy. Add 2.5 kg next set.']
+        : ['happy', 'Nice and steady. ' + left + ' to go.'];
+      this.setState({ done: d, logged: l, react, n: this.state.n + 1 });
+      if (d.indexOf(false) === -1 && kg > 62.5) this.show({ k: 'record', h: 'New best on bench!', d: kg + ' kg × ' + reps + ', up from 62.5 kg', pr: true });
+      else this.show({ k: 'success', h: 'Set ' + (i + 1) + ' done!', d: kg > 60 ? '+' + (kg - 60) + ' kg on last time. Strong.' : 'Same as last time. Solid.', a: 'Undo', i });
+    };
+    const sets = done.map((d, i) => {
+      const cur = i === next;
+      const v = d ? logged[i] : cur ? { kg, reps } : null;
+      return {
+        n: i + 1,
+        main: v ? v.kg + ' kg × ' + v.reps : 'Up next',
+        row: 'display: flex; align-items: center; gap: 12px; border-radius: 20px; padding: 8px 8px 8px 10px; ' + (d ? 'background: #F2FBD6;' : cur ? 'background: #FFFFFF; box-shadow: 0 5px 0 #D3CBFA; outline: 2.5px solid #6A4DF4;' : 'background: #FFFFFF; box-shadow: 0 5px 0 #E6E1FA;'),
+        badge: 'width: 34px; height: 34px; border-radius: 12px; display: flex; align-items: center; justify-content: center; font-weight: 900; font-size: 15px; ' + (d ? 'background: #C6F432; color: #1D1A33;' : cur ? 'background: #6A4DF4; color: #FFFFFF;' : 'background: #ECE8FF; color: #4B32C9;'),
+        check: 'width: 48px; height: 48px; border-radius: 16px; display: flex; align-items: center; justify-content: center; cursor: pointer; ' + (d ? 'border: 0; background: #C6F432; color: #1D1A33; box-shadow: 0 4px 0 #8FBF12;' : 'border: 2.5px solid #DCD7F2; background: #FFFFFF; color: #B4AFCF; box-shadow: 0 4px 0 #DCD7F2;'),
+        cls: d ? 'press pop' : 'press',
+        aria: d ? 'Set ' + (i + 1) + ' done, tap to undo' : 'Mark set ' + (i + 1) + ' done',
+        toggle: () => { if (d) { const n = done.slice(); n[i] = false; this.setState({ done: n }); } else log(i); }
+      };
+    });
+    const TIPS = [['think', 'Feet flat, squeeze your shoulder blades.'], ['think', 'Lower in 2 s. Touch, don’t bounce.'], ['happy', 'Breathe in down, out on the push.']];
+    const live = all ? ['cheer', 'Workout almost done. Proud of you.']
+      : kg > 65 ? ['cheer', kg + ' kg? Going heavier. Love it.']
+      : kg < 60 ? ['happy', 'Lighter today is fine. Form first.']
+      : reps < 6 ? ['think', 'Under 6 reps? Try 2.5 kg less.']
+      : ['happy', 'Set ' + (next + 1) + ': ' + kg + ' kg. Last time 60. You’ve got this.'];
+    const cur = this.state.react || live;
+    return {
+      sets, kg: String(kg), reps: String(reps),
+      resting: done.some(Boolean) && !all,
+      cta: all ? 'Next: Incline press' : 'Log set ' + (next + 1) + ' · ' + kg + ' kg × ' + reps,
+      ...this.tv(), toastPr: !!(this.state.toast && this.state.toast.pr), notAll: !all, all,
+      undo: () => { const t = this.state.toast; clearTimeout(this.t); if (t && t.i !== undefined) { const n = done.slice(); n[t.i] = false; this.setState({ done: n, toast: null }); } else this.setState({ toast: null }); },
+      kgUp: () => this.setState({ kg: kg + 2.5, react: null }), kgDown: () => this.setState({ kg: Math.max(0, kg - 2.5), react: null }),
+      repUp: () => this.setState({ reps: reps + 1, react: null }), repDown: () => this.setState({ reps: Math.max(1, reps - 1), react: null }),
+      mood: cur[0], say: cur[1], bubCls: (this.state.n + this.state.tip) % 2 ? 'pop' : 'toast',
+      poke: () => this.setState({ react: TIPS[this.state.tip % TIPS.length], tip: this.state.tip + 1 }),
+      logNext: () => { if (all) { this.setState({ done: [false, false, false, false], logged: [null, null, null, null], toast: null }); return; } log(next); }
+    };
+  }
+}
+</script>

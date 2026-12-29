@@ -1,0 +1,70 @@
+Food plate illustration
+<x-dc>
+<div style="width: 100%; height: 100%; display: flex; align-items: center; justify-content: center">
+  <svg width="100%" height="100%" viewBox="0 0 200 200" role="img" aria-label="{{aria}}" style="display: block; overflow: visible">
+    <sc-for list="{{shapes}}" as="s" hint-placeholder-count="40">
+      <path d="{{s.d}}" fill="{{s.f}}" stroke="{{s.s}}" stroke-width="{{s.w}}" stroke-linecap="round" stroke-linejoin="round" transform="{{s.t}}" opacity="{{s.o}}"></path>
+    </sc-for>
+  </svg>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"dish":{"editor":"enum","options":["bowl","oats","salmon","snack"],"default":"bowl"},"shadow":{"editor":"boolean","default":true},"$preview":{"width":200,"height":200}}'>
+class Component extends DCLogic {
+  renderVals() {
+    const dish = this.props.dish || 'bowl';
+    const out = [];
+    const r = (v) => Math.round(v * 10) / 10;
+    const E = (cx, cy, rx, ry) => 'M' + r(cx - rx) + ' ' + r(cy) + ' a' + r(rx) + ' ' + r(ry) + ' 0 1 0 ' + r(2 * rx) + ' 0 a' + r(rx) + ' ' + r(ry) + ' 0 1 0 ' + r(-2 * rx) + ' 0';
+    const add = (d, f, o = {}) => out.push({ d, f: f || 'none', s: o.s || 'none', w: String(o.w || 0), t: o.t || '', o: String(o.o ?? 1) });
+    const rot = (a, x, y) => 'rotate(' + a + ' ' + x + ' ' + y + ')';
+    let seed = 7; const rnd = () => { seed = (seed * 9301 + 49297) % 233280; return seed / 233280; };
+    if (this.props.shadow !== false) add(E(104, 108, 90, 90), '#1D1A33', { o: 0.14 });
+    const NAMES = { bowl: 'Chicken rice bowl', oats: 'Yogurt, oats and berries', salmon: 'Salmon with potatoes and greens', snack: 'Banana and peanut butter' };
+    if (dish === 'bowl' || dish === 'oats') {
+      add(E(100, 100, 90, 90), '#FFFFFF'); add(E(100, 100, 90, 90), 'none', { s: '#ECE8F8', w: 3 });
+      add(E(100, 100, 74, 74), dish === 'bowl' ? '#FFF8EA' : '#FFFDF7');
+      add(E(100, 100, 74, 74), 'none', { s: '#1D1A33', w: 6, o: 0.05 });
+    } else {
+      add(E(100, 100, 92, 92), '#FFFFFF'); add(E(100, 100, 80, 80), 'none', { s: '#ECE8F8', w: 3 });
+    }
+    if (dish === 'bowl') {
+      for (let i = 0; i < 46; i++) { const a = rnd() * 6.28, d = 10 + rnd() * 58, x = 100 + Math.cos(a) * d, y = 100 + Math.sin(a) * d; add(E(x, y, 3.2, 1.6), '#EFE3C8', { t: rot(r(rnd() * 180), r(x), r(y)) }); }
+      [[118, 66, -20], [130, 82, -8], [136, 100, 6], [132, 118, 20], [120, 132, 34]].forEach(([x, y, a]) => {
+        add('M' + (x - 18) + ' ' + (y - 8) + ' h36 a8 8 0 0 1 0 16 h-36 a8 8 0 0 1 0 -16z', '#E9A65A', { t: rot(a, x, y) });
+        add('M' + (x - 10) + ' ' + (y - 6) + ' l-4 12 M' + (x) + ' ' + (y - 6) + ' l-4 12 M' + (x + 10) + ' ' + (y - 6) + ' l-4 12', 'none', { s: '#A9601F', w: 2.6, t: rot(a, x, y) });
+      });
+      add('M110 70 q8 10 0 20 q-8 10 2 22 q8 10 -2 22', 'none', { s: '#7A3B12', w: 3, o: 0.85 });
+      [[62, 76], [56, 102], [72, 122]].forEach(([x, y]) => {
+        add('M' + x + ' ' + (y + 6) + ' l6 12', 'none', { s: '#7DBE5A', w: 6 });
+        [[0, 0, 9], [-8, 4, 7], [8, 4, 7], [-4, -6, 7], [5, -6, 7]].forEach(([dx, dy, rr]) => add(E(x + dx, y + dy, rr, rr), '#2E9E57'));
+        [[-2, -2], [4, 2], [-6, 4]].forEach(([dx, dy]) => add(E(x + dx, y + dy, 2.4, 2.4), '#4CC274'));
+      });
+      add('M84 140 a14 14 0 0 1 28 0 z', '#B9DB6A'); add('M84 140 a14 14 0 0 1 28 0', 'none', { s: '#6E9A2E', w: 3 }); add(E(98, 136, 4, 4), '#8A5A2B', { o: 0.9 });
+      for (let i = 0; i < 14; i++) { const x = 70 + rnd() * 70, y = 60 + rnd() * 80; add(E(x, y, 1.4, 0.8), i % 3 ? '#FFFFFF' : '#1D1A33', { t: rot(r(rnd() * 180), r(x), r(y)) }); }
+      add('M150 140 l18 -6 a12 12 0 0 1 -12 18 z', '#C6F432'); add('M150 140 l18 -6 a12 12 0 0 1 -12 18 z', 'none', { s: '#8FBF12', w: 2.4 });
+    }
+    if (dish === 'oats') {
+      for (let i = 0; i < 22; i++) { const a = rnd() * 6.28, d = 20 + rnd() * 48, x = 100 + Math.cos(a) * d, y = 100 + Math.sin(a) * d; add(E(x, y, 5, 3), '#E7CC97', { t: rot(r(rnd() * 180), r(x), r(y)) }); }
+      [[78, 84], [88, 72], [70, 100], [92, 92], [82, 112]].forEach(([x, y]) => { add(E(x, y, 7, 7), '#4B5BD6'); add(E(x - 2, y - 2, 2, 2), '#8F9BFF'); });
+      [[120, 80], [132, 96], [116, 102]].forEach(([x, y]) => { add(E(x, y, 8, 9), '#E2485F'); [[-3, -3], [3, -2], [0, 3], [-3, 4], [4, 4]].forEach(([dx, dy]) => add(E(x + dx, y + dy, 1.2, 1.2), '#FF9AAB')); });
+      [[110, 128], [126, 128], [96, 132]].forEach(([x, y]) => { add(E(x, y, 9, 9), '#FFE89E'); add(E(x, y, 9, 9), 'none', { s: '#E8C45A', w: 1.6 }); add(E(x, y, 2, 2), '#C99A2E', { o: 0.6 }); });
+      add('M60 64 q20 -8 30 6 q10 14 30 4 q16 -8 24 4', 'none', { s: '#F2B33D', w: 4, o: 0.9 });
+    }
+    if (dish === 'salmon') {
+      add('M58 70 q40 -26 84 0 q14 12 4 28 q-44 22 -88 0 q-12 -16 0 -28z', '#FF8F6B');
+      [0, 1, 2, 3].forEach(i => add('M' + (72 + i * 18) + ' 62 q-6 18 2 36', 'none', { s: '#FFD3C2', w: 3 }));
+      add('M58 70 q40 -26 84 0', 'none', { s: '#C25A3B', w: 3, o: 0.5 });
+      [[64, 128], [84, 140], [76, 116], [100, 134], [60, 146]].forEach(([x, y]) => { add(E(x, y, 11, 9), '#F2C055'); add(E(x + 3, y - 2, 3, 2), '#D9952B'); add(E(x - 4, y + 3, 2, 1.5), '#D9952B'); });
+      [0, 1, 2, 3, 4].forEach(i => add('M' + (118 + i * 6) + ' ' + (112 + i * 2) + ' l20 30', 'none', { s: i % 2 ? '#3FA34D' : '#4CAF50', w: 5.5 }));
+      add(E(150, 92, 13, 13), '#FFF27A'); add(E(150, 92, 13, 13), 'none', { s: '#E8C93A', w: 2.6 });
+      [0, 60, 120].forEach(a => add('M150 80 v24', 'none', { s: '#E8C93A', w: 1.4, t: rot(a, 150, 92) }));
+    }
+    if (dish === 'snack') {
+      [[72, 96], [92, 86], [112, 92], [130, 104], [80, 118], [102, 112]].forEach(([x, y]) => { add(E(x, y, 12, 12), '#FFE89E'); add(E(x, y, 12, 12), 'none', { s: '#E8C45A', w: 2 }); add(E(x, y, 3, 3), '#C99A2E', { o: 0.5 }); });
+      add(E(118, 136, 22, 16), '#C07A36'); add('M104 136 q14 -14 28 0 q-10 -6 -18 2', 'none', { s: '#E09A52', w: 4 });
+      [[70, 142], [84, 150], [146, 80]].forEach(([x, y]) => { add(E(x, y, 6, 4), '#D9A066', { t: rot(30, x, y) }); });
+    }
+    return { shapes: out, aria: NAMES[dish] || NAMES.bowl };
+  }
+}
+</script>

@@ -1,0 +1,136 @@
+Building your plan
+<x-dc>
+<div style="position: relative; width: 390px; height: 844px; box-sizing: border-box; background: #F5F3FF; color: #1D1A33; font-family: Nunito, system-ui, sans-serif; overflow: hidden">
+  <svg width="390" height="420" viewBox="0 0 390 420" aria-hidden="true" style="position: absolute; left: 0; top: 0"><circle cx="195" cy="150" r="118" fill="#ECE8FF"></circle><circle cx="195" cy="150" r="86" fill="#E3DDFF"></circle></svg>
+  <button onClick="{{skip}}" aria-label="{{skipAria}}" style="position: absolute; left: 110px; top: 58px; width: 170px; height: 176px; border: 0; padding: 0; background: transparent; cursor: pointer"><dc-import name="Mascot" kind="kett" mood="{{mood}}" hint-size="170px,176px"></dc-import></button>
+  <div aria-live="polite" class="{{bubCls}}" style="position: absolute; left: 230px; top: 46px; max-width: 146px; padding: 8px 12px; border-radius: 16px 16px 16px 4px; background: #FFFFFF; color: #4B32C9; font-size: 13px; font-weight: 900; line-height: 1.3; box-shadow: 0 4px 0 #D3CBFA">{{say}}</div>
+  <div style="position: absolute; left: 20px; right: 20px; top: 252px; display: flex; flex-direction: column; align-items: center; gap: 4px">
+    <h1 style="margin: 0; font-size: 28px; font-weight: 900; text-align: center">{{title}}</h1>
+    <span style="font-size: 14px; font-weight: 800; color: #5E5A78; text-align: center">{{sub}}</span>
+  </div>
+  <div style="position: absolute; left: 20px; right: 20px; top: 322px; display: flex; flex-wrap: wrap; justify-content: center; gap: 8px">
+    <sc-for list="{{chips}}" as="c" hint-placeholder-count="4"><span class="pop" style="{{c.style}}">{{c.t}}</span></sc-for>
+  </div>
+  <div style="position: absolute; left: 20px; right: 20px; top: 380px; display: flex; flex-direction: column; gap: 12px">
+    <div role="progressbar" aria-label="Plan progress" aria-valuenow="{{pct}}" aria-valuemin="0" aria-valuemax="100" style="height: 16px; border-radius: 8px; background: #E3DEF7; overflow: hidden"><div style="{{bar}}"></div></div>
+    <div style="background: #FFFFFF; border-radius: 24px; padding: 4px 16px; box-shadow: 0 4px 0 #E6E1FA">
+      <sc-for list="{{steps}}" as="s" hint-placeholder-count="5">
+        <div style="{{s.row}}">
+          <span style="{{s.dot}}"><svg class="{{s.cls}}" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="{{s.icon}}"></path></svg></span>
+          <span style="{{s.txt}}">{{s.label}}</span>
+        </div>
+      </sc-for>
+    </div>
+  </div>
+  <sc-if value="{{sheet}}" hint-placeholder-val="{{ false }}">
+    <div aria-hidden="true" style="position: absolute; inset: 0; background: #1D1A33; opacity: 0.35"></div>
+    <div role="dialog" aria-label="{{sheetTitle}}" class="sheet" style="position: absolute; left: 0; right: 0; bottom: 0; background: #FFFFFF; border-radius: 32px 32px 0 0; padding: 12px 20px 30px; display: flex; flex-direction: column; gap: 12px; box-shadow: 0 -8px 30px rgba(29,26,51,0.18)">
+      <div style="align-self: center; width: 44px; height: 5px; border-radius: 3px; background: #DCD7F2"></div>
+      <sc-if value="{{isNew}}" hint-placeholder-val="{{ true }}">
+        <div style="display: flex; align-items: center; gap: 8px">
+          <sc-for list="{{dots}}" as="d" hint-placeholder-count="2"><span style="{{d.style}}">{{d.t}}</span></sc-for>
+        </div>
+      </sc-if>
+      <div style="display: flex; flex-direction: column; gap: 2px">
+        <h2 style="margin: 0; font-size: 24px; font-weight: 900">{{sheetTitle}}</h2>
+        <span style="font-size: 14px; font-weight: 800; color: #5E5A78">{{sheetSub}}</span>
+      </div>
+      <sc-if value="{{showAuth}}" hint-placeholder-val="{{ true }}">
+        <div style="display: flex; flex-direction: column; gap: 10px">
+          <sc-for list="{{auth}}" as="a" hint-placeholder-count="3">
+            <button onClick="{{a.tap}}" class="press" style="{{a.style}}">
+              <svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"><path d="{{a.icon}}" fill="{{a.ic}}"></path></svg>{{a.label}}
+            </button>
+          </sc-for>
+        </div>
+        <button onClick="{{switchMode}}" style="height: 44px; border: 0; background: transparent; font-family: inherit; font-size: 15px; font-weight: 900; color: #4B32C9; cursor: pointer">{{switchLabel}}</button>
+        <span style="text-align: center; font-size: 12px; font-weight: 700; color: #6E6A8A">By continuing you agree to the Terms and the Privacy Policy.</span>
+      </sc-if>
+      <sc-if value="{{showPlans}}" hint-placeholder-val="{{ false }}">
+        <div role="radiogroup" aria-label="Plan" style="display: flex; flex-direction: column; gap: 10px">
+          <sc-for list="{{plans}}" as="p" hint-placeholder-count="3">
+            <button role="radio" aria-checked="{{p.on}}" onClick="{{p.pick}}" class="press" style="{{p.card}}">
+              <span style="{{p.radio}}"><span style="{{p.dotIn}}"></span></span>
+              <span style="flex: 1; display: flex; flex-direction: column; align-items: flex-start; text-align: left">
+                <span style="display: flex; align-items: center; gap: 6px"><span style="font-size: 17px; font-weight: 900">{{p.name}}</span><sc-if value="{{p.tag}}" hint-placeholder-val="{{ false }}"><span style="padding: 2px 7px; border-radius: 8px; background: #C6F432; font-size: 11px; font-weight: 900">Kett’s pick</span></sc-if></span>
+                <span style="font-size: 12px; font-weight: 800; color: #5E5A78">{{p.line}}</span>
+              </span>
+              <span style="font-size: 17px; font-weight: 900">{{p.price}}<span style="font-size: 11px; color: #6E6A8A">/mo</span></span>
+            </button>
+          </sc-for>
+        </div>
+        <button onClick="{{pay}}" class="press" style="height: 60px; border-radius: 20px; border: 0; background: #C6F432; color: #1D1A33; font-family: inherit; font-weight: 900; font-size: 18px; cursor: pointer; box-shadow: 0 6px 0 #8FBF12">{{payLabel}}</button>
+        <span style="text-align: center; font-size: 12px; font-weight: 800; color: #6E6A8A">Secure payment with Stripe. Cancel anytime in Settings.</span>
+      </sc-if>
+    </div>
+  </sc-if>
+  @@TOAST@@
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+  constructor(p) { super(p); this.state = { at: 0, sheet: false, mode: 'new', step: 0, plan: 1, toast: null }; }
+  componentDidMount() { this.run(); }
+@@TOASTJS@@
+  run() {
+    clearInterval(this.iv); clearTimeout(this.tm);
+    this.setState({ at: 0, sheet: false, step: 0, mode: 'new' });
+    this.iv = setInterval(() => { const a = this.state.at + 1; this.setState({ at: a }); if (a >= 5) { clearInterval(this.iv); this.tm = setTimeout(() => this.setState({ sheet: true }), 1200); } }, 1400);
+  }
+  finish() { clearInterval(this.iv); clearTimeout(this.tm); this.setState({ at: 5 }); this.tm = setTimeout(() => this.setState({ sheet: true }), 700); }
+  renderVals() {
+    const { at, sheet, mode, step, plan } = this.state, done = at >= 5;
+    const S = ['Working out your calories', 'Picking your exercises', 'Planning 7 days of meals', 'Making your shopping list', 'Checking it all twice'];
+    const SAY = ['Crunching your numbers…', 'Moves you’ll actually enjoy.', 'Cooking up your week…', 'Rice, chicken, berries…', 'My QA buddy double-checks.', 'Done! Look at this!'];
+    const steps = S.map((label, i) => {
+      const ok = i < at, now = i === at;
+      return {
+        label, icon: ok ? 'M5 12.5l4.5 4.5L19 7.5' : now ? 'M12 3a9 9 0 1 1-9 9' : 'M8 12h8', cls: now ? 'spin' : '',
+        row: 'display: flex; align-items: center; gap: 12px; min-height: 46px;' + (i ? ' border-top: 2px solid #F1EEFC;' : ''),
+        dot: 'width: 30px; height: 30px; border-radius: 15px; display: flex; align-items: center; justify-content: center; flex: none; ' + (ok ? 'background: #C6F432; color: #1D1A33;' : now ? 'background: #6A4DF4; color: #FFFFFF;' : 'background: #F1EEFC; color: #8C88A6;'),
+        txt: 'font-size: 15px; font-weight: 900; ' + (ok || now ? 'color: #1D1A33;' : 'color: #8C88A6;')
+      };
+    });
+    const CH = [['2,380 kcal a day', '#FFE9E2', '#C2410C'], ['4 workouts a week', '#ECE8FF', '#4B32C9'], ['160 g protein', '#E2F0FF', '#1F5FA8'], ['21 meals', '#DDF7EF', '#0B7F68'], ['Checked', '#F4FCD9', '#3A4A0A']];
+    const chips = CH.slice(0, at).map(([t, bg, fg]) => ({ t, style: 'padding: 7px 12px; border-radius: 14px; font-size: 13px; font-weight: 900; background: ' + bg + '; color: ' + fg + ';' }));
+    const pct = Math.round(at / 5 * 100);
+    const btn = (bg, fg, sh) => 'height: 54px; border-radius: 18px; border: 0; font-family: inherit; font-size: 16px; font-weight: 900; cursor: pointer; display: flex; align-items: center; justify-content: center; gap: 10px; background: ' + bg + '; color: ' + fg + '; box-shadow: 0 4px 0 ' + sh + ';' + (bg === '#FFFFFF' ? ' outline: 2px solid #E3DEF7; outline-offset: -2px;' : '');
+    const isIn = mode === 'in';
+    const go = () => { if (isIn) this.show({ k: 'success', h: 'Welcome back, Alex', d: 'Your plan is in sync.' }); else { this.setState({ step: 1 }); this.show({ k: 'success', h: 'Account created', d: 'Your plan is saved.' }); } };
+    const APPLE = 'M16.4 12.6c0-2.3 1.9-3.4 2-3.5-1.1-1.6-2.8-1.8-3.4-1.8-1.4-.1-2.8.9-3.5.9-.7 0-1.9-.8-3.1-.8-1.6 0-3 .9-3.8 2.3-1.6 2.8-.4 7 1.2 9.3.8 1.1 1.7 2.4 2.9 2.3 1.2 0 1.6-.7 3-.7s1.8.7 3 .7c1.3 0 2.1-1.1 2.8-2.3.9-1.3 1.3-2.6 1.3-2.6s-2.4-.9-2.4-3.8zM14.1 5.8c.6-.8 1.1-1.9 1-3-.9 0-2.1.6-2.7 1.4-.6.7-1.1 1.8-1 2.9 1 .1 2.1-.5 2.7-1.3z';
+    const GOOGLE = 'M21.6 12.2c0-.7-.1-1.4-.2-2H12v3.8h5.4a4.6 4.6 0 0 1-2 3v2.5h3.2c1.9-1.7 3-4.3 3-7.3zM12 22c2.7 0 5-.9 6.6-2.4l-3.2-2.5c-.9.6-2 1-3.4 1-2.6 0-4.8-1.8-5.6-4.1H3.1v2.6A10 10 0 0 0 12 22zM6.4 14a6 6 0 0 1 0-3.9V7.4H3.1a10 10 0 0 0 0 9.2L6.4 14zM12 6c1.5 0 2.8.5 3.8 1.5l2.9-2.9A10 10 0 0 0 3.1 7.4L6.4 10C7.2 7.7 9.4 6 12 6z';
+    const MAIL = 'M3 6h18v12H3zM3 7l9 6 9-6';
+    const verb = isIn ? 'Log in' : 'Continue';
+    const P = [['Basic', '$9.99', 'Your workout plan and tracking'], ['Pro', '$19.99', 'Workouts, meal plans and food scanner'], ['Elite', '$24.99', 'Everything, plus coach chat and 3D body']];
+    const deep = ['#4B32C9', '#4B32C9', '#D68E00'];
+    const plans = P.map(([name, price, line], i) => {
+      const on = plan === i;
+      return {
+        name, price, line, on, tag: i === 1,
+        card: 'display: flex; align-items: center; gap: 12px; min-height: 70px; padding: 8px 14px; border-radius: 20px; font-family: inherit; color: #1D1A33; cursor: pointer; background: ' + (on ? '#F7F5FF' : '#FFFFFF') + '; ' + (on ? 'border: 3px solid ' + deep[i] + '; box-shadow: 0 4px 0 ' + deep[i] + ';' : 'border: 3px solid #EEEAFB; box-shadow: 0 4px 0 #EEEAFB;'),
+        radio: 'width: 24px; height: 24px; flex: none; border-radius: 12px; display: flex; align-items: center; justify-content: center; box-sizing: border-box; ' + (on ? 'background: ' + deep[i] + ';' : 'border: 2.5px solid #DCD7F2;'),
+        dotIn: 'width: 10px; height: 10px; border-radius: 5px; background: ' + (on ? '#FFFFFF' : 'transparent') + ';',
+        pick: () => this.setState({ plan: i })
+      };
+    });
+    const dot = (n, t, on, doneD) => ({ t: (doneD ? '✓ ' : n + ' ') + t, style: 'padding: 4px 10px; border-radius: 10px; font-size: 12px; font-weight: 900; ' + (on ? 'background: #6A4DF4; color: #FFFFFF;' : doneD ? 'background: #F4FCD9; color: #3A4A0A;' : 'background: #F1EEFC; color: #6E6A8A;') });
+    return {
+      ...this.tv(),
+      mood: done ? 'cheer' : 'think', say: SAY[Math.min(at, 5)], bubCls: at % 2 ? 'pop' : 'toast',
+      skip: () => (done ? this.run() : this.finish()), skipAria: done ? 'Build the plan again' : 'Skip the wait',
+      title: done ? 'Your plan is ready!' : 'Building your plan…', sub: done ? 'Made for you by Kett, checked twice.' : 'About 20 seconds. Kett is on it.',
+      chips, steps, pct: String(pct),
+      bar: 'width: ' + pct + '%; height: 100%; border-radius: 8px; background: #C6F432; box-shadow: inset 0 -4px 0 #8FBF12; transition: width .6s ease;',
+      sheet, isNew: !isIn, showAuth: isIn || step === 0, showPlans: !isIn && step === 1,
+      dots: [dot(1, 'Account', step === 0, step > 0), dot(2, 'Plan', step === 1, false)],
+      sheetTitle: isIn ? 'Welcome back' : step === 0 ? 'Save your plan' : 'Pick your plan',
+      sheetSub: isIn ? 'Log in and we’ll merge this plan into your account.' : step === 0 ? 'Create your account to keep it. Takes 10 seconds.' : 'Your plan is ready behind this. Pick how much help you want.',
+      auth: [[verb + ' with Apple', '#1D1A33', '#FFFFFF', '#000000', APPLE, '#FFFFFF'], [verb + ' with Google', '#FFFFFF', '#1D1A33', '#E3DEF7', GOOGLE, '#4285F4'], [(isIn ? 'Log in' : 'Sign up') + ' with email', '#FFFFFF', '#1D1A33', '#E3DEF7', MAIL, '#6A4DF4']].map(([label, bg, fg, sh, icon, ic]) => ({ label, icon, ic, style: btn(bg, fg, sh), tap: go })),
+      switchMode: () => this.setState({ mode: isIn ? 'new' : 'in', step: 0 }), switchLabel: isIn ? 'New here? Create an account' : 'I already have an account',
+      plans, payLabel: 'Continue with ' + P[plan][0] + ' · ' + P[plan][1],
+      pay: () => this.show({ k: 'coach', h: 'Opening secure checkout', d: P[plan][0] + ' plan, ' + P[plan][1] + ' a month' }),
+      undo: () => {}
+    };
+  }
+}
+</script>

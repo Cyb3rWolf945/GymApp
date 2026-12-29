@@ -1,0 +1,35 @@
+Welcome
+<x-dc>
+<div style="position: relative; width: 390px; height: 844px; box-sizing: border-box; background: #6A4DF4; color: #FFFFFF; font-family: Nunito, system-ui, sans-serif; overflow: hidden">
+  <svg width="390" height="844" viewBox="0 0 390 844" aria-hidden="true" style="position: absolute; inset: 0">
+    <circle cx="340" cy="120" r="140" fill="#7A60FF"></circle><circle cx="30" cy="560" r="120" fill="#5B3FE6"></circle>
+    <circle cx="70" cy="170" r="7" fill="#C6F432"></circle><circle cx="320" cy="430" r="6" fill="#FFB830"></circle><rect x="300" y="250" width="12" height="12" rx="3" fill="#FF7A59" transform="rotate(20 306 256)"></rect>
+    <ellipse cx="195" cy="470" rx="96" ry="16" fill="#4B32C9"></ellipse>
+  </svg>
+  <button onClick="{{poke}}" aria-label="Say hi to Kett" style="position: absolute; left: 75px; top: 200px; width: 240px; height: 260px; border: 0; background: transparent; padding: 0; cursor: pointer">
+    <dc-import name="Mascot" kind="kett" mood="{{mood}}" hint-size="240px,260px"></dc-import>
+  </button>
+  <div style="position: absolute; left: 228px; top: 150px; padding: 10px 14px; border-radius: 18px 18px 18px 4px; background: #FFFFFF; color: #4B32C9; font-size: 16px; font-weight: 900; box-shadow: 0 4px 0 #4B32C9">{{hi}}</div>
+  <div style="position: absolute; left: 24px; right: 24px; top: 520px; display: flex; flex-direction: column; align-items: center; gap: 8px; text-align: center">
+    <span style="font-size: 40px; font-weight: 900; letter-spacing: -0.5px">Fuelift</span>
+    <span style="font-size: 18px; font-weight: 800; line-height: 1.4; color: #FFFFFF">Workouts and meals made for you.<br>They get smarter every week.</span>
+  </div>
+  <div style="position: absolute; left: 20px; right: 20px; bottom: 34px; display: flex; flex-direction: column; gap: 12px">
+    <a href="OnbCoach.dc.html" class="press" style="height: 60px; border-radius: 20px; background: #C6F432; color: #1D1A33; text-decoration: none; display: flex; align-items: center; justify-content: center; font-weight: 900; font-size: 18px; box-shadow: 0 6px 0 #8FBF12">Get started</a>
+    <a href="Main.dc.html" class="press" style="height: 56px; border-radius: 20px; background: #FFFFFF; color: #4B32C9; text-decoration: none; display: flex; align-items: center; justify-content: center; font-weight: 900; font-size: 16px; box-shadow: 0 5px 0 #4B32C9">I have an account</a>
+  </div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+  constructor(p) { super(p); this.state = { n: 0 }; }
+  componentWillUnmount() { clearTimeout(this.t); }
+  renderVals() {
+    const lines = ['Hi, I’m Kett!', 'Tap again!', 'I’ll be your coach.', 'Ready when you are.'];
+    return {
+      mood: this.state.n % 2 ? 'cheer' : 'happy', hi: lines[this.state.n % lines.length],
+      poke: () => { this.setState({ n: this.state.n + 1 }); }
+    };
+  }
+}
+</script>

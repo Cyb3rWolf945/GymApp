@@ -1,0 +1,54 @@
+About you
+<x-dc>
+@@ROOT@@
+  @@OBHEAD:OnbGoal.dc.html|25@@
+  @@BUBBLE:kett|happy|Tell me about you|Only for the maths. Nobody else sees it.@@
+  <div role="radiogroup" aria-label="Sex for calorie maths" style="display: flex; margin: 4px 20px 0; background: #FFFFFF; border-radius: 16px; padding: 4px; box-shadow: 0 4px 0 #E6E1FA">
+    <sc-for list="{{sexes}}" as="s" hint-placeholder-count="2">
+      <button role="radio" aria-checked="{{s.on}}" onClick="{{s.pick}}" style="{{s.style}}">{{s.label}}</button>
+    </sc-for>
+  </div>
+  <div style="display: flex; gap: 12px; padding: 14px 20px 0">
+    <div style="width: 130px; height: 318px; flex: none; border-radius: 26px; background: #ECE8FF; position: relative; overflow: hidden; box-shadow: 0 5px 0 #D3CBFA">
+      <div style="position: absolute; left: 10px; top: 8px; width: 110px; height: 280px"><dc-import name="BodyFig" kg="{{kgS}}" fat="{{fatS}}" muscle="40" sex="{{sexS}}" heat="none" hint-size="110px,280px"></dc-import></div>
+      <span style="position: absolute; left: 0; right: 0; bottom: 6px; text-align: center; font-size: 11px; font-weight: 900; color: #4B32C9">Your 3D body</span>
+    </div>
+    <div style="flex: 1; display: flex; flex-direction: column; gap: 10px">
+      <sc-for list="{{sliders}}" as="s" hint-placeholder-count="3">
+        <label style="height: 98px; box-sizing: border-box; display: flex; flex-direction: column; justify-content: center; gap: 2px; background: #FFFFFF; border-radius: 22px; padding: 10px 14px; box-shadow: 0 4px 0 #E6E1FA">
+          <span style="font-size: 13px; font-weight: 900; color: #5E5A78">{{s.label}}</span>
+          <span style="font-size: 26px; font-weight: 900">{{s.val}}<span style="font-size: 14px; color: #6E6A8A"> {{s.unit}}</span></span>
+          <input type="range" min="{{s.min}}" max="{{s.max}}" step="1" value="{{s.val}}" onInput="{{s.set}}" style="width: 100%; accent-color: #6A4DF4; height: 26px; margin: 0">
+        </label>
+      </sc-for>
+    </div>
+  </div>
+  <div style="position: absolute; left: 20px; right: 20px; bottom: 34px">
+    <a href="OnbDays.dc.html" class="press" style="height: 60px; border-radius: 20px; background: #C6F432; color: #1D1A33; text-decoration: none; display: flex; align-items: center; justify-content: center; font-weight: 900; font-size: 18px; box-shadow: 0 6px 0 #8FBF12">Continue</a>
+  </div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+  constructor(p) { super(p); this.state = { sex: 1, age: 29, cm: 178, kg: 80 }; }
+  renderVals() {
+    const { sex, age, cm, kg } = this.state;
+    const w = Math.max(0, Math.min(1, (kg - 45) / 85)), f = sex === 0;
+    const c = 65, sh = (f ? 26 : 31) + w * 10, wa = (f ? 18 : 22) + w * 16, hip = (f ? 27 : 24) + w * 12;
+    const aW = 12 + w * 8, lW = 17 + w * 9;
+    const s = 0.84 + (cm - 140) / 70 * 0.2;
+    const torso = 'M' + (c - sh) + ' 76 Q' + c + ' 66 ' + (c + sh) + ' 76 L' + (c + wa) + ' 124 L' + (c + hip) + ' 166 L' + (c - hip) + ' 166 L' + (c - wa) + ' 124 Z';
+    const mk = (key, label, unit, min, max) => ({ label, unit, min, max, val: this.state[key], set: (e) => this.setState({ [key]: Number(e.target.value) }) });
+    const seg = (on) => 'flex: 1; height: 44px; border-radius: 12px; border: 0; font-family: inherit; font-size: 15px; font-weight: 900; cursor: pointer; ' + (on ? 'background: #6A4DF4; color: #FFFFFF; box-shadow: 0 3px 0 #4B32C9;' : 'background: transparent; color: #5E5A78;');
+    return {
+      kgS: kg, fatS: Math.round(12 + (kg / (cm / 100) / (cm / 100) - 18) * 1.1 + (f ? 7 : 0)), sexS: f ? 'f' : 'm',
+      torso, aW: String(aW), aR: String(aW / 2), lW: String(lW), lR: String(lW / 2),
+      aLx: String(c - sh - aW + 5), aRx: String(c + sh - 5), lLx: String(c - hip + 1), lRx: String(c + hip - lW - 1),
+      scale: 'translate(0 292) scale(' + s.toFixed(3) + ') translate(' + (65 / s - 65).toFixed(1) + ' -292)',
+      fig: 'Body preview, ' + cm + ' cm, ' + kg + ' kg',
+      sexes: ['Female', 'Male'].map((label, i) => ({ label, on: sex === i, style: seg(sex === i), pick: () => this.setState({ sex: i }) })),
+      sliders: [mk('age', 'Age', 'years', 16, 80), mk('cm', 'Height', 'cm', 140, 210), mk('kg', 'Weight', 'kg', 40, 150)]
+    };
+  }
+}
+</script>

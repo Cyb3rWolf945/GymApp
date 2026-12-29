@@ -1,0 +1,99 @@
+Community
+<x-dc>
+<div style="position: relative; width: 390px; height: 1240px; box-sizing: border-box; background: #F5F3FF; color: #1D1A33; font-family: Nunito, system-ui, sans-serif; overflow: hidden">
+  @@BACK:Profile.dc.html|Back to profile|Community@@
+    <button onClick="{{share}}" class="press" style="height: 44px; padding: 0 14px; border-radius: 14px; border: 0; background: #C6F432; color: #1D1A33; font-family: inherit; font-size: 14px; font-weight: 900; cursor: pointer; box-shadow: 0 4px 0 #8FBF12">Share a win</button>
+  </div>
+  <div role="tablist" aria-label="Show" style="display: flex; gap: 8px; padding: 8px 20px 0; overflow: hidden">
+    <sc-for list="{{tabs}}" as="t" hint-placeholder-count="4">
+      <button role="tab" aria-selected="{{t.on}}" onClick="{{t.pick}}" class="press" style="{{t.style}}">{{t.label}}</button>
+    </sc-for>
+  </div>
+  <div style="margin: 12px 20px 0; display: flex; align-items: center; gap: 10px; padding: 8px 12px 8px 4px; border-radius: 20px; background: #ECE8FF">
+    <span style="width: 52px; height: 54px; flex: none"><dc-import name="Mascot" kind="kett" mood="happy" hint-size="52px,54px"></dc-import></span>
+    <span style="font-size: 13px; font-weight: 800; color: #3B2A9E; line-height: 1.35">{{intro}}</span>
+  </div>
+  <div style="display: flex; flex-direction: column; gap: 12px; padding: 12px 20px 0">
+    <sc-for list="{{posts}}" as="p" hint-placeholder-count="3">
+      <article style="background: #FFFFFF; border-radius: 24px; overflow: hidden; box-shadow: 0 4px 0 #E6E1FA">
+        <div style="display: flex; align-items: center; gap: 10px; padding: 12px 14px 0">
+          <span style="{{p.av}}">{{p.ini}}</span>
+          <span style="flex: 1; display: flex; flex-direction: column"><span style="font-size: 15px; font-weight: 900">{{p.name}}</span><span style="font-size: 12px; font-weight: 800; color: #6E6A8A">{{p.meta}}</span></span>
+          <span style="{{p.tag}}">{{p.goal}}</span>
+        </div>
+        <div style="{{p.hero}}">
+          <span style="width: 64px; height: 66px; flex: none"><dc-import name="Mascot" kind="{{p.coach}}" mood="cheer" hint-size="64px,66px"></dc-import></span>
+          <span style="display: flex; flex-direction: column; gap: 2px">
+            <span style="font-size: 12px; font-weight: 900; text-transform: uppercase; letter-spacing: 0.5px; opacity: 0.85">{{p.kind}}</span>
+            <span style="font-size: 22px; font-weight: 900; line-height: 1.1">{{p.big}}</span>
+            <span style="font-size: 13px; font-weight: 800; opacity: 0.9">{{p.small}}</span>
+          </span>
+        </div>
+        <p style="margin: 0; padding: 10px 14px 0; font-size: 14px; font-weight: 700; color: #3B3756; line-height: 1.4">{{p.text}}</p>
+        <div style="display: flex; gap: 8px; padding: 10px 14px 12px">
+          <sc-for list="{{p.reacts}}" as="r" hint-placeholder-count="3">
+            <button onClick="{{r.tap}}" aria-pressed="{{r.on}}" class="press" style="{{r.style}}">{{r.label}} <span style="opacity: 0.75">{{r.n}}</span></button>
+          </sc-for>
+        </div>
+      </article>
+    </sc-for>
+    <div style="display: flex; align-items: center; gap: 12px; padding: 14px; border-radius: 24px; background: #1D1A33; color: #FFFFFF">
+      <span style="width: 62px; height: 64px; flex: none"><dc-import name="Mascot" kind="kett" mood="cheer" hint-size="62px,64px"></dc-import></span>
+      <span style="flex: 1; display: flex; flex-direction: column; gap: 2px">
+        <span style="font-size: 12px; font-weight: 900; color: #C6F432; text-transform: uppercase; letter-spacing: 0.5px">Your win today</span>
+        <span style="font-size: 17px; font-weight: 900">Bench 65 kg × 8</span>
+        <span style="font-size: 12px; font-weight: 700; color: #CFC9EA">Someone with your goal needs to see it.</span>
+      </span>
+      <button onClick="{{share}}" class="press" style="height: 44px; padding: 0 14px; border-radius: 14px; border: 0; background: #C6F432; color: #1D1A33; font-family: inherit; font-size: 14px; font-weight: 900; cursor: pointer; box-shadow: 0 4px 0 #8FBF12">Share</button>
+    </div>
+    <span style="display: flex; align-items: center; gap: 6px; font-size: 12px; font-weight: 800; color: #6E6A8A; padding-bottom: 8px">
+      <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><rect x="5" y="11" width="14" height="10" rx="2"></rect><path d="M8 11V8a4 4 0 0 1 8 0v3"></path></svg>
+      You share only what you pick. Body data stays private.
+    </span>
+  </div>
+  @@TOAST@@
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":1240}}'>
+class Component extends DCLogic {
+  constructor(p) { super(p); this.state = { tab: 0, r: {}, toast: null }; }
+@@TOASTJS@@
+  renderVals() {
+    const { tab, r } = this.state;
+    const TABS = ['Like you', 'Everyone', 'Comebacks', 'Firsts'];
+    const P = [
+      ['Maya', 'M', '#C2410C', 'blaze', 'Build muscle', 'Home · 4 days', 'New best', 'Bench 45 kg', 'Up from 30 kg in 10 weeks', 'Started with an empty bar and doubted it. Ten weeks later: 45 kg for 5. Small steps every week.', '#6A4DF4', '#FFFFFF', [0, 1], 'muscle'],
+      ['Jonas', 'J', '#1F5FA8', 'drop', 'Lose fat', 'Gym · 3 days', 'Comeback', 'Back after 3 weeks', 'Legs day done, streak restarted', 'Got sick, lost my streak and felt like quitting. Did a light session today. It counts.', '#FFB830', '#1D1A33', [0, 2], 'fat'],
+      ['Leo', 'L', '#1D1A33', 'iron', 'Get stronger', 'Gym · 5 days', 'First ever', 'First pull-up', 'After 6 weeks of negatives', 'Couldn’t hang for 10 s in November. Today I pulled my chin over the bar. Once. Huge.', '#17B897', '#0B2E27', [3], 'muscle'],
+      ['Priya', 'P', '#6A4DF4', 'kett', 'Lose fat', 'No equipment · 4 days', 'Milestone', '−6 kg', 'In 14 weeks, bodyweight only', 'No gym, no kit, kids at home. 25 minutes on the living room floor, 4 times a week.', '#FF7A59', '#FFFFFF', [0, 1], 'fat']
+    ];
+    const sel = P.filter(x => tab === 1 || (tab === 0 && x[13] === 'muscle') || (tab === 2 && x[12].includes(2)) || (tab === 3 && x[12].includes(3)));
+    const list = (tab === 0 ? P.filter(x => x[13] === 'muscle').concat(P.filter(x => x[13] !== 'muscle')) : sel).slice(0, 3);
+    const RE = [['Me too', '#ECE8FF', '#4B32C9', '#D3CBFA'], ['Inspired', '#FFF2D6', '#8A5300', '#FFD98A'], ['High five', '#DDF7EF', '#0B5C4C', '#9FE3D1']];
+    const posts = list.map((x, k) => {
+      const [name, ini, c, coach, goal, meta, kind, big, small, text, bg, fg] = x;
+      return {
+        name, ini, coach, goal, meta: meta + ' · ' + ['2 h ago', '5 h ago', 'Yesterday'][k], kind, big, small, text,
+        av: 'width: 40px; height: 40px; flex: none; border-radius: 20px; display: flex; align-items: center; justify-content: center; font-size: 16px; font-weight: 900; color: #FFFFFF; background: ' + c + ';',
+        tag: 'padding: 4px 9px; border-radius: 10px; background: #F1EEFC; font-size: 11px; font-weight: 900; color: #4B32C9;',
+        hero: 'margin: 10px 14px 0; display: flex; align-items: center; gap: 12px; padding: 12px 14px 12px 8px; border-radius: 20px; background: ' + bg + '; color: ' + fg + ';',
+        reacts: RE.map(([label, tint, deep, sh], j) => {
+          const key = name + j, on = !!r[key], n = [24, 9, 41, 17][k % 4] * (j + 1) % 53 + 3 + (on ? 1 : 0);
+          return {
+            label, on, n: String(n),
+            style: 'flex: 1; height: 40px; border-radius: 14px; border: 0; font-family: inherit; font-size: 13px; font-weight: 900; cursor: pointer; ' + (on ? 'background: ' + deep + '; color: #FFFFFF; box-shadow: 0 3px 0 #1D1A33;' : 'background: ' + tint + '; color: ' + deep + '; box-shadow: 0 3px 0 ' + sh + ';'),
+            tap: () => { this.setState({ r: { ...r, [key]: !on } }); if (!on && j === 0) this.show({ k: 'coach', h: 'Same goal as ' + name, d: 'I’ll show you more wins like this one', a: 'Undo' }); }
+          };
+        })
+      };
+    });
+    return {
+      ...this.tv(), posts,
+      intro: tab === 0 ? 'Wins from people with your goal and kit. If they did it, you can too.' : tab === 2 ? 'Everyone misses days. These people came back.' : tab === 3 ? 'First pull-up, first 5 km, first week done.' : 'Real wins from people training with Fuelift.',
+      tabs: TABS.map((label, i) => ({ label, on: tab === i, pick: () => this.setState({ tab: i }), style: 'height: 40px; padding: 0 14px; flex: none; border-radius: 14px; border: 0; font-family: inherit; font-size: 13px; font-weight: 900; cursor: pointer; ' + (tab === i ? 'background: #1D1A33; color: #FFFFFF; box-shadow: 0 3px 0 #000000;' : 'background: #FFFFFF; color: #3B3756; box-shadow: 0 3px 0 #E6E1FA;') })),
+      share: () => this.show({ k: 'success', h: 'Pick a win to share', d: 'You choose what others see. Body data stays private.' }),
+      undo: () => { clearTimeout(this.t); this.setState({ toast: null, r: {} }); }
+    };
+  }
+}
+</script>

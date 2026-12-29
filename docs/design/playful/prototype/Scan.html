@@ -1,0 +1,66 @@
+Scan food
+<x-dc>
+@@ROOT@@
+  <div style="position: absolute; inset: 0 0 auto 0; height: 470px; background: #1D1A33; overflow: hidden">
+    <svg width="390" height="470" viewBox="0 0 390 470" role="img" aria-label="Camera view of a bowl of chicken and rice" style="position: absolute; inset: 0">
+      <circle cx="195" cy="250" r="150" fill="#2A2650"></circle>
+      <path d="M70 120v-30a12 12 0 0 1 12-12h30M278 78h30a12 12 0 0 1 12 12v30M320 330v30a12 12 0 0 1-12 12h-30M112 372H82a12 12 0 0 1-12-12v-30" fill="none" stroke="#C6F432" stroke-width="6" stroke-linecap="round"></path>
+    </svg>
+    <div style="position: absolute; left: 75px; top: 105px; width: 240px; height: 240px"><dc-import name="FoodPlate" dish="bowl" hint-size="240px,240px"></dc-import></div>
+    <sc-for list="{{tags}}" as="g" hint-placeholder-count="3">
+      <div style="{{g.pos}}"><span style="width: 10px; height: 10px; border-radius: 5px; background: #C6F432; box-shadow: 0 0 0 3px rgba(198,244,50,0.35)"></span><span style="padding: 5px 9px; border-radius: 10px; background: #FFFFFF; color: #1D1A33; font-size: 12px; font-weight: 900; white-space: nowrap">{{g.t}}</span></div>
+    </sc-for>
+    <a href="Nutrition.dc.html" aria-label="Close scanner" class="press" style="position: absolute; left: 16px; top: 50px; width: 44px; height: 44px; border-radius: 14px; background: #FFFFFF; color: #1D1A33; display: flex; align-items: center; justify-content: center; box-shadow: 0 4px 0 #000000">
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"></path></svg>
+    </a>
+    <span style="position: absolute; left: 0; right: 0; top: 60px; text-align: center; color: #FFFFFF; font-size: 15px; font-weight: 900">Point at your plate</span>
+  </div>
+  <div style="position: absolute; left: 0; right: 0; bottom: 0; background: #F5F3FF; border-radius: 32px 32px 0 0; padding: 14px 20px 30px; display: flex; flex-direction: column; gap: 12px">
+    <div style="align-self: center; width: 44px; height: 5px; border-radius: 3px; background: #D3CBFA"></div>
+    <div style="display: flex; align-items: center; gap: 12px">
+      <div style="flex: 1; display: flex; flex-direction: column">
+        <span style="font-size: 13px; font-weight: 800; color: #0B7F68">Looks like</span>
+        <span style="font-size: 22px; font-weight: 900">Chicken rice bowl</span>
+      </div>
+      <span style="padding: 6px 10px; border-radius: 12px; background: #DDF7EF; color: #0B7F68; font-size: 13px; font-weight: 900">Good match</span>
+    </div>
+    <div role="radiogroup" aria-label="Portion size" style="display: flex; gap: 8px">
+      <sc-for list="{{sizes}}" as="s" hint-placeholder-count="3">
+        <button role="radio" aria-checked="{{s.on}}" onClick="{{s.pick}}" class="press" style="{{s.style}}">{{s.label}}</button>
+      </sc-for>
+    </div>
+    <div style="display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px">
+      <div style="background: #FFE9E2; border-radius: 16px; padding: 8px; text-align: center"><div style="font-size: 18px; font-weight: 900">{{kcal}}</div><div style="font-size: 11px; font-weight: 800; color: #8A2E12">kcal</div></div>
+      <div style="background: #ECE8FF; border-radius: 16px; padding: 8px; text-align: center"><div style="font-size: 18px; font-weight: 900">{{p}} g</div><div style="font-size: 11px; font-weight: 800; color: #4B32C9">protein</div></div>
+      <div style="background: #FFF2D6; border-radius: 16px; padding: 8px; text-align: center"><div style="font-size: 18px; font-weight: 900">{{c}} g</div><div style="font-size: 11px; font-weight: 800; color: #8A5300">carbs</div></div>
+    </div>
+    <div style="display: flex; gap: 10px">
+      <button onClick="{{wrong}}" class="press" style="height: 56px; padding: 0 16px; border-radius: 18px; border: 0; background: #ECE8FF; color: #4B32C9; font-family: inherit; font-weight: 900; font-size: 15px; cursor: pointer; box-shadow: 0 4px 0 #D3CBFA">Not this</button>
+      <button onClick="{{add}}" class="press" style="flex: 1; height: 56px; border-radius: 18px; border: 0; background: #C6F432; color: #1D1A33; font-family: inherit; font-weight: 900; font-size: 17px; cursor: pointer; box-shadow: 0 5px 0 #8FBF12">Add to lunch</button>
+    </div>
+  </div>
+  @@TOAST@@
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+  constructor(p) { super(p); this.state = { size: 1, toast: null }; }
+@@TOASTJS@@
+  renderVals() {
+    const m = [0.7, 1, 1.4][this.state.size];
+    const sizes = ['Small', 'Regular', 'Large'].map((label, i) => ({
+      label, on: this.state.size === i,
+      style: 'flex: 1; height: 46px; border-radius: 14px; border: 0; font-family: inherit; font-size: 14px; font-weight: 900; cursor: pointer; ' + (this.state.size === i ? 'background: #17B897; color: #0B2E27; box-shadow: 0 4px 0 #0E8E74;' : 'background: #FFFFFF; color: #1D1A33; box-shadow: 0 4px 0 #E3DEF7;'),
+      pick: () => this.setState({ size: i })
+    }));
+    const r = (v) => String(Math.round(v * m));
+    return {
+      tags: [['Chicken', 150, 'left: 226px; top: 196px;'], ['Broccoli', 80, 'left: 40px; top: 232px;'], ['Rice', 180, 'left: 150px; top: 318px;']].map(([n, g, pos]) => ({ t: n + ' · ' + r(g) + ' g', pos: 'position: absolute; display: flex; align-items: center; gap: 6px; ' + pos })),
+      ...this.tv(), sizes, kcal: r(640), p: r(48), c: r(70),
+      add: () => this.show({ k: 'success', h: 'Added to lunch', d: '+' + r(48) + ' g protein', a: 'Undo' }),
+      wrong: () => this.show({ k: 'coach', h: 'Tell us what it is', d: 'Search or type the meal name' }),
+      undo: () => { clearTimeout(this.t); this.setState({ toast: null }); }
+    };
+  }
+}
+</script>

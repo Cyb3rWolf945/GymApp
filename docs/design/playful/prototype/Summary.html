@@ -1,0 +1,88 @@
+Workout done
+<x-dc>
+@@ROOT@@
+  <div style="background: #6A4DF4; color: #FFFFFF; border-radius: 0 0 36px 36px; padding: 52px 20px 22px; display: flex; flex-direction: column; align-items: center; gap: 6px; position: relative; overflow: hidden">
+    <svg class="conf" width="390" height="300" viewBox="0 0 390 300" aria-hidden="true" style="position: absolute; left: 0; top: 0"><rect x="40" y="70" width="10" height="18" rx="3" fill="#C6F432" transform="rotate(20 45 79)"></rect><rect x="320" y="60" width="10" height="18" rx="3" fill="#FF7A59" transform="rotate(-25 325 69)"></rect><circle cx="90" cy="180" r="6" fill="#FFB830"></circle><rect x="300" y="190" width="10" height="18" rx="3" fill="#17B897" transform="rotate(35 305 199)"></rect><circle cx="350" cy="130" r="5" fill="#C6F432"></circle><circle cx="30" cy="140" r="5" fill="#FFFFFF"></circle><rect x="250" y="40" width="8" height="14" rx="3" fill="#FFFFFF" transform="rotate(10 254 47)"></rect></svg>
+    <div style="display: flex; align-items: flex-end; gap: 4px; width: 100%; position: relative">
+      <button onClick="{{poke}}" aria-label="High five Kett" style="position: relative; width: 140px; height: 146px; flex: none; border: 0; padding: 0; background: transparent; cursor: pointer">
+        <dc-import name="Mascot" kind="kett" mood="{{mood}}" hint-size="140px,146px"></dc-import>
+        <svg class="pop" width="46" height="46" viewBox="0 0 120 120" aria-hidden="true" style="position: absolute; right: -6px; bottom: 6px">
+          <path d="M38 26h44v22a22 22 0 0 1-44 0z" fill="#FFB830"></path>
+          <path d="M38 32H26v6a12 12 0 0 0 12 12M82 32h12v6a12 12 0 0 1-12 12" fill="none" stroke="#FFB830" stroke-width="8" stroke-linecap="round"></path>
+          <rect x="54" y="70" width="12" height="14" fill="#D68E00"></rect><rect x="40" y="84" width="40" height="14" rx="5" fill="#1D1A33"></rect>
+        </svg>
+      </button>
+      <div aria-live="polite" class="{{bubCls}}" style="flex: 1; margin-bottom: 40px; padding: 12px 14px; border-radius: 20px 20px 20px 6px; background: #FFFFFF; color: #1D1A33; box-shadow: 0 5px 0 #4B32C9">
+        <div style="font-size: 17px; font-weight: 900; line-height: 1.25">{{say}}</div>
+        <div style="font-size: 12px; font-weight: 800; color: #5E5A78; margin-top: 3px">{{sayLow}}</div>
+      </div>
+    </div>
+    <h1 style="margin: 0; font-size: 32px; font-weight: 900; position: relative">Workout done!</h1>
+    <span style="font-size: 15px; font-weight: 800; color: #E4DEFF; position: relative">Upper Push · Wednesday 30 Dec</span>
+    <span style="display: flex; align-items: center; gap: 6px; padding: 6px 14px; border-radius: 14px; background: #FFFFFF; color: #C2410C; font-size: 14px; font-weight: 900; position: relative; box-shadow: 0 4px 0 #4B32C9">
+      <svg width="16" height="16" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2c1 4 6 6 6 12a6 6 0 0 1-12 0c0-3 2-5 3-7 1 2 2 3 3 3 0-3-1-5 0-8z" fill="#FF7A59"></path></svg>
+      New streak started: 1 day
+    </span>
+  </div>
+  <div style="display: flex; flex-direction: column; gap: 12px; padding: 16px 20px 0">
+    <div style="display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px">
+      <sc-for list="{{stats}}" as="t" hint-placeholder-count="4">
+        <div style="{{t.box}}"><span style="font-size: 11px; font-weight: 800; color: {{t.lc}}">{{t.l}}</span><span style="font-size: 17px; font-weight: 900">{{t.v}}</span></div>
+      </sc-for>
+    </div>
+    <div style="background: #FFFFFF; border-radius: 22px; padding: 12px 14px; display: flex; flex-direction: column; gap: 8px; box-shadow: 0 4px 0 #E6E1FA">
+      <span style="display: flex; justify-content: space-between; align-items: baseline"><span style="font-size: 16px; font-weight: 900">Your effort</span><span style="font-size: 20px; font-weight: 900">{{effort}}<span style="font-size: 13px; color: #6E6A8A">/10</span></span></span>
+      <div role="meter" aria-label="Effort" aria-valuenow="{{effort}}" aria-valuemin="0" aria-valuemax="10" style="display: flex; gap: 4px">
+        <sc-for list="{{segs}}" as="g" hint-placeholder-count="10"><span style="{{g}}"></span></sc-for>
+      </div>
+      <span style="font-size: 12px; font-weight: 800; color: #5E5A78">{{effortNote}}</span>
+    </div>
+    <div style="background: #FFFFFF; border-radius: 22px; padding: 14px; display: flex; flex-direction: column; gap: 10px; box-shadow: 0 4px 0 #E6E1FA">
+      <span style="font-size: 16px; font-weight: 900">How did it feel?</span>
+      <div style="display: flex; gap: 8px">
+        <sc-for list="{{feels}}" as="f" hint-placeholder-count="4">
+          <button onClick="{{f.pick}}" aria-pressed="{{f.on}}" class="press" style="{{f.style}}">{{f.label}}</button>
+        </sc-for>
+      </div>
+    </div>
+  </div>
+  <div style="position: absolute; left: 20px; right: 20px; bottom: 30px; display: flex; gap: 10px">
+    <button onClick="{{share}}" class="press" style="height: 58px; padding: 0 18px; border-radius: 18px; border: 0; background: #ECE8FF; color: #4B32C9; font-family: inherit; font-weight: 900; font-size: 15px; cursor: pointer; display: flex; align-items: center; gap: 8px; box-shadow: 0 4px 0 #D3CBFA">
+      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 15V3M7 8l5-5 5 5M5 13v6a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-6"></path></svg>
+      Post win
+    </button>
+    <a href="Main.dc.html" class="press" style="flex: 1; height: 58px; border-radius: 18px; background: #C6F432; color: #1D1A33; text-decoration: none; font-weight: 900; font-size: 18px; display: flex; align-items: center; justify-content: center; box-shadow: 0 5px 0 #8FBF12">Done</a>
+  </div>
+  @@TOAST@@
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+  constructor(p) { super(p); this.state = { feel: -1, toast: null, hi: 0 }; }
+@@TOASTJS@@
+  renderVals() {
+    const feels = ['Too easy', 'Easy', 'Just right', 'Hard'].map((label, i) => ({
+      label, on: this.state.feel === i,
+      style: 'flex: 1; height: 46px; border-radius: 14px; border: 0; font-family: inherit; font-size: 13px; font-weight: 900; cursor: pointer; ' + (this.state.feel === i ? 'background: #6A4DF4; color: #FFFFFF; box-shadow: 0 4px 0 #4B32C9;' : 'background: #F5F3FF; color: #1D1A33; box-shadow: 0 4px 0 #E3DEF7;'),
+      pick: () => { this.setState({ feel: i }); this.show({ k: 'coach', h: 'Thanks, noted', d: i === 3 ? 'Next week eases off a little' : i < 2 ? 'Next week gets a bit harder' : 'Keeping you on track' }); }
+    }));
+    const f = this.state.feel, hi = this.state.hi;
+    const LINES = [
+      ['happy', 'Too easy? Then 2.5 kg more next time.', 'I’ll make next week a bit harder.'],
+      ['happy', 'Smooth! A small step up next week.', 'You had more in the tank.'],
+      ['cheer', 'Sweet spot! That’s how you grow.', 'Same plan, a little heavier.'],
+      ['happy', 'Tough one, and you still finished.', 'Eat well and sleep well tonight.']
+    ];
+    const HI = ['High five!', 'You lifted a small car today.', 'Bench PR. Say it louder!'];
+    const cur = hi ? ['cheer', HI[(hi - 1) % HI.length], '12.9 t lifted. That’s 3 more t than last week.'] : f < 0 ? ['cheer', 'New best on bench! 65 kg × 8.', 'How did it feel? Tell me below.'] : LINES[f];
+    const effort = f < 0 ? 8 : [5, 6, 8, 9][f];
+    const SEG = ['#C6F432', '#C6F432', '#C6F432', '#E3EF3A', '#FFD84D', '#FFB830', '#FF9C59', '#FF7A59', '#F25C3B', '#D9532F'];
+    const stats = [['Time', '51:20', 0], ['Lifted', '12.9 t', 0], ['Sets', '22/22', 0], ['Best', '65 kg', 1]].map(([l, v, b]) => ({ l, v, lc: b ? '#8A5300' : '#6E6A8A', box: 'border-radius: 18px; padding: 10px; display: flex; flex-direction: column; ' + (b ? 'background: #FFF2D6; box-shadow: 0 4px 0 #FFD98A;' : 'background: #FFFFFF; box-shadow: 0 4px 0 #E6E1FA;') }));
+    return { ...this.tv(), feels,
+      mood: cur[0], say: cur[1], sayLow: cur[2], bubCls: (hi + f) % 2 ? 'pop' : 'toast',
+      poke: () => this.setState({ hi: hi + 1 }),
+      stats, effort: String(effort), effortNote: f < 0 ? '+6% more weight than last Upper Push. Tell me how it felt.' : effort >= 9 ? 'Max effort. Tomorrow is a rest day for a reason.' : effort >= 7 ? 'Hard but doable. The best zone for gains.' : 'Room to push. Next week asks a bit more.',
+      segs: SEG.map((c, i) => 'flex: 1; height: 14px; border-radius: 5px; background: ' + (i < effort ? c : '#F1EEFC') + ';'), share: () => this.show({ k: 'success', h: 'Posted to the Community', d: 'People with your goal will see your bench best', a: 'Undo' }), undo: () => {} };
+  }
+}
+</script>

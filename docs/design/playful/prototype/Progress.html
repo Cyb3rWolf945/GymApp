@@ -1,0 +1,103 @@
+Progress
+<x-dc>
+@@ROOT@@
+  <div style="display: flex; flex-direction: column; gap: 12px; padding: 54px 20px 0">
+    <h1 style="margin: 0; font-size: 30px; font-weight: 900">Progress</h1>
+    <div style="background: #FF7A59; color: #1D1A33; border-radius: 28px; padding: 14px; display: flex; flex-direction: column; gap: 10px; box-shadow: 0 6px 0 #D9532F">
+      <div style="display: flex; align-items: center; gap: 12px">
+        <svg width="44" height="44" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2c1 4 6 6 6 12a6 6 0 0 1-12 0c0-3 2-5 3-7 1 2 2 3 3 3 0-3-1-5 0-8z" fill="#FFFFFF" fill-opacity="0.55"></path><path d="M11 7l2 4-2 2 2 4" fill="none" stroke="#1D1A33" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"></path></svg>
+        <div style="flex: 1; display: flex; flex-direction: column">
+          <span style="font-size: 24px; font-weight: 900; line-height: 1.1">Streak ended</span>
+          <span style="font-size: 13px; font-weight: 800; color: #4A1C0F">12 days, lost on Tue 29. Best: 19.</span>
+        </div>
+        <span style="padding: 6px 10px; border-radius: 12px; background: #FFFFFF; font-size: 13px; font-weight: 900">December</span>
+      </div>
+      <div style="background: #FFFFFF; border-radius: 20px; padding: 10px; display: flex; flex-direction: column; gap: 6px">
+        <div style="display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 5px; text-align: center; font-size: 11px; font-weight: 900; color: #6E6A8A">
+          <span>M</span><span>T</span><span>W</span><span>T</span><span>F</span><span>S</span><span>S</span>
+        </div>
+        <div role="img" aria-label="December: 15 workouts done, 2 missed, on the 16th and 29th" style="display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 5px">
+          <sc-for list="{{cal}}" as="d" hint-placeholder-count="35">
+            <div style="{{d.style}}">
+              <sc-if value="{{d.x}}" hint-placeholder-val="{{ false }}">
+                <svg width="38" height="38" viewBox="0 0 38 38" aria-hidden="true" style="position: absolute; left: 50%; top: 50%; margin: -19px 0 0 -19px"><path d="M12 12l14 14M26 12L12 26" stroke="#FF9C80" stroke-width="2.6" stroke-linecap="round"></path></svg>
+              </sc-if>
+              <span style="position: relative">{{d.n}}</span>
+            </div>
+          </sc-for>
+        </div>
+        <div style="display: flex; gap: 12px; flex-wrap: wrap; font-size: 11px; font-weight: 800; color: #5E5A78; padding-top: 2px">
+          <span style="display: flex; align-items: center; gap: 4px"><span style="width: 10px; height: 10px; border-radius: 5px; background: #6A4DF4"></span>Done</span>
+          <span style="display: flex; align-items: center; gap: 4px"><span style="width: 10px; height: 10px; border-radius: 5px; background: #1D1A33"></span>Missed</span>
+          <span style="display: flex; align-items: center; gap: 4px"><span style="width: 10px; height: 10px; border-radius: 5px; border: 2px solid #D3CBFA; box-sizing: border-box"></span>Planned</span>
+          <span style="display: flex; align-items: center; gap: 4px"><span style="width: 10px; height: 10px; border-radius: 5px; background: #C6F432"></span>Today</span>
+        </div>
+      </div>
+    </div>
+
+    <a href="Body.dc.html" class="press" style="display: flex; align-items: center; gap: 14px; background: #6A4DF4; color: #FFFFFF; border-radius: 24px; padding: 12px 14px; text-decoration: none; box-shadow: 0 5px 0 #4B32C9">
+      <div style="width: 40px; height: 80px; flex: none; margin: -6px 0"><dc-import name="BodyFig" kg="78" fat="18" muscle="50" heat="push" tone="white" hint-size="40px,80px"></dc-import></div>
+      <span style="flex: 1; display: flex; flex-direction: column"><span style="font-size: 18px; font-weight: 900">Your 3D body</span><span style="font-size: 13px; font-weight: 800; color: #E4DEFF">78.4 kg · 18% fat · chest trained most</span></span>
+      <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 5l7 7-7 7"></path></svg>
+    </a>
+
+    <div style="background: #FFFFFF; border-radius: 26px; padding: 12px 16px; display: flex; flex-direction: column; gap: 6px; box-shadow: 0 5px 0 #E6E1FA">
+      <div style="display: flex; justify-content: space-between; align-items: center">
+        <div style="display: flex; flex-direction: column">
+          <span style="font-size: 12px; font-weight: 800; color: #6E6A8A">Body weight</span>
+          <span style="font-size: 24px; font-weight: 900; line-height: 1.1">78.4 kg <span style="font-size: 14px; color: #0B7F68">−1.8</span></span>
+        </div>
+        <div role="group" aria-label="Range" style="display: flex; background: #F1EEFC; border-radius: 14px; padding: 3px">
+          <sc-for list="{{ranges}}" as="r" hint-placeholder-count="3">
+            <button onClick="{{r.pick}}" aria-pressed="{{r.on}}" style="{{r.style}}">{{r.label}}</button>
+          </sc-for>
+        </div>
+      </div>
+      <svg width="318" height="70" viewBox="0 0 326 86" role="img" aria-label="Weight trending down">
+        <path d="{{area}}" fill="#ECE8FF"></path>
+        <path d="{{line}}" fill="none" stroke="#6A4DF4" stroke-width="4" stroke-linejoin="round" stroke-linecap="round"></path>
+        <circle cx="320" cy="{{endY}}" r="7" fill="#C6F432" stroke="#1D1A33" stroke-width="3"></circle>
+      </svg>
+    </div>
+  </div>
+  @@TAB:progress@@
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+  constructor(p) { super(p); this.state = { range: '3M' }; }
+  renderVals() {
+    const range = this.state.range;
+    const base = 'position: relative; aspect-ratio: 1; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 13px; font-weight: 900; box-sizing: border-box;';
+    const cal = [];
+    for (let i = 0; i < 35; i++) {
+      const dow = i % 7; const day = i === 0 ? 30 : i <= 31 ? i : i - 31; const inDec = i >= 1 && i <= 31;
+      const planned = [0, 1, 2, 4].includes(dow);
+      let k = 'rest';
+      if (!inDec) k = 'out';
+      else if (day === 30) k = 'today';
+      else if (day === 16 || day === 29) k = 'missed';
+      else if (day < 30) k = planned ? 'done' : 'rest';
+      else k = planned ? 'plan' : 'rest';
+      const look = {
+        done: 'background: #6A4DF4; color: #FFFFFF; box-shadow: 0 3px 0 #4B32C9;',
+        missed: 'background: #1D1A33; color: #FFB3A1; text-decoration: line-through;',
+        today: 'background: #C6F432; color: #1D1A33; box-shadow: 0 3px 0 #8FBF12;',
+        plan: 'border: 2.5px solid #D3CBFA; color: #4B32C9;',
+        rest: 'color: #6E6A8A;',
+        out: 'color: #8C88A6;'
+      };
+      cal.push({ n: day, x: k === 'missed', style: base + look[k] });
+    }
+    const series = { '1M': [40, 42, 38, 36, 37, 34, 30, 28], '3M': [16, 22, 20, 30, 34, 40, 46, 52], '1Y': [10, 8, 20, 26, 30, 44, 50, 56] }[range];
+    const pts = series.map((y, i) => [6 + i * 44.857, y + 14]);
+    const line = 'M' + pts.map(p => p[0].toFixed(1) + ' ' + p[1]).join(' L');
+    const ranges = ['1M', '3M', '1Y'].map(label => ({
+      label, on: label === range,
+      style: 'height: 36px; min-width: 44px; padding: 0 8px; border-radius: 11px; border: 0; font-family: inherit; font-size: 13px; font-weight: 900; cursor: pointer; ' + (label === range ? 'background: #1D1A33; color: #FFFFFF;' : 'background: transparent; color: #5E5A78;'),
+      pick: () => this.setState({ range: label })
+    }));
+    return { cal, ranges, line, area: line + ' L320 86 L6 86 Z', endY: String(pts[pts.length - 1][1]) };
+  }
+}
+</script>

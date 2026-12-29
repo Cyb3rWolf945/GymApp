@@ -1,0 +1,63 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Toast</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Nunito:wght@600;700;800;900&display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+</style>
+</helmet>
+<div role="status" class="toast" style="{{box}}">
+  <div style="display: flex; align-items: center; gap: 12px; padding: 12px 12px 14px 12px">
+    <div class="pop" style="{{tile}}">
+      <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="{{path}}"></path></svg>
+    </div>
+    <div style="flex: 1; display: flex; flex-direction: column; gap: 1px; min-width: 0">
+      <span style="font-size: 16px; font-weight: 900; color: #1D1A33">{{heading}}</span>
+      <span style="font-size: 13px; font-weight: 700; color: #5E5A78">{{detail}}</span>
+    </div>
+    <sc-if value="{{hasAction}}" hint-placeholder-val="{{ true }}">
+      <button onClick="{{onAction}}" class="press" style="{{btn}}">{{actionLabel}}</button>
+    </sc-if>
+  </div>
+  <sc-if value="{{timer}}" hint-placeholder-val="{{ true }}">
+    <div class="timer" style="{{bar}}"></div>
+  </sc-if>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"kind":{"editor":"enum","options":["success","record","coach","swap","missed","error","offline"],"default":"success"},"heading":{"editor":"text","default":"Lunch logged"},"detail":{"editor":"text","default":"+48 g protein · 134 g to go"},"actionLabel":{"editor":"text","default":"Undo"},"timer":{"editor":"boolean","default":true},"onAction":{"editor":null},"$preview":{"width":358,"height":84}}'>
+class Component extends DCLogic {
+  renderVals() {
+    const K = {
+      success: ['#C6F432', '#1D1A33', '#8FBF12', 'M5 12.5l4.5 4.5L19 7.5'],
+      record: ['#FFB830', '#1D1A33', '#D68E00', 'M7 4h10v4a5 5 0 0 1-10 0zM7 6H4v1a3 3 0 0 0 3 3M17 6h3v1a3 3 0 0 1-3 3M12 13v4M8 20h8'],
+      coach: ['#6A4DF4', '#FFFFFF', '#4B32C9', 'M12 3l2.2 5.3L19.5 10l-5.3 2.2L12 17.5l-2.2-5.3L4.5 10l5.3-1.7z'],
+      swap: ['#6A4DF4', '#FFFFFF', '#4B32C9', 'M4 8h14l-3-3M20 16H6l3 3'],
+      missed: ['#FFE1DC', '#B42318', '#F3B4AA', 'M12 3c1 4 6 6 6 11a6 6 0 0 1-12 0c0-3 2-5 3-7M11 9l2 3-2 2 2 3'],
+      error: ['#B42318', '#FFFFFF', '#7A160F', 'M12 8v5M12 16.5h.01M10.3 3.9L2.5 18a2 2 0 0 0 1.7 3h15.6a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0z'],
+      offline: ['#3B9BFF', '#FFFFFF', '#1F6FD1', 'M4 9a12 12 0 0 1 16 0M7.5 12.5a7 7 0 0 1 9 0M12 17h.01']
+    };
+    const [bg, fg, deep, path] = K[this.props.kind] || K.success;
+    const label = this.props.actionLabel ?? 'Undo';
+    return {
+      path,
+      heading: this.props.heading ?? 'Lunch logged',
+      detail: this.props.detail ?? '+48 g protein · 134 g to go',
+      actionLabel: label, hasAction: !!label, onAction: this.props.onAction,
+      timer: this.props.timer ?? true,
+      box: 'position: relative; width: 100%; box-sizing: border-box; background: #FFFFFF; border-radius: 24px; overflow: hidden; font-family: Nunito, system-ui, sans-serif; border: 2.5px solid ' + deep + '; box-shadow: 0 5px 0 ' + deep + ', 0 16px 32px rgba(29,26,51,0.18);',
+      tile: 'width: 46px; height: 46px; flex: none; border-radius: 15px; display: flex; align-items: center; justify-content: center; background: ' + bg + '; color: ' + fg + ';',
+      btn: 'height: 42px; padding: 0 14px; border-radius: 14px; border: 0; font-family: inherit; font-weight: 900; font-size: 14px; cursor: pointer; background: #1D1A33; color: #FFFFFF; box-shadow: 0 4px 0 #000000;',
+      bar: 'position: absolute; left: 0; bottom: 0; height: 5px; width: 100%; background: ' + bg + '; transform-origin: left; transform: scaleX(0);'
+    };
+  }
+}
+</script>
+</body>
+</html>

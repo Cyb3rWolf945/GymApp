@@ -1,0 +1,111 @@
+Food
+<x-dc>
+<div style="position: relative; width: 390px; height: 844px; box-sizing: border-box; background: #F5F3FF; color: #1D1A33; font-family: Nunito, system-ui, sans-serif; overflow: hidden">
+  <div style="display: flex; flex-direction: column; gap: 14px; padding: 54px 20px 0">
+    <div style="display: flex; justify-content: space-between; align-items: center">
+      <h1 style="margin: 0; font-size: 30px; font-weight: 900">Food</h1>
+      <a href="Scan.dc.html" class="press" style="height: 46px; padding: 0 16px; border-radius: 16px; background: #DDF7EF; color: #0B2E27; text-decoration: none; font-weight: 900; font-size: 15px; display: flex; align-items: center; gap: 8px; box-shadow: 0 4px 0 #9FE3D1">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#0B7F68" stroke-width="2.6" stroke-linecap="round" aria-hidden="true"><path d="M4 8V5a1 1 0 0 1 1-1h3M16 4h3a1 1 0 0 1 1 1v3M20 16v3a1 1 0 0 1-1 1h-3M8 20H5a1 1 0 0 1-1-1v-3M7 12h10"></path></svg>
+        Scan food
+      </a>
+    </div>
+
+    <div style="background: #17B897; color: #0B2E27; border-radius: 28px; padding: 18px; display: flex; flex-direction: column; gap: 14px; box-shadow: 0 6px 0 #0E8E74; position: relative; overflow: hidden">
+      <svg width="160" height="160" viewBox="0 0 160 160" aria-hidden="true" style="position: absolute; right: -40px; top: -50px"><circle cx="80" cy="80" r="76" fill="#2AC7A6"></circle></svg>
+      <div style="display: flex; align-items: flex-end; justify-content: space-between; position: relative">
+        <div style="display: flex; flex-direction: column">
+          <span style="font-size: 13px; font-weight: 800; color: #0B3D33">Left for today</span>
+          <span class="{{numClass}}" style="font-size: 44px; font-weight: 900; line-height: 1">{{left}}</span>
+          <span style="font-size: 13px; font-weight: 800; color: #0B3D33">kcal of 2,380</span>
+        </div>
+        <span style="padding: 6px 12px; border-radius: 12px; background: #FFFFFF; color: #0E7A63; font-size: 13px; font-weight: 900">Training day</span>
+      </div>
+      <div style="display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; position: relative">
+        <sc-for list="{{macros}}" as="m" hint-placeholder-count="3">
+          <div style="background: #FFFFFF; color: #1D1A33; border-radius: 16px; padding: 10px; display: flex; flex-direction: column; gap: 6px">
+            <span style="font-size: 12px; font-weight: 800; color: #5E5A78">{{m.name}}</span>
+            <span style="font-size: 16px; font-weight: 900">{{m.val}}</span>
+            <div style="height: 8px; border-radius: 4px; background: #EFEDF7"><div style="{{m.bar}}"></div></div>
+          </div>
+        </sc-for>
+      </div>
+    </div>
+
+    <div style="display: flex; justify-content: space-between; align-items: baseline">
+      <h2 style="margin: 0; font-size: 19px; font-weight: 900">Your meals</h2>
+      <a href="Shopping.dc.html" style="font-size: 14px; font-weight: 800; text-decoration: none">Shopping list</a>
+    </div>
+
+    <div style="display: flex; flex-direction: column; gap: 10px">
+      <sc-for list="{{meals}}" as="m" hint-placeholder-count="4">
+        <div style="{{m.card}}">
+          <div style="{{m.icon}}">
+            <div style="width: 46px; height: 46px"><dc-import name="FoodPlate" dish="{{m.dish}}" shadow="{{m.no}}" hint-size="46px,46px"></dc-import></div>
+          </div>
+          <div style="flex: 1; display: flex; flex-direction: column; min-width: 0">
+            <span style="font-size: 12px; font-weight: 800; color: #6E6A8A">{{m.slot}}</span>
+            <a href="Recipe.dc.html" style="{{m.title}}">{{m.name}}</a>
+            <span style="font-size: 12px; font-weight: 700; color: #6E6A8A">{{m.info}}</span>
+          </div>
+          <button onClick="{{m.swap}}" aria-label="{{m.swapAria}}" class="press" style="width: 44px; height: 44px; flex: none; border-radius: 14px; border: 0; background: #ECE8FF; color: #4B32C9; display: flex; align-items: center; justify-content: center; cursor: pointer; box-shadow: 0 4px 0 #D3CBFA">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 8h13l-3-3M20 16H7l3 3"></path></svg>
+          </button>
+          <button onClick="{{m.toggle}}" aria-label="{{m.aria}}" class="{{m.cls}}" style="{{m.check}}">
+            <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"></path></svg>
+          </button>
+        </div>
+      </sc-for>
+    </div>
+  </div>
+
+  @@TOAST@@
+  @@TAB:food@@
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+  constructor(p) { super(p); this.state = { eaten: [true, true, false, false], pick: [0, 0, 0, 0], toast: null, prev: null }; }
+@@TOASTJS@@  renderVals() {
+    const { eaten, pick, toast, prev } = this.state;
+    const opts = [
+      [['Yogurt, oats & berries', 420, 32]],
+      [['Banana & peanut butter', 180, 6]],
+      [['Chicken rice bowl', 640, 48], ['Tuna pasta salad', 610, 45], ['Tofu teriyaki bowl', 630, 38]],
+      [['Salmon, potatoes & greens', 720, 44], ['Beef chilli & rice', 700, 46]]
+    ];
+    const slots = [['Breakfast · 08:00', '#FFB830', '#FFF2D6'], ['Snack · 10:30', '#FF7A59', '#FFE9E2'], ['Lunch · 13:00', '#3B9BFF', '#E2F0FF'], ['Dinner · 20:00', '#6A4DF4', '#ECE8FF']];
+    const cur = opts.map((o, i) => o[pick[i] % o.length]);
+    const kcal = cur.reduce((s, m, i) => s + (eaten[i] ? m[1] : 0), 0);
+    const prot = cur.reduce((s, m, i) => s + (eaten[i] ? m[2] : 0), 0);
+    const show = (t) => { this.setState({ prev: { eaten, pick } }); this.show({ k: t.kind === 'ok' ? 'success' : t.kind === 'swap' ? 'swap' : 'missed', h: t.title, d: t.sub, a: 'Undo' }); };
+    const meals = cur.map(([name, k, p], i) => {
+      const e = eaten[i];
+      return {
+        dish: /salmon|fish|cod/i.test(name) ? 'salmon' : /oat|yogurt|berr/i.test(name) ? 'oats' : /banana|peanut|apple/i.test(name) ? 'snack' : 'bowl', no: false,
+        slot: slots[i][0], name, c: slots[i][1], info: k + ' kcal · ' + p + ' g protein',
+        card: 'display: flex; align-items: center; gap: 10px; background: #FFFFFF; border-radius: 22px; padding: 10px; box-shadow: 0 5px 0 #E6E1FA;',
+        icon: 'width: 50px; height: 50px; flex: none; border-radius: 16px; display: flex; align-items: center; justify-content: center; background: ' + slots[i][2] + ';',
+        title: 'color: #1D1A33; text-decoration: none; font-size: 15px; font-weight: 900; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;' + (e ? ' color: #6E6A8A; text-decoration: line-through;' : ''),
+        check: 'width: 48px; height: 48px; flex: none; border-radius: 16px; display: flex; align-items: center; justify-content: center; cursor: pointer; ' + (e ? 'border: 0; background: #C6F432; color: #1D1A33; box-shadow: 0 4px 0 #8FBF12;' : 'border: 2.5px solid #DCD7F2; background: #FFFFFF; color: #B4AFCF; box-shadow: 0 4px 0 #DCD7F2;'),
+        cls: e ? 'press pop' : 'press',
+        aria: (e ? 'Eaten: ' : 'Mark as eaten: ') + name,
+        swapAria: 'Swap ' + name,
+        toggle: () => { const n = eaten.slice(); n[i] = !e; show(e ? { kind: 'undo', title: name + ' unchecked', sub: 'Back on your list' } : { kind: 'ok', title: 'Nice! ' + slots[i][0].split(' ·')[0] + ' logged', sub: '+' + p + ' g protein' }); this.setState({ eaten: n }); },
+        swap: () => { const n = pick.slice(); n[i] = n[i] + 1; const nx = opts[i][n[i] % opts[i].length]; show({ kind: 'swap', title: opts[i].length > 1 ? 'Swapped to ' + nx[0] : 'No other option yet', sub: opts[i].length > 1 ? 'Same macros, give or take' : 'Your coach adds more next week' }); this.setState({ pick: n }); }
+      };
+    });
+    const bar = (w, c) => 'width: ' + Math.min(100, Math.round(w)) + '%; height: 8px; border-radius: 4px; background: ' + c + ';';
+    const macros = [
+      { name: 'Protein', val: prot + ' g', bar: bar(prot / 160 * 100, '#6A4DF4') },
+      { name: 'Carbs', val: Math.round(kcal * 0.11) + ' g', bar: bar(kcal * 0.11 / 260 * 100, '#FFB830') },
+      { name: 'Fat', val: Math.round(kcal * 0.035) + ' g', bar: bar(kcal * 0.035 / 70 * 100, '#FF7A59') }
+    ];
+    return {
+      meals, macros,
+      left: (2380 - kcal).toLocaleString('en-US'), numClass: toast ? 'pop' : '',
+      ...this.tv(),
+      undo: () => { clearTimeout(this.t); this.setState({ ...(prev || {}), toast: null }); }
+    };
+  }
+}
+</script>

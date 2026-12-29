@@ -1,0 +1,169 @@
+Bench press how-to
+<x-dc>
+@@ROOT@@
+  @@BACK:Workout.dc.html|Back to workout|Bench press@@
+    <button onClick="{{fav}}" aria-pressed="{{saved}}" aria-label="Save exercise" class="press" style="{{favStyle}}"><svg width="22" height="22" viewBox="0 0 24 24" fill="{{favFill}}" stroke="currentColor" stroke-width="2.6" stroke-linejoin="round" aria-hidden="true"><path d="M12 20s-7-4.5-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 10c0 5.5-7 10-7 10z"></path></svg></button>
+  </div>
+  <div style="display: flex; gap: 6px; padding: 0 20px 0 72px">
+    <span style="padding: 4px 10px; border-radius: 10px; background: #ECE8FF; color: #4B32C9; font-size: 12px; font-weight: 900">Today 4 × 6–8</span>
+    <span style="padding: 4px 10px; border-radius: 10px; background: #FFF2D6; color: #8A5300; font-size: 12px; font-weight: 900">65 kg</span>
+    <span style="padding: 4px 10px; border-radius: 10px; background: #FFFFFF; color: #5E5A78; font-size: 12px; font-weight: 900; box-shadow: inset 0 0 0 2px #E3DEF7">Barbell</span>
+  </div>
+  <div style="position: relative; margin: 12px 20px 0; height: 216px; border-radius: 28px; background: #FFE9E2; overflow: hidden; box-shadow: 0 6px 0 #FFC9BD">
+    <svg width="350" height="216" viewBox="0 0 350 216" role="img" aria-label="{{demoAria}}" style="position: absolute; inset: 0">
+      <circle cx="300" cy="30" r="70" fill="#FFD9CE"></circle>
+      <rect x="0" y="196" width="350" height="20" fill="#FFD3C7"></rect>
+      <rect x="30" y="38" width="10" height="158" rx="5" fill="#8C88A6"></rect>
+      <path d="M40 56 h16 v10 h-16" fill="#8C88A6"></path>
+      <rect x="60" y="146" width="190" height="16" rx="8" fill="#1D1A33"></rect>
+      <rect x="86" y="162" width="12" height="34" rx="4" fill="#1D1A33"></rect><rect x="214" y="162" width="12" height="34" rx="4" fill="#1D1A33"></rect>
+      <path d="M196 136 L240 112 L246 186" fill="none" stroke="#4B32C9" stroke-width="20" stroke-linecap="round" stroke-linejoin="round"></path>
+      <rect x="238" y="182" width="28" height="12" rx="6" fill="#1D1A33"></rect>
+      <rect x="92" y="122" width="114" height="26" rx="13" fill="#6A4DF4"></rect>
+      <ellipse cx="136" cy="126" rx="26" ry="8" fill="{{chest}}"></ellipse>
+      <circle cx="76" cy="128" r="16" fill="#FFB830"></circle>
+      <path d="{{arm}}" fill="none" stroke="#6A4DF4" stroke-width="14" stroke-linecap="round" stroke-linejoin="round"></path>
+      <circle cx="{{bx}}" cy="{{by}}" r="30" fill="#FF7A59"></circle>
+      <circle cx="{{bx}}" cy="{{by}}" r="20" fill="none" stroke="#D9532F" stroke-width="3"></circle>
+      <circle cx="{{bx}}" cy="{{by}}" r="7" fill="#1D1A33"></circle>
+      <path d="{{cue}}" fill="none" stroke="#1D1A33" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"></path>
+    </svg>
+    <span style="position: absolute; left: 12px; top: 12px; padding: 6px 10px; border-radius: 12px; background: #FFFFFF; font-size: 13px; font-weight: 900; color: #1D1A33">{{phaseName}}</span>
+    <span style="position: absolute; right: 12px; top: 12px; padding: 6px 10px; border-radius: 12px; background: #1D1A33; font-size: 12px; font-weight: 900; color: #FFFFFF">{{tempo}}</span>
+    <div style="position: absolute; left: 12px; right: 12px; bottom: 10px; display: flex; align-items: center; gap: 10px">
+      <button onClick="{{toggle}}" aria-label="{{playAria}}" class="press" style="width: 44px; height: 44px; flex: none; border-radius: 15px; border: 0; background: #1D1A33; color: #C6F432; display: flex; align-items: center; justify-content: center; cursor: pointer; box-shadow: 0 4px 0 #000000">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="{{playIcon}}"></path></svg>
+      </button>
+      <div style="flex: 1; display: flex; gap: 6px">
+        <sc-for list="{{segs}}" as="g" hint-placeholder-count="3"><span style="{{g}}"></span></sc-for>
+      </div>
+    </div>
+  </div>
+  <div role="tablist" aria-label="Exercise info" style="display: flex; margin: 14px 20px 0; background: #FFFFFF; border-radius: 16px; padding: 4px; box-shadow: 0 4px 0 #E6E1FA">
+    <sc-for list="{{tabs}}" as="t" hint-placeholder-count="3">
+      <button role="tab" aria-selected="{{t.on}}" onClick="{{t.pick}}" style="{{t.style}}">{{t.label}}</button>
+    </sc-for>
+  </div>
+  <div style="padding: 12px 20px 0">
+    <sc-if value="{{isHow}}" hint-placeholder-val="{{ true }}">
+      <div style="display: flex; flex-direction: column; gap: 8px">
+        <sc-for list="{{steps}}" as="s" hint-placeholder-count="3">
+          <button onClick="{{s.pick}}" aria-current="{{s.on}}" style="{{s.row}}">
+            <span style="{{s.num}}">{{s.n}}</span>
+            <span style="display: flex; flex-direction: column; align-items: flex-start; text-align: left; min-width: 0"><span style="font-size: 15px; font-weight: 900">{{s.t}}</span><span style="font-size: 12px; font-weight: 700; color: #5E5A78">{{s.d}}</span></span>
+          </button>
+        </sc-for>
+        <div style="display: flex; align-items: center; gap: 8px; margin-top: 2px">
+          <div style="width: 60px; height: 60px; flex: none"><dc-import name="Mascot" kind="kett" mood="think" hint-size="60px,60px"></dc-import></div>
+          <div style="flex: 1; padding: 9px 12px; border-radius: 18px 18px 18px 6px; background: #ECE8FF; color: #4B32C9; font-size: 13px; font-weight: 900; line-height: 1.35">{{tip}}</div>
+        </div>
+        <div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px">
+          <sc-for list="{{avoid}}" as="a" hint-placeholder-count="2">
+            <div style="display: flex; align-items: center; gap: 8px; height: 46px; padding: 0 10px; border-radius: 16px; background: #FFFFFF; box-shadow: inset 0 0 0 2px #FFC9BD">
+              <span style="width: 26px; height: 26px; flex: none; border-radius: 13px; background: #FFE1DC; color: #B42318; display: flex; align-items: center; justify-content: center"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="4" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"></path></svg></span>
+              <span style="font-size: 12px; font-weight: 900; line-height: 1.25">{{a}}</span>
+            </div>
+          </sc-for>
+        </div>
+      </div>
+    </sc-if>
+    <sc-if value="{{isMus}}" hint-placeholder-val="{{ false }}">
+      <div style="display: flex; gap: 12px">
+        <div style="width: 120px; height: 250px; flex: none; border-radius: 24px; background: #FFFFFF; box-shadow: 0 4px 0 #E6E1FA; display: flex; align-items: center; justify-content: center">
+          <svg width="100" height="230" viewBox="0 0 100 230" role="img" aria-label="Front of body: chest worked most, triceps and front shoulders help">
+            <circle cx="50" cy="22" r="14" fill="#EFEDF7"></circle>
+            <rect x="12" y="48" width="14" height="76" rx="7" fill="#EFEDF7"></rect><rect x="74" y="48" width="14" height="76" rx="7" fill="#EFEDF7"></rect>
+            <rect x="30" y="118" width="18" height="100" rx="9" fill="#EFEDF7"></rect><rect x="52" y="118" width="18" height="100" rx="9" fill="#EFEDF7"></rect>
+            <path d="M24 44 Q50 36 76 44 L70 92 L72 122 L28 122 L30 92 Z" fill="#EFEDF7"></path>
+            <path d="M30 50 Q50 44 70 50 L66 72 Q50 78 34 72 Z" fill="#FF7A59"></path>
+            <circle cx="24" cy="50" r="8" fill="#FFB830"></circle><circle cx="76" cy="50" r="8" fill="#FFB830"></circle>
+            <rect x="12" y="62" width="14" height="24" rx="7" fill="#FFD27A"></rect><rect x="74" y="62" width="14" height="24" rx="7" fill="#FFD27A"></rect>
+          </svg>
+        </div>
+        <div style="flex: 1; display: flex; flex-direction: column; gap: 8px">
+          <sc-for list="{{muscles}}" as="m" hint-placeholder-count="3">
+            <div style="background: #FFFFFF; border-radius: 18px; padding: 10px 12px; display: flex; flex-direction: column; gap: 6px; box-shadow: 0 4px 0 #E6E1FA">
+              <span style="display: flex; justify-content: space-between"><span style="font-size: 15px; font-weight: 900">{{m.name}}</span><span style="font-size: 12px; font-weight: 900; color: #6E6A8A">{{m.role}}</span></span>
+              <span style="height: 10px; border-radius: 5px; background: #F1EEFC; overflow: hidden"><span style="{{m.bar}}"></span></span>
+            </div>
+          </sc-for>
+          <div style="padding: 10px 12px; border-radius: 18px; background: #DDF7EF; color: #0B2E27; font-size: 13px; font-weight: 900; line-height: 1.35">Chest last trained Mon 28. Fully recovered.</div>
+        </div>
+      </div>
+    </sc-if>
+    <sc-if value="{{isHist}}" hint-placeholder-val="{{ false }}">
+      <div style="display: flex; flex-direction: column; gap: 10px">
+        <div style="background: #FFFFFF; border-radius: 22px; padding: 12px 14px; box-shadow: 0 4px 0 #E6E1FA">
+          <span style="display: flex; justify-content: space-between; font-size: 13px; font-weight: 900; color: #5E5A78"><span>Top set, last 6 sessions</span><span style="color: #0B7F68">+10 kg</span></span>
+          <div style="display: flex; align-items: flex-end; gap: 8px; height: 120px; margin-top: 8px">
+            <sc-for list="{{hist}}" as="h" hint-placeholder-count="6">
+              <div style="flex: 1; display: flex; flex-direction: column; align-items: center; gap: 4px">
+                <span style="font-size: 11px; font-weight: 900">{{h.kg}}</span>
+                <span style="{{h.bar}}"></span>
+                <span style="font-size: 11px; font-weight: 800; color: #6E6A8A">{{h.d}}</span>
+              </div>
+            </sc-for>
+          </div>
+        </div>
+        <div style="display: flex; align-items: center; gap: 10px; padding: 10px 12px; border-radius: 20px; background: #FFF2D6; box-shadow: 0 4px 0 #FFE0A3">
+          <svg width="28" height="28" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 4h10v4a5 5 0 0 1-10 0zM12 13v4M8 20h8" fill="none" stroke="#D68E00" stroke-width="2.6" stroke-linecap="round"></path></svg>
+          <span style="flex: 1; font-size: 14px; font-weight: 900; color: #5A3600">Best: 62.5 kg × 8 on 21 Dec</span>
+        </div>
+        <div style="display: flex; align-items: center; gap: 8px">
+          <div style="width: 56px; height: 56px; flex: none"><dc-import name="Mascot" kind="kett" mood="cheer" hint-size="56px,56px"></dc-import></div>
+          <div style="flex: 1; padding: 9px 12px; border-radius: 18px 18px 18px 6px; background: #ECE8FF; color: #4B32C9; font-size: 13px; font-weight: 900; line-height: 1.35">Get 8 reps at 65 kg today and we try 67.5 kg next week.</div>
+        </div>
+      </div>
+    </sc-if>
+  </div>
+  <div style="position: absolute; left: 20px; right: 20px; bottom: 34px; display: flex; gap: 12px">
+    <button onClick="{{swap}}" class="press" style="height: 60px; padding: 0 20px; border-radius: 20px; border: 0; background: #FFFFFF; color: #4B32C9; font-family: inherit; font-weight: 900; font-size: 16px; cursor: pointer; box-shadow: 0 5px 0 #D3CBFA">Swap</button>
+    <a href="Workout.dc.html" class="press" style="flex: 1; height: 60px; border-radius: 20px; background: #C6F432; color: #1D1A33; text-decoration: none; display: flex; align-items: center; justify-content: center; font-weight: 900; font-size: 18px; box-shadow: 0 6px 0 #8FBF12">Start sets</a>
+  </div>
+  @@TOAST@@
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+  constructor(p) { super(p); this.state = { ph: 1, play: false, tab: 0, saved: false, toast: null }; }
+  componentDidMount() { this.iv = setInterval(() => { if (this.state.play) this.setState({ ph: (this.state.ph + 1) % 3 }); }, 1400); }
+@@TOASTJS@@
+  renderVals() {
+    const { ph, play, tab, saved } = this.state;
+    const POSE = [
+      { bx: 140, by: 52, arm: 'M128 128 L136 92 L140 58', cue: 'M60 61 h52', name: '1 · Set up', tempo: 'Eyes under the bar', chest: '#7E64FF' },
+      { bx: 142, by: 104, arm: 'M128 128 L104 112 L138 106', cue: 'M190 70 v30 M182 92 l8 8 8-8', name: '2 · Lower', tempo: '2 s down', chest: '#FF9C80' },
+      { bx: 140, by: 50, arm: 'M128 128 L136 92 L140 58', cue: 'M190 100 v-36 M182 72 l8-8 8 8', name: '3 · Press', tempo: '1 s up · breathe out', chest: '#FF7A59' }
+    ];
+    const P = POSE[ph];
+    const S = [['Set up', 'Eyes under the bar, feet flat, shoulder blades back.'], ['Lower', 'Bar to mid-chest in 2 s. Elbows at about 45°.'], ['Press', 'Drive up and slightly back. Breathe out.']];
+    const tips = ['Squeeze your shoulder blades like you hold a pencil between them.', 'Touch, don’t bounce. Keep your wrists straight over your elbows.', 'Push your feet into the floor as you press. It adds power.'];
+    const steps = S.map(([t, d], i) => ({
+      n: String(i + 1), t, d, on: i === ph,
+      pick: () => this.setState({ ph: i, play: false }),
+      row: 'display: flex; align-items: center; gap: 10px; min-height: 48px; padding: 4px 12px; border-radius: 18px; font-family: inherit; color: #1D1A33; cursor: pointer; background: #FFFFFF; ' + (i === ph ? 'border: 2.5px solid #6A4DF4; box-shadow: 0 4px 0 #6A4DF4;' : 'border: 2.5px solid transparent; box-shadow: 0 4px 0 #E6E1FA;'),
+      num: 'width: 30px; height: 30px; flex: none; border-radius: 10px; display: flex; align-items: center; justify-content: center; font-size: 15px; font-weight: 900; ' + (i === ph ? 'background: #6A4DF4; color: #FFFFFF;' : 'background: #ECE8FF; color: #4B32C9;')
+    }));
+    const tabStyle = (on) => 'flex: 1; height: 40px; border-radius: 12px; border: 0; font-family: inherit; font-size: 14px; font-weight: 900; cursor: pointer; ' + (on ? 'background: #1D1A33; color: #FFFFFF;' : 'background: transparent; color: #5E5A78;');
+    const H = [[55, '9 Nov'], [57.5, '16 Nov'], [60, '30 Nov'], [60, '7 Dec'], [62.5, '21 Dec'], [65, 'Today']];
+    return {
+      ...this.tv(),
+      bx: String(P.bx), by: String(P.by), arm: P.arm, cue: P.cue, chest: P.chest, phaseName: P.name, tempo: P.tempo,
+      demoAria: 'Bench press, step ' + P.name,
+      playIcon: play ? 'M7 5h4v14H7zM13 5h4v14h-4z' : 'M8 5v14l11-7z', playAria: play ? 'Pause demo' : 'Play demo',
+      toggle: () => this.setState({ play: !play }),
+      segs: [0, 1, 2].map(i => 'flex: 1; height: 8px; border-radius: 4px; background: ' + (i <= ph ? '#1D1A33' : '#FFC9BD') + ';'),
+      tabs: ['How to', 'Muscles', 'History'].map((label, i) => ({ label, on: tab === i, style: tabStyle(tab === i), pick: () => this.setState({ tab: i }) })),
+      isHow: tab === 0, isMus: tab === 1, isHist: tab === 2,
+      steps, tip: tips[ph], avoid: ['Elbows flared out wide', 'Bouncing off your chest'],
+      muscles: [['Chest', 'Main', 100, '#FF7A59'], ['Front shoulders', 'Helps', 55, '#FFB830'], ['Triceps', 'Helps', 45, '#FFD27A']].map(([name, role, w, c]) => ({ name, role, bar: 'display: block; height: 100%; width: ' + w + '%; border-radius: 5px; background: ' + c + ';' })),
+      hist: H.map(([kg, d], i) => ({ kg: String(kg), d, bar: 'width: 100%; border-radius: 8px 8px 4px 4px; height: ' + Math.round((kg - 45) * 4.2) + 'px; background: ' + (i === 5 ? '#C6F432' : '#6A4DF4') + '; box-shadow: inset 0 -4px 0 ' + (i === 5 ? '#8FBF12' : '#4B32C9') + ';' })),
+      saved, favFill: saved ? 'currentColor' : 'none',
+      favStyle: 'width: 44px; height: 44px; flex: none; border-radius: 14px; border: 0; cursor: pointer; display: flex; align-items: center; justify-content: center; box-shadow: 0 4px 0 #E6E1FA; background: #FFFFFF; color: ' + (saved ? '#D9532F' : '#1D1A33') + ';',
+      fav: () => { this.setState({ saved: !saved }); this.show({ k: 'success', h: saved ? 'Removed from saved' : 'Saved to your exercises', d: saved ? '' : 'Find it in Profile' }); },
+      swap: () => this.show({ k: 'swap', h: 'Swapped to Dumbbell press', d: 'Same muscles, easier on the shoulders', a: 'Undo' }),
+      undo: () => { clearTimeout(this.t); this.setState({ toast: null }); }
+    };
+  }
+}
+</script>

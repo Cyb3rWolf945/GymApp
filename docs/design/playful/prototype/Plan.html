@@ -1,0 +1,78 @@
+Your week
+<x-dc>
+@@ROOT@@
+  <div style="display: flex; flex-direction: column; gap: 12px; padding: 54px 20px 0">
+    <div style="display: flex; justify-content: space-between; align-items: center">
+      <h1 style="margin: 0; font-size: 30px; font-weight: 900">Your week</h1>
+      <a href="Checkin.dc.html" class="press" style="height: 44px; padding: 0 14px; border-radius: 14px; background: #FFFFFF; color: #4B32C9; text-decoration: none; font-weight: 900; font-size: 14px; display: flex; align-items: center; box-shadow: 0 4px 0 #E6E1FA">Edit days</a>
+    </div>
+    <div style="display: flex; align-items: center; gap: 10px">
+      <div style="flex: 1; display: flex; gap: 4px">
+        <div style="flex: 1; height: 10px; border-radius: 5px; background: #C6F432"></div>
+        <div style="flex: 1; height: 10px; border-radius: 5px; background: repeating-linear-gradient(135deg, #FF9C80 0 4px, #FFE1DC 4px 8px)"></div>
+        <div style="flex: 1; height: 10px; border-radius: 5px; background: #E3DEF7"></div>
+        <div style="flex: 1; height: 10px; border-radius: 5px; background: #E3DEF7"></div>
+      </div>
+      <span style="font-size: 13px; font-weight: 900; color: #5E5A78">{{summary}}</span>
+    </div>
+    <div style="display: flex; flex-direction: column; gap: 8px">
+      <sc-for list="{{rows}}" as="r" hint-placeholder-count="7">
+        <div style="{{r.row}}">
+          <div style="{{r.date}}"><span style="font-size: 11px; font-weight: 900">{{r.dow}}</span><span style="font-size: 17px; font-weight: 900; line-height: 1">{{r.n}}</span></div>
+          <div style="flex: 1; display: flex; flex-direction: column; min-width: 0">
+            <span style="{{r.titleStyle}}">{{r.title}}</span>
+            <span style="{{r.subStyle}}">{{r.sub}}</span>
+          </div>
+          <sc-if value="{{r.isDone}}" hint-placeholder-val="{{ false }}">
+            <a href="Summary.dc.html" aria-label="See Monday’s workout" style="width: 44px; height: 44px; border-radius: 15px; background: #C6F432; color: #1D1A33; display: flex; align-items: center; justify-content: center; box-shadow: 0 4px 0 #8FBF12"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"></path></svg></a>
+          </sc-if>
+          <sc-if value="{{r.isMissed}}" hint-placeholder-val="{{ false }}">
+            <button onClick="{{redo}}" class="press" style="height: 44px; padding: 0 12px; border-radius: 14px; border: 0; background: #FFFFFF; color: #9A1F14; font-family: inherit; font-weight: 900; font-size: 13px; cursor: pointer; box-shadow: inset 0 0 0 2px #FFC9BD, 0 4px 0 #FFC9BD">Move to Sat</button>
+          </sc-if>
+          <sc-if value="{{r.isToday}}" hint-placeholder-val="{{ false }}">
+            <a href="Workout.dc.html" class="press" style="height: 44px; padding: 0 16px; border-radius: 14px; background: #C6F432; color: #1D1A33; text-decoration: none; font-weight: 900; font-size: 15px; display: flex; align-items: center; box-shadow: 0 4px 0 #8FBF12">Start</a>
+          </sc-if>
+          <sc-if value="{{r.isPlan}}" hint-placeholder-val="{{ false }}">
+            <a href="Exercise.dc.html" aria-label="Preview workout" style="width: 44px; height: 44px; border-radius: 15px; background: #ECE8FF; color: #4B32C9; display: flex; align-items: center; justify-content: center"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 5l7 7-7 7"></path></svg></a>
+          </sc-if>
+        </div>
+      </sc-for>
+    </div>
+  </div>
+  @@TOAST@@
+  @@TAB:train@@
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+  constructor(p) { super(p); this.state = { moved: false, toast: null }; }
+@@TOASTJS@@
+  renderVals() {
+    const { moved } = this.state;
+    const data = [
+      ['Mon', 28, 'done', 'Upper Pull', 'Done · 48 min · 12.4 t lifted'],
+      ['Tue', 29, moved ? 'moved' : 'missed', 'Legs', moved ? 'Moved to Saturday' : 'Missed · streak ended'],
+      ['Wed', 30, 'today', 'Upper Push', 'Today · 6 exercises · 52 min'],
+      ['Thu', 31, 'rest', 'Rest day', 'A walk counts'],
+      ['Fri', 1, 'plan', 'Lower Body', '6 exercises · 55 min'],
+      ['Sat', 2, moved ? 'plan' : 'rest', moved ? 'Legs' : 'Rest day', moved ? 'Moved from Tuesday' : 'Free day'],
+      ['Sun', 3, 'rest', 'Rest day', 'Weekly check-in']
+    ];
+    const card = 'display: flex; align-items: center; gap: 12px; border-radius: 20px; padding: 8px 10px; min-height: 64px; box-sizing: border-box;';
+    const rows = data.map(([dow, n, k, title, sub]) => ({
+      dow, n, title, sub,
+      isDone: k === 'done', isMissed: k === 'missed', isToday: k === 'today', isPlan: k === 'plan',
+      row: card + ({ done: 'background: #F2FBD6;', missed: 'background: #FFF5F3; border: 2.5px dashed #FF9C80;', moved: 'background: #F1EEFC; opacity: 0.7;', today: 'background: #FFFFFF; border: 2.5px solid #6A4DF4; box-shadow: 0 5px 0 #D3CBFA;', plan: 'background: #FFFFFF; box-shadow: 0 4px 0 #E6E1FA;', rest: 'background: transparent; border: 2px solid #E3DEF7;' })[k],
+      date: 'width: 44px; height: 44px; flex: none; border-radius: 14px; display: flex; flex-direction: column; align-items: center; justify-content: center; ' + ({ done: 'background: #C6F432; color: #1D1A33;', missed: 'background: #FFE1DC; color: #9A1F14; text-decoration: line-through;', moved: 'background: #E3DEF7; color: #5E5A78;', today: 'background: #6A4DF4; color: #FFFFFF;', plan: 'background: #ECE8FF; color: #4B32C9;', rest: 'background: #F1EEFC; color: #6E6A8A;' })[k],
+      titleStyle: 'font-size: 16px; font-weight: 900; color: ' + (k === 'missed' ? '#9A1F14' : k === 'rest' || k === 'moved' ? '#5E5A78' : '#1D1A33') + ';',
+      subStyle: 'font-size: 12px; font-weight: 800; color: ' + (k === 'missed' ? '#B42318' : '#6E6A8A') + ';'
+    }));
+    return {
+      ...this.tv(), rows,
+      summary: moved ? '1 done · 3 to go' : '1 done · 1 missed',
+      redo: () => { this.setState({ moved: true }); this.show({ k: 'coach', h: 'Legs moved to Saturday', d: 'Week back on track: 4 of 4 planned', a: 'Undo' }); },
+      undo: () => { clearTimeout(this.t); this.setState({ moved: false, toast: null }); }
+    };
+  }
+}
+</script>

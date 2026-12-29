@@ -1,0 +1,108 @@
+3D body figure
+<x-dc>
+<div style="width: 100%; height: 100%; display: flex; align-items: center; justify-content: center">
+  <svg width="100%" height="100%" viewBox="0 0 200 400" role="img" aria-label="{{aria}}" style="display: block; overflow: visible">
+    <sc-if value="{{solid}}" hint-placeholder-val="{{ true }}">
+      <ellipse cx="100" cy="392" rx="{{gr}}" ry="8" fill="#1D1A33" opacity="0.10"></ellipse>
+      <g transform="{{turn}}">
+        <path d="{{armL1}}" fill="none" stroke="{{shade}}" stroke-width="{{aW}}" stroke-linecap="round"></path>
+        <path d="{{armL2}}" fill="none" stroke="{{shade}}" stroke-width="{{fW}}" stroke-linecap="round"></path>
+        <path d="{{armL1}}" fill="none" stroke="{{lit}}" stroke-width="{{aWl}}" stroke-linecap="round" transform="{{limbShift}}"></path>
+        <path d="{{armL2}}" fill="none" stroke="{{lit}}" stroke-width="{{fWl}}" stroke-linecap="round" transform="{{limbShift}}"></path>
+        <circle cx="{{hLx}}" cy="{{hY}}" r="{{hR}}" fill="{{mid}}"></circle>
+        <path d="{{armR1}}" fill="none" stroke="{{shade}}" stroke-width="{{aW}}" stroke-linecap="round"></path>
+        <path d="{{armR2}}" fill="none" stroke="{{shade}}" stroke-width="{{fW}}" stroke-linecap="round"></path>
+        <path d="{{armR1}}" fill="none" stroke="{{lit}}" stroke-width="{{aWl}}" stroke-linecap="round" transform="{{limbShift}}"></path>
+        <path d="{{armR2}}" fill="none" stroke="{{lit}}" stroke-width="{{fWl}}" stroke-linecap="round" transform="{{limbShift}}"></path>
+        <circle cx="{{hRx}}" cy="{{hY}}" r="{{hR}}" fill="{{mid}}"></circle>
+        <path d="{{legL}}" fill="{{shade}}"></path>
+        <path d="{{legR}}" fill="{{shade}}"></path>
+        <path d="{{legL}}" fill="{{lit}}" transform="{{litT}}"></path>
+        <path d="{{legR}}" fill="{{lit}}" transform="{{litT}}"></path>
+        <ellipse cx="{{fLx}}" cy="384" rx="13" ry="7" fill="{{shade}}"></ellipse>
+        <ellipse cx="{{fRx}}" cy="384" rx="13" ry="7" fill="{{shade}}"></ellipse>
+        <path d="{{torso}}" fill="{{shade}}"></path>
+        <path d="{{torso}}" fill="{{lit}}" transform="{{litT}}"></path>
+        <ellipse cx="{{hiX}}" cy="112" rx="{{hiRx}}" ry="24" fill="#FFFFFF" opacity="0.55"></ellipse>
+        <ellipse cx="{{hiLx}}" cy="246" rx="6" ry="26" fill="#FFFFFF" opacity="0.5"></ellipse>
+        <ellipse cx="{{hiRLx}}" cy="246" rx="6" ry="26" fill="#FFFFFF" opacity="0.5"></ellipse>
+        <sc-for list="{{heat}}" as="h" hint-placeholder-count="4"><path d="{{h.d}}" fill="{{h.c}}" opacity="0.92"></path></sc-for>
+        <path d="{{lines}}" fill="none" stroke="{{shade}}" stroke-width="3" stroke-linecap="round" opacity="{{lineOp}}"></path>
+        <rect x="{{neckX}}" y="56" width="{{neckW}}" height="22" rx="8" fill="{{mid}}"></rect>
+        <ellipse cx="100" cy="36" rx="22" ry="26" fill="{{shade}}"></ellipse>
+        <ellipse cx="{{headLx}}" cy="35" rx="19" ry="24" fill="{{lit}}"></ellipse>
+        <sc-if value="{{front}}" hint-placeholder-val="{{ true }}">
+          <circle cx="92" cy="34" r="2.8" fill="#1D1A33"></circle><circle cx="108" cy="34" r="2.8" fill="#1D1A33"></circle>
+          <path d="M93 45 q7 5 14 0" fill="none" stroke="#1D1A33" stroke-width="2.6" stroke-linecap="round"></path>
+        </sc-if>
+      </g>
+    </sc-if>
+    <sc-if value="{{outline}}" hint-placeholder-val="{{ false }}">
+      <g transform="{{turn}}" fill="none" stroke="#8FBF12" stroke-width="3" stroke-dasharray="7 6" stroke-linejoin="round">
+        <path d="{{torso}}"></path><path d="{{legL}}"></path><path d="{{legR}}"></path>
+        <path d="{{armLo}}"></path><path d="{{armRo}}"></path>
+        <ellipse cx="100" cy="36" rx="22" ry="26"></ellipse>
+      </g>
+    </sc-if>
+  </svg>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"kg":{"editor":"number","default":78},"fat":{"editor":"number","default":18},"muscle":{"editor":"number","default":50},"sex":{"editor":"enum","options":["m","f"],"default":"m"},"angle":{"editor":"number","default":0},"heat":{"editor":"enum","options":["none","push","legs","all"],"default":"push"},"outline":{"editor":"boolean","default":false},"tone":{"editor":"enum","options":["violet","lime","white"],"default":"violet"},"$preview":{"width":200,"height":400}}'>
+class Component extends DCLogic {
+  renderVals() {
+    const pr = this.props;
+    const kg = pr.kg ?? 78, fat = pr.fat ?? 18, mus = pr.muscle ?? 50, F = pr.sex === 'f';
+    const cl = (v) => Math.max(0, Math.min(1, v));
+    const m = cl(mus / 100), f = cl((fat - 8) / 27), w = cl((kg - 50) / 70);
+    const S = 40 + 11 * m + 5 * w - (F ? 7 : 0), C = 33 + 6 * m + 8 * f + 4 * w - (F ? 3 : 0);
+    const W = 22 + 13 * f + 6 * w - (F ? 3 : 0), H = 29 + 9 * f + 4 * w + (F ? 8 : 0);
+    const T = 15 + 5 * m + 6 * f + 2 * w + (F ? 2 : 0), K = 9 + 3.5 * m + 3 * f;
+    const A = 8 + 5 * m + 4 * f, a = 6.5 + 3 * m + 2 * f, N = 9 + 3 * m - (F ? 2 : 0);
+    const r = (v) => Math.round(v * 10) / 10;
+    const P = (...x) => x.map(v => typeof v === 'number' ? r(v) : v).join(' ');
+    const torso = P('M', 100 - N, 64, 'C', 100 - N, 76, 100 - S + 8, 74, 100 - S, 86, 'C', 100 - S - 3, 98, 100 - C, 104, 100 - C, 120,
+      'C', 100 - C, 142, 100 - W, 150, 100 - W, 170, 'C', 100 - W, 184, 100 - H, 190, 100 - H, 206, 'L', 100 - H + 3, 222, 'L', 100 + H - 3, 222, 'L', 100 + H, 206,
+      'C', 100 + H, 190, 100 + W, 184, 100 + W, 170, 'C', 100 + W, 150, 100 + C, 142, 100 + C, 120, 'C', 100 + C, 104, 100 + S + 3, 98, 100 + S, 86,
+      'C', 100 + S - 8, 74, 100 + N, 76, 100 + N, 64, 'Z');
+    const xL = 100 - Math.max(T + 1, H / 2 + 1), xR = 200 - xL;
+    const leg = (x, s) => P('M', x - s * T, 204, 'C', x - s * (T + 2), 250, x - s * T * 0.7, 276, x - s * T * 0.7, 292, 'C', x - s * (K + 2), 312, x - s * (K + 1), 332, x - s * 7, 374,
+      'L', x + s * 7, 374, 'C', x + s * K * 0.85, 332, x + s * K, 312, x + s * T * 0.62, 292, 'C', x + s * T * 0.62, 262, x + s * T * 0.8, 232, x + s * T, 206, 'Z');
+    const sx = 100 - S - 1, ex = sx - 7 - 4 * w - 3 * f, wx = ex - 3 - 3 * f;
+    const armL1 = P('M', sx, 94, 'L', ex, 158), armL2 = P('M', ex, 158, 'L', wx, 218);
+    const armR1 = P('M', 200 - sx, 94, 'L', 200 - ex, 158), armR2 = P('M', 200 - ex, 158, 'L', 200 - wx, 218);
+    const ang = ((pr.angle ?? 0) % 360 + 360) % 360, rad = ang * Math.PI / 180;
+    const cs = Math.cos(rad), sn = Math.sin(rad), k = 0.36 + 0.64 * Math.abs(cs), front = cs >= 0;
+    const dx = -6 - 6 * sn;
+    const tone = { violet: ['#E6E0FF', '#C7BCF7', '#A090EE'], lime: ['#F4FCD9', '#DDF29A', '#B9DB4A'], white: ['#FFFFFF', '#EDE9FB', '#D8D1F5'] }[pr.tone || 'violet'];
+    const heatKind = pr.heat || 'push';
+    const HOT = '#FF7A59', WARM = '#FFB830', heat = [];
+    const ell = (cx, cy, rx, ry) => P('M', cx - rx, cy, 'a', rx, ry, 0, 1, 0, 2 * rx, 0, 'a', rx, ry, 0, 1, 0, -2 * rx, 0);
+    if (front && (heatKind === 'push' || heatKind === 'all')) {
+      heat.push({ d: ell(100 - C * 0.46, 114, C * 0.44, 15), c: HOT }, { d: ell(100 + C * 0.46, 114, C * 0.44, 15), c: HOT });
+      heat.push({ d: ell(100 - S + 2, 92, 9 + 3 * m, 9), c: WARM }, { d: ell(100 + S - 2, 92, 9 + 3 * m, 9), c: WARM });
+    }
+    if (!front && (heatKind === 'push' || heatKind === 'all')) heat.push({ d: ell(100 - S + 2, 92, 9 + 3 * m, 9), c: WARM }, { d: ell(100 + S - 2, 92, 9 + 3 * m, 9), c: WARM });
+    if (heatKind === 'legs' || heatKind === 'all') {
+      if (front) heat.push({ d: ell(xL, 244, T * 0.72, 30), c: HOT }, { d: ell(xR, 244, T * 0.72, 30), c: HOT });
+      else heat.push({ d: ell(100 - H * 0.48, 210, H * 0.46, 15), c: HOT }, { d: ell(100 + H * 0.48, 210, H * 0.46, 15), c: HOT }, { d: ell(xL, 322, K * 0.75, 18), c: WARM }, { d: ell(xR, 322, K * 0.75, 18), c: WARM });
+    }
+    const absOp = (1 - f) * 0.9;
+    const lines = front
+      ? P('M', 100 - C * 0.86, 128, 'Q', 100 - C * 0.4, 136, 100, 126, 'Q', 100 + C * 0.4, 136, 100 + C * 0.86, 128, 'M', 100, 140, 'L', 100, 188, 'M', 100 - W * 0.62, 152, 'L', 100 + W * 0.62, 152, 'M', 100 - W * 0.58, 168, 'L', 100 + W * 0.58, 168, 'M', xL + T * 0.15, 222, 'L', xL - T * 0.1, 272, 'M', xR - T * 0.15, 222, 'L', xR + T * 0.1, 272)
+      : P('M', 100, 76, 'L', 100, 196, 'M', 100 - S * 0.55, 98, 'Q', 100 - S * 0.3, 122, 100 - 8, 132, 'M', 100 + S * 0.55, 98, 'Q', 100 + S * 0.3, 122, 100 + 8, 132, 'M', 100 - H * 0.9, 214, 'Q', 100 - H * 0.45, 228, 100, 214, 'Q', 100 + H * 0.45, 228, 100 + H * 0.9, 214);
+    return {
+      solid: !pr.outline, outline: !!pr.outline, front,
+      lit: tone[0], mid: tone[1], shade: tone[2],
+      torso, legL: leg(xL, 1), legR: leg(xR, -1), fLx: String(r(xL - 2)), fRx: String(r(xR + 2)),
+      armL1, armL2, armR1, armR2, armLo: armL1 + ' ' + armL2.replace('M', 'L'), armRo: armR1 + ' ' + armR2.replace('M', 'L'), aW: String(r(2 * A)), fW: String(r(2 * a)), aWl: String(r(2 * A * 0.66)), fWl: String(r(2 * a * 0.62)),
+      hLx: String(r(wx)), hRx: String(r(200 - wx)), hY: '226', hR: String(r(a + 1.5)),
+      neckX: String(r(100 - N)), neckW: String(r(2 * N)), headLx: String(r(100 + dx * 0.4)),
+      litT: 'translate(' + r(dx) + ' 0) translate(100 0) scale(0.9 1) translate(-100 0)', limbShift: 'translate(' + r(dx * 0.45) + ' 0)',
+      turn: 'translate(100 0) scale(' + k.toFixed(3) + ' 1) translate(-100 0)', gr: String(r(30 + 40 * k)),
+      hiX: String(r(100 - C * 0.45 + dx * 0.6)), hiRx: String(r(C * 0.32)), hiLx: String(r(xL - T * 0.35 + dx * 0.5)), hiRLx: String(r(xR - T * 0.35 + dx * 0.5)),
+      heat, lines, lineOp: String(r(0.35 + absOp * 0.5)),
+      aria: (pr.outline ? 'Goal outline' : 'Body model') + ', ' + kg + ' kg, ' + fat + '% body fat, ' + (front ? 'front' : 'back') + ' view'
+    };
+  }
+}
+</script>

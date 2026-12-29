@@ -1,0 +1,67 @@
+Notifications
+<x-dc>
+@@ROOT@@
+  @@BACK:Main.dc.html|Back to Today|Notifications@@
+    <button onClick="{{readAll}}" class="press" style="height: 44px; padding: 0 12px; border-radius: 14px; border: 0; background: #FFFFFF; color: #4B32C9; font-family: inherit; font-size: 13px; font-weight: 900; cursor: pointer; box-shadow: 0 4px 0 #E6E1FA">Mark all read</button>
+  </div>
+  <div style="display: flex; flex-direction: column; gap: 8px; padding: 8px 20px 0">
+    <sc-for list="{{groups}}" as="g" hint-placeholder-count="2">
+      <span style="font-size: 13px; font-weight: 900; color: #5E5A78; text-transform: uppercase; letter-spacing: 0.6px; padding-top: 6px">{{g.title}}</span>
+      <sc-for list="{{g.items}}" as="n" hint-placeholder-count="3">
+        <div style="{{n.row}}">
+          <span style="{{n.tile}}"><span style="width: 44px; height: 46px"><dc-import name="Mascot" kind="kett" mood="{{n.mood}}" bob="{{n.no}}" hint-size="44px,46px"></dc-import></span></span>
+          <span style="flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 1px">
+            <span style="display: flex; align-items: center; gap: 6px"><span style="font-size: 15px; font-weight: 900">{{n.title}}</span><sc-if value="{{n.unread}}" hint-placeholder-val="{{ false }}"><span aria-label="New" style="width: 9px; height: 9px; border-radius: 5px; background: #FF7A59"></span></sc-if></span>
+            <span style="font-size: 13px; font-weight: 700; color: #5E5A78; line-height: 1.3">{{n.text}}</span>
+            <span style="font-size: 11px; font-weight: 800; color: #8C88A6">{{n.time}}</span>
+          </span>
+          <sc-if value="{{n.hasAct}}" hint-placeholder-val="{{ true }}">
+            <a href="{{n.href}}" onClick="{{n.read}}" class="press" style="{{n.btn}}">{{n.act}}</a>
+          </sc-if>
+        </div>
+      </sc-for>
+    </sc-for>
+  </div>
+  <a href="Settings.dc.html" style="position: absolute; left: 20px; right: 20px; bottom: 30px; display: flex; align-items: center; gap: 10px; padding: 12px 14px; border-radius: 20px; background: #ECE8FF; color: #3B2A9E; text-decoration: none; font-size: 13px; font-weight: 800">
+    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"></path></svg>
+    <span style="flex: 1">Quiet from 22:00 to 07:00. Max 3 a day.</span>
+    <span style="font-weight: 900">Change</span>
+  </a>
+  @@TOAST@@
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+  constructor(p) { super(p); this.state = { read: {}, toast: null }; }
+@@TOASTJS@@
+  renderVals() {
+    const { read } = this.state;
+    const C = { violet: ['#ECE8FF', '#C6F432', '#8FBF12'], coral: ['#FFE9E2', '#FF7A59', '#D9532F'], teal: ['#DDF7EF', '#17B897', '#0E8E74'], sun: ['#FFF2D6', '#FFB830', '#D68E00'], sky: ['#E2F0FF', '#3B9BFF', '#1F6FD1'] };
+    const G = [
+      ['Today', [
+        ['w', 'happy', 'violet', 'Upper Push at 18:00', '52 min. Your bench target: 65 kg × 8.', '17:45', 'Start', 'Workout.dc.html', true],
+        ['m', 'think', 'teal', 'Lunch is next', 'Chicken rice bowl. 640 kcal, 48 g protein.', '12:50', 'See', 'Recipe.dc.html', true],
+        ['c', 'cheer', 'sun', 'Maya cheered your win', 'And 11 others. Your bench post is on fire.', '09:12', 'See', 'Community.dc.html', false]
+      ]],
+      ['Earlier', [
+        ['x', 'sad', 'coral', 'You missed Legs', 'No stress. Move it to Saturday?', 'Tue 21:00', 'Move', 'Plan.dc.html', false],
+        ['k', 'happy', 'sky', 'Weekly check-in', '2 minutes. I adjust next week from it.', 'Sun 10:00', '', '', false]
+      ]]
+    ];
+    const groups = G.map(([title, items]) => ({
+      title,
+      items: items.map(([id, mood, c, t, text, time, act, href, unread]) => {
+        const u = unread && !read[id], col = C[c];
+        return {
+          title: t, text, time, act, href, mood, no: false, unread: u, hasAct: !!act,
+          row: 'display: flex; align-items: center; gap: 12px; padding: 10px 10px 10px 8px; border-radius: 22px; background: #FFFFFF; box-shadow: 0 4px 0 ' + (u ? '#D3CBFA' : '#E6E1FA') + ';' + (u ? ' outline: 2.5px solid #6A4DF4;' : ''),
+          tile: 'width: 52px; height: 52px; flex: none; border-radius: 16px; display: flex; align-items: center; justify-content: center; background: ' + col[0] + ';',
+          btn: 'height: 40px; padding: 0 14px; border-radius: 13px; display: flex; align-items: center; text-decoration: none; font-size: 13px; font-weight: 900; ' + (id === 'w' ? 'background: #C6F432; color: #1D1A33; box-shadow: 0 3px 0 #8FBF12;' : 'background: #F1EEFC; color: #4B32C9; box-shadow: 0 3px 0 #DCD7F2;'),
+          read: () => this.setState({ read: { ...read, [id]: true } })
+        };
+      })
+    }));
+    return { ...this.tv(), groups, readAll: () => { this.setState({ read: { w: true, m: true } }); this.show({ k: 'success', h: 'All caught up', d: 'Kett will ping you before your workout' }); }, undo: () => {} };
+  }
+}
+</script>

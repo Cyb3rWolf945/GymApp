@@ -1,0 +1,58 @@
+Meet the coaches
+<x-dc>
+<div style="width: 860px; height: 960px; box-sizing: border-box; background: #F5F3FF; color: #1D1A33; font-family: Nunito, system-ui, sans-serif; padding: 36px; display: flex; flex-direction: column; gap: 16px">
+  <div style="display: flex; align-items: flex-end; gap: 16px">
+    <div style="flex: 1; display: flex; flex-direction: column; gap: 4px">
+      <span style="font-size: 13px; font-weight: 900; letter-spacing: 1px; text-transform: uppercase; color: #5B3FE6">Mascots</span>
+      <h1 style="margin: 0; font-size: 32px; font-weight: 900">Meet the coaches</h1>
+      <p style="margin: 0; font-size: 15px; font-weight: 700; color: #5E5A78">Your AI coach has a face. Pick the one whose mood fits you; it sets the coach’s tone everywhere.</p>
+    </div>
+  </div>
+  <div style="display: flex; flex-direction: column; gap: 12px">
+    <sc-for list="{{rows}}" as="r" hint-placeholder-count="4">
+      <div style="display: flex; align-items: center; gap: 16px; background: #FFFFFF; border-radius: 26px; padding: 14px 18px; box-shadow: 0 5px 0 #E6E1FA">
+        <div style="{{r.hero}}"><div style="width: 104px; height: 104px"><dc-import name="Mascot" kind="{{r.kind}}" mood="happy" hint-size="104px,104px"></dc-import></div></div>
+        <div style="width: 200px; display: flex; flex-direction: column; gap: 4px">
+          <span style="display: flex; align-items: center; gap: 8px"><span style="font-size: 24px; font-weight: 900">{{r.name}}</span><span style="{{r.tag}}">{{r.mood}}</span></span>
+          <span style="font-size: 13px; font-weight: 800; color: #5E5A78">{{r.what}}</span>
+          <span style="{{r.bubble}}">“{{r.line}}”</span>
+        </div>
+        <div style="flex: 1; display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 6px">
+          <sc-for list="{{r.moods}}" as="m" hint-placeholder-count="5">
+            <div style="display: flex; flex-direction: column; align-items: center; gap: 2px">
+              <div style="width: 70px; height: 70px"><dc-import name="Mascot" kind="{{m.kind}}" mood="{{m.mood}}" bob="{{m.bob}}" hint-size="70px,70px"></dc-import></div>
+              <span style="font-size: 11px; font-weight: 900; color: #6E6A8A">{{m.when}}</span>
+            </div>
+          </sc-for>
+        </div>
+      </div>
+    </sc-for>
+  </div>
+  <div style="display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px">
+    <div style="background: #FFFFFF; border-radius: 20px; padding: 12px 16px; box-shadow: 0 5px 0 #E6E1FA"><div style="font-size: 15px; font-weight: 900">Built from gym things</div><div style="font-size: 13px; font-weight: 700; color: #5E5A78; line-height: 1.45">A kettlebell, a water drop, a flame and a plate. Flat shapes, big eyes, short arms. No outlines.</div></div>
+    <div style="background: #FFFFFF; border-radius: 20px; padding: 12px 16px; box-shadow: 0 5px 0 #E6E1FA"><div style="font-size: 15px; font-weight: 900">It reacts to you</div><div style="font-size: 13px; font-weight: 700; color: #5E5A78; line-height: 1.45">Cheers on a set or record, thinks while the plan builds, looks sad on a missed day, sleeps on rest days.</div></div>
+    <div style="background: #FFFFFF; border-radius: 20px; padding: 12px 16px; box-shadow: 0 5px 0 #E6E1FA"><div style="font-size: 15px; font-weight: 900">Sad, never mad</div><div style="font-size: 13px; font-weight: 700; color: #5E5A78; line-height: 1.45">A missed day gets a sad face and a way back. The coach never scolds, even Iron.</div></div>
+  </div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":860,"height":960}}'>
+class Component extends DCLogic {
+  renderVals() {
+    const D = [
+      ['kett', 'Kett', 'Friendly', 'The main Fuelift coach. Warm, upbeat, short.', 'Nice set! Same again?', '#ECE8FF', '#4B32C9'],
+      ['drop', 'Drop', 'Calm', 'Quiet and steady. Good for stress or a slow start.', 'Breathe. Slow on the way down.', '#E2F0FF', '#1F5FA8'],
+      ['blaze', 'Blaze', 'Hype', 'Loud, fast, loves a record. Big energy.', 'New best is right there. Go!', '#FFE9E2', '#C2410C'],
+      ['iron', 'Iron', 'Tough', 'Straight to the point. Numbers first.', 'Two more reps. You have them.', '#EFEDF7', '#1D1A33']
+    ];
+    const W = [['happy', 'Hello'], ['cheer', 'Record'], ['think', 'Planning'], ['sad', 'Missed day'], ['sleep', 'Rest day']];
+    const rows = D.map(([kind, name, mood, what, line, tint, deep]) => ({
+      kind, name, mood, what, line,
+      hero: 'width: 128px; height: 128px; flex: none; border-radius: 30px; background: ' + tint + '; display: flex; align-items: center; justify-content: center;',
+      tag: 'padding: 3px 9px; border-radius: 10px; font-size: 12px; font-weight: 900; background: ' + tint + '; color: ' + deep + ';',
+      bubble: 'margin-top: 4px; padding: 8px 10px; border-radius: 14px 14px 14px 4px; background: ' + tint + '; color: ' + deep + '; font-size: 13px; font-weight: 900;',
+      moods: W.map(([m, when]) => ({ kind, mood: m, when, bob: false }))
+    }));
+    return { rows };
+  }
+}
+</script>

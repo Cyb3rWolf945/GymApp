@@ -1,0 +1,34 @@
+Coaches in dark
+<x-dc>
+<div style="width: 720px; height: 680px; box-sizing: border-box; padding: 32px; background: #141226; color: #F3F1FF; font-family: Nunito, system-ui, sans-serif; display: flex; flex-direction: column; gap: 14px">
+  <div>
+    <span style="font-size: 13px; font-weight: 900; color: #C6F432; letter-spacing: 1px">DARK THEME</span>
+    <h1 style="margin: 2px 0 0; font-size: 30px; font-weight: 900">The coaches glow in the dark</h1>
+    <p style="margin: 4px 0 0; font-size: 15px; font-weight: 700; color: #B9B4D6">Same shapes and colours. A soft halo and a rim light keep them readable on dark. Iron gets a lighter plate so he never disappears.</p>
+  </div>
+  <div style="display: flex; flex-direction: column; gap: 10px">
+    <sc-for list="{{rows}}" as="r" hint-placeholder-count="4">
+      <div style="display: flex; align-items: center; gap: 10px; padding: 8px 14px; border-radius: 22px; background: #221F3A; box-shadow: 0 4px 0 #0B0A18">
+        <span style="width: 90px; font-size: 18px; font-weight: 900">{{r.name}}</span>
+        <sc-for list="{{r.moods}}" as="m" hint-placeholder-count="5">
+          <span style="flex: 1; display: flex; flex-direction: column; align-items: center; gap: 2px">
+            <span style="width: 78px; height: 80px"><dc-import name="Mascot" kind="{{m.kind}}" mood="{{m.mood}}" dark="{{m.dark}}" bob="{{m.no}}" hint-size="78px,80px"></dc-import></span>
+            <span style="font-size: 11px; font-weight: 800; color: #B9B4D6">{{m.label}}</span>
+          </span>
+        </sc-for>
+      </div>
+    </sc-for>
+  </div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":720,"height":680}}'>
+class Component extends DCLogic {
+  renderVals() {
+    const M = [['happy', 'Hello'], ['cheer', 'Record'], ['think', 'Planning'], ['sad', 'Missed day'], ['sleep', 'Rest day']];
+    const rows = [['kett', 'Kett'], ['drop', 'Drop'], ['blaze', 'Blaze'], ['iron', 'Iron']].map(([kind, name]) => ({
+      name, moods: M.map(([mood, label]) => ({ kind, mood, label, dark: true, no: false }))
+    }));
+    return { rows };
+  }
+}
+</script>

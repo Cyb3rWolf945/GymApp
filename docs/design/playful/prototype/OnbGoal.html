@@ -1,0 +1,49 @@
+Your goal
+<x-dc>
+@@ROOT@@
+  @@OBHEAD:OnbCoach.dc.html|16@@
+  @@BUBBLE:kett|{{mood}}|{{q}}|{{sub}}@@
+  <div role="radiogroup" aria-label="Main goal" style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; padding: 8px 20px 0">
+    <sc-for list="{{goals}}" as="g" hint-placeholder-count="6">
+      <button role="radio" aria-checked="{{g.on}}" onClick="{{g.pick}}" class="press" style="{{g.card}}">
+        <span style="{{g.tile}}"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="{{g.icon}}"></path></svg></span>
+        <span style="font-size: 16px; font-weight: 900; text-align: left">{{g.label}}</span>
+      </button>
+    </sc-for>
+  </div>
+  <div style="position: absolute; left: 20px; right: 20px; bottom: 34px">
+    <a href="OnbBody.dc.html" class="press" style="{{cta}}">Continue</a>
+  </div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+  constructor(p) { super(p); this.state = { pick: -1 }; }
+  renderVals() {
+    const G = [
+      ['Lose fat', 'M12 3c1 4 6 6 6 11a6 6 0 0 1-12 0c0-3 2-5 3-7 1 2 2 3 3 3', '#FFE9E2', '#C2410C', 'Got it. We’ll lose fat and keep your strength.'],
+      ['Build muscle', 'M6 7v10M18 7v10M3 10v4M21 10v4M6 12h12', '#ECE8FF', '#4B32C9', 'Got it. More muscle, step by step.'],
+      ['Both at once', 'M4 8h14l-3-3M20 16H6l3 3', '#DDF7EF', '#0B7F68', 'Got it. Less fat, more muscle.'],
+      ['Get stronger', 'M13 2L4 14h7l-1 8 9-12h-7z', '#FFF2D6', '#8A5300', 'Got it. Heavier lifts every month.'],
+      ['Feel healthier', 'M12 20s-7-4.5-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 10c0 5.5-7 10-7 10z', '#FFE1DC', '#B42318', 'Got it. More energy, better sleep.'],
+      ['Play my sport', 'M12 8v5l3 2M9 2h6M12 22a8 8 0 1 0 0-16 8 8 0 0 0 0 16z', '#E2F0FF', '#1F5FA8', 'Got it. We’ll train for your sport.']
+    ];
+    const pick = this.state.pick;
+    const goals = G.map(([label, icon, tint, deep], i) => {
+      const on = pick === i;
+      return {
+        label, icon, on,
+        card: 'height: 116px; border-radius: 24px; padding: 14px; display: flex; flex-direction: column; justify-content: space-between; align-items: flex-start; font-family: inherit; color: #1D1A33; cursor: pointer; background: #FFFFFF; ' + (on ? 'border: 3px solid ' + deep + '; box-shadow: 0 5px 0 ' + deep + ';' : 'border: 3px solid transparent; box-shadow: 0 4px 0 #E6E1FA;'),
+        tile: 'width: 44px; height: 44px; border-radius: 14px; display: flex; align-items: center; justify-content: center; background: ' + (on ? deep : tint) + '; color: ' + (on ? '#FFFFFF' : deep) + ';',
+        pick: () => this.setState({ pick: i })
+      };
+    });
+    const has = pick >= 0;
+    return {
+      goals, mood: has ? 'cheer' : 'think',
+      q: has ? G[pick][4] : 'What’s your main goal?', sub: has ? 'You can add a second one later.' : 'Pick the one that matters most.',
+      cta: 'height: 60px; border-radius: 20px; text-decoration: none; display: flex; align-items: center; justify-content: center; font-weight: 900; font-size: 18px; ' + (has ? 'background: #C6F432; color: #1D1A33; box-shadow: 0 6px 0 #8FBF12;' : 'background: #E3DEF7; color: #6E6A8A; pointer-events: none;')
+    };
+  }
+}
+</script>

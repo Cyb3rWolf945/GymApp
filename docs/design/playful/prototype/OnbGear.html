@@ -1,0 +1,76 @@
+Where you train
+<x-dc>
+@@ROOT@@
+  @@OBHEAD:OnbDays.dc.html|66@@
+  @@BUBBLE:kett|{{mood}}|{{q}}|{{sub}}@@
+  <div role="radiogroup" aria-label="Where you train" style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; padding: 4px 20px 0">
+    <sc-for list="{{places}}" as="p" hint-placeholder-count="4">
+      <button role="radio" aria-checked="{{p.on}}" onClick="{{p.pick}}" class="press" style="{{p.card}}">
+        <span style="{{p.tile}}"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="{{p.icon}}"></path></svg></span>
+        <span style="display: flex; flex-direction: column; align-items: flex-start; text-align: left"><span style="font-size: 15px; font-weight: 900">{{p.label}}</span><span style="font-size: 11px; font-weight: 800; color: #5E5A78">{{p.hint}}</span></span>
+      </button>
+    </sc-for>
+  </div>
+  <sc-if value="{{isHome}}" hint-placeholder-val="{{ true }}">
+    <div style="margin: 12px 20px 0; background: #FFFFFF; border-radius: 22px; padding: 12px 14px; display: flex; flex-direction: column; gap: 10px; box-shadow: 0 4px 0 #E6E1FA">
+      <span style="font-size: 15px; font-weight: 900">What do you have at home?</span>
+      <div style="display: flex; flex-wrap: wrap; gap: 8px">
+        <sc-for list="{{gear}}" as="g" hint-placeholder-count="7">
+          <button aria-pressed="{{g.on}}" onClick="{{g.flip}}" class="press" style="{{g.style}}">{{g.label}}</button>
+        </sc-for>
+      </div>
+    </div>
+  </sc-if>
+  <div style="margin: 12px 20px 0; display: flex; align-items: center; gap: 12px; padding: 12px 14px; border-radius: 22px; background: #1D1A33; color: #FFFFFF">
+    <span style="font-size: 30px; font-weight: 900; color: #C6F432; min-width: 62px">{{count}}</span>
+    <span style="display: flex; flex-direction: column"><span style="font-size: 14px; font-weight: 900">exercises I can pick from</span><span style="font-size: 12px; font-weight: 700; color: #CFC9EA">{{countSub}}</span></span>
+  </div>
+  <div style="position: absolute; left: 20px; right: 20px; bottom: 34px">
+    <a href="OnbBuild.dc.html" class="press" style="height: 60px; border-radius: 20px; background: #C6F432; color: #1D1A33; text-decoration: none; display: flex; align-items: center; justify-content: center; font-weight: 900; font-size: 18px; box-shadow: 0 6px 0 #8FBF12">Build my plan</a>
+  </div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+  constructor(p) { super(p); this.state = { place: 2, gear: [true, false, true, false, false, true, false] }; }
+  renderVals() {
+    const { place, gear } = this.state;
+    const PL = [
+      ['Full gym', 'Machines, racks, cables', 'M6 7v10M18 7v10M3 10v4M21 10v4M6 12h12', '#ECE8FF', '#4B32C9'],
+      ['Basic gym', 'Free weights, few machines', 'M4 20h16M6 20V9l6-5 6 5v11M10 20v-6h4v6', '#E2F0FF', '#1F5FA8'],
+      ['At home', 'Pick your equipment', 'M3 11l9-7 9 7M5 10v10h14V10', '#DDF7EF', '#0B7F68'],
+      ['No equipment', 'Just your body', 'M12 4a2 2 0 1 1 0 4 2 2 0 0 1 0-4zM6 21l3-7 3 2 3-2 3 7M8 11h8', '#FFE9E2', '#C2410C']
+    ];
+    const places = PL.map(([label, hint, icon, tint, deep], i) => {
+      const on = place === i;
+      return {
+        label, hint, icon, on,
+        card: 'height: 96px; border-radius: 22px; padding: 12px; display: flex; flex-direction: column; justify-content: space-between; align-items: flex-start; font-family: inherit; color: #1D1A33; cursor: pointer; background: #FFFFFF; ' + (on ? 'border: 3px solid ' + deep + '; box-shadow: 0 5px 0 ' + deep + ';' : 'border: 3px solid transparent; box-shadow: 0 4px 0 #E6E1FA;'),
+        tile: 'width: 40px; height: 40px; border-radius: 13px; display: flex; align-items: center; justify-content: center; background: ' + (on ? deep : tint) + '; color: ' + (on ? '#FFFFFF' : deep) + ';',
+        pick: () => this.setState({ place: i })
+      };
+    });
+    const G = [['Dumbbells', 40], ['Barbell', 30], ['Bands', 22], ['Kettlebell', 18], ['Pull-up bar', 12], ['Bench', 16], ['Bike or treadmill', 6]];
+    const gearList = G.map(([label], i) => ({
+      label, on: gear[i],
+      style: 'height: 40px; padding: 0 14px; border-radius: 14px; border: 0; font-family: inherit; font-size: 13px; font-weight: 900; cursor: pointer; ' + (gear[i] ? 'background: #17B897; color: #0B2E27; box-shadow: 0 3px 0 #0E8E74;' : 'background: #F1EEFC; color: #3B3756; box-shadow: 0 3px 0 #DCD7F2;'),
+      flip: () => { const n = gear.slice(); n[i] = !n[i]; this.setState({ gear: n }); }
+    }));
+    const body = 46;
+    const homeCount = body + G.reduce((s, [, c], i) => s + (gear[i] ? c : 0), 0);
+    const count = [312, 196, homeCount, body][place];
+    const have = G.filter((g, i) => gear[i]).map(g => g[0].toLowerCase());
+    const Q = [
+      ['cheer', 'A full gym? Let’s use it all.', 'Racks, cables and machines in your plan.'],
+      ['happy', 'Basic gym works great.', 'I’ll stick to free weights and a few machines.'],
+      [have.length ? 'happy' : 'think', have.length ? 'Home with ' + have.slice(0, 2).join(' and ') + (have.length > 2 ? ' and more' : '') + '.' : 'What do you have at home?', have.length ? 'I’ll build every workout around that.' : 'Tap what you own. Even a chair counts.'],
+      ['happy', 'Bodyweight only? No problem.', 'Push-ups to pistol squats. Zero kit needed.']
+    ][place];
+    return {
+      places, gear: gearList, isHome: place === 2, count: String(count),
+      countSub: place === 2 ? 'Add more kit and I get more options.' : place === 3 ? 'Every one done with your bodyweight.' : 'Matched to what your gym has.',
+      mood: Q[0], q: Q[1], sub: Q[2]
+    };
+  }
+}
+</script>
