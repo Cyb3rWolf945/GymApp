@@ -1,0 +1,101 @@
+Settings
+<x-dc>
+@@ROOT@@
+  @@BACK:Profile.dc.html|Back to profile|Settings@@
+  </div>
+  <div style="display: flex; flex-direction: column; gap: 12px; padding: 8px 20px 0">
+    <sc-for list="{{groups}}" as="g" hint-placeholder-count="2">
+      <div style="display: flex; flex-direction: column; gap: 6px">
+        <span style="font-size: 13px; font-weight: 900; color: #5E5A78; text-transform: uppercase; letter-spacing: 0.6px">{{g.name}}</span>
+        <div style="background: #FFFFFF; border-radius: 22px; padding: 2px 14px; box-shadow: 0 4px 0 #E6E1FA">
+          <sc-for list="{{g.rows}}" as="r" hint-placeholder-count="3">
+            <div style="{{r.row}}">
+              <span style="flex: 1; display: flex; flex-direction: column"><span style="font-size: 15px; font-weight: 900">{{r.label}}</span><span style="font-size: 12px; font-weight: 700; color: #6E6A8A">{{r.hint}}</span></span>
+              <button role="switch" aria-checked="{{r.on}}" aria-label="{{r.label}}" onClick="{{r.flip}}" style="{{r.track}}"><span style="{{r.knob}}"></span></button>
+            </div>
+          </sc-for>
+        </div>
+      </div>
+    </sc-for>
+    <div style="display: flex; flex-direction: column; gap: 6px">
+      <span style="font-size: 13px; font-weight: 900; color: #5E5A78; text-transform: uppercase; letter-spacing: 0.6px">Look and units</span>
+      <div style="background: #FFFFFF; border-radius: 22px; padding: 12px 14px; display: flex; flex-direction: column; gap: 12px; box-shadow: 0 4px 0 #E6E1FA">
+        <div role="radiogroup" aria-label="Theme" style="display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px">
+          <sc-for list="{{themes}}" as="t" hint-placeholder-count="3">
+            <button role="radio" aria-checked="{{t.on}}" onClick="{{t.pick}}" class="press" style="{{t.card}}">
+              <span style="{{t.mini}}">
+                <span style="width: 44px; height: 46px"><dc-import name="Mascot" kind="kett" mood="{{t.mood}}" dark="{{t.dark}}" bob="{{t.no}}" hint-size="44px,46px"></dc-import></span>
+              </span>
+              <span style="font-size: 13px; font-weight: 900">{{t.label}}</span>
+            </button>
+          </sc-for>
+        </div>
+        <sc-if value="{{isDark}}" hint-placeholder-val="{{ false }}">
+          <a href="MainDark.dc.html" style="font-size: 13px; font-weight: 900; color: #4B32C9; text-decoration: none">Preview Today in dark ›</a>
+        </sc-if>
+        <sc-for list="{{segs}}" as="s" hint-placeholder-count="3">
+          <div style="display: flex; align-items: center; gap: 10px">
+            <span style="width: 92px; font-size: 15px; font-weight: 900">{{s.label}}</span>
+            <div role="radiogroup" aria-label="{{s.label}}" style="flex: 1; display: flex; background: #F1EEFC; border-radius: 14px; padding: 3px">
+              <sc-for list="{{s.opts}}" as="o" hint-placeholder-count="3">
+                <button role="radio" aria-checked="{{o.on}}" onClick="{{o.pick}}" style="{{o.style}}">{{o.label}}</button>
+              </sc-for>
+            </div>
+          </div>
+        </sc-for>
+      </div>
+    </div>
+    <a href="OnbCoach.dc.html" class="press" style="display: flex; align-items: center; gap: 12px; padding: 10px 14px; border-radius: 22px; background: #ECE8FF; color: #1D1A33; text-decoration: none; box-shadow: 0 4px 0 #D3CBFA">
+      <div style="width: 56px; height: 56px; flex: none"><dc-import name="Mascot" kind="kett" mood="happy" hint-size="56px,56px"></dc-import></div>
+      <span style="flex: 1; display: flex; flex-direction: column"><span style="font-size: 15px; font-weight: 900">Your coach: Kett</span><span style="font-size: 12px; font-weight: 800; color: #4B32C9">Friendly tone · Drop, Blaze and Iron also ready</span></span>
+      <span style="font-size: 14px; font-weight: 900; color: #4B32C9">Change</span>
+    </a>
+  </div>
+  @@TOAST@@
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+  constructor(p) { super(p); this.state = { sw: [true, true, false, true, true], seg: [1, 0, 1], toast: null }; }
+@@TOASTJS@@
+  renderVals() {
+    const { sw, seg } = this.state;
+    const defs = [['Reminders', [['Workout reminder', 'At 18:00 on training days'], ['Meal reminders', 'A nudge 10 min before'], ['Weekly check-in', 'Sunday at 10:00']]], ['Feel', [['Haptics', 'A tap you feel on every check'], ['Sounds', 'Little sounds on sets and records']]]];
+    let i = 0;
+    const groups = defs.map(([name, rows]) => ({
+      name,
+      rows: rows.map(([label, hint], k) => {
+        const idx = i++; const on = sw[idx];
+        return {
+          label, hint, on,
+          row: 'display: flex; align-items: center; gap: 12px; min-height: 62px;' + (k ? ' border-top: 2px solid #F1EEFC;' : ''),
+          track: 'width: 56px; height: 34px; flex: none; border-radius: 17px; border: 0; padding: 3px; cursor: pointer; display: flex; transition: background .15s; ' + (on ? 'background: #6A4DF4; justify-content: flex-end; box-shadow: 0 3px 0 #4B32C9;' : 'background: #DCD7F2; justify-content: flex-start; box-shadow: 0 3px 0 #C9C2EA;'),
+          knob: 'width: 28px; height: 28px; border-radius: 14px; background: #FFFFFF; box-shadow: 0 2px 4px rgba(29,26,51,0.25);',
+          flip: () => { const n = sw.slice(); n[idx] = !on; this.setState({ sw: n }); this.show({ k: 'success', h: label + (on ? ' off' : ' on'), d: 'Saved' }); }
+        };
+      })
+    }));
+    const sdefs = [['Weight', ['kg', 'lb']]];
+    const segs = sdefs.map(([label, opts], si) => ({
+      label,
+      opts: opts.map((o, oi) => ({
+        label: o, on: seg[si + 1] === oi,
+        style: 'flex: 1; height: 38px; border-radius: 11px; border: 0; font-family: inherit; font-size: 13px; font-weight: 900; cursor: pointer; ' + (seg[si + 1] === oi ? 'background: #1D1A33; color: #FFFFFF;' : 'background: transparent; color: #5E5A78;'),
+        pick: () => { const n = seg.slice(); n[si + 1] = oi; this.setState({ seg: n }); this.show({ k: 'coach', h: label + ': ' + o, d: si === 2 ? (oi === 2 ? 'LET’S GO. Your coach is fired up.' : oi === 0 ? 'Your coach keeps it short and calm.' : 'Your coach keeps it warm.') : 'Saved' }); }
+      }))
+    }));
+    const th = seg[0];
+    const themes = [['Light', false], ['Dark', true], ['Auto', null]].map(([label, d], i) => {
+      const on = th === i;
+      const bg = d === null ? 'linear-gradient(135deg, #F5F3FF 0 50%, #141226 50% 100%)' : d ? '#141226' : '#F5F3FF';
+      return {
+        label, on, dark: d === true, no: false, mood: on ? 'cheer' : 'happy',
+        card: 'display: flex; flex-direction: column; align-items: center; gap: 6px; padding: 6px 6px 8px; border-radius: 16px; font-family: inherit; color: #1D1A33; cursor: pointer; background: #FFFFFF; ' + (on ? 'border: 3px solid #6A4DF4; box-shadow: 0 4px 0 #4B32C9;' : 'border: 3px solid #E3DEF7; box-shadow: 0 3px 0 #E3DEF7;'),
+        mini: 'width: 100%; height: 58px; border-radius: 11px; display: flex; align-items: center; justify-content: center; background: ' + bg + ';',
+        pick: () => { const n = seg.slice(); n[0] = i; this.setState({ seg: n }); this.show({ k: 'coach', h: label + ' theme on', d: i === 2 ? 'Follows your phone. Dark after sunset.' : i === 1 ? 'Easy on the eyes in the gym. Kett glows too.' : 'Bright and clear' }); }
+      };
+    });
+    return { ...this.tv(), groups, segs, themes, isDark: th === 1, undo: () => {} };
+  }
+}
+</script>

@@ -1,0 +1,65 @@
+Weekly check-in
+<x-dc>
+@@ROOT@@
+  @@BACK:Main.dc.html|Back to Today|Weekly check-in@@
+    <span style="padding: 6px 10px; border-radius: 12px; background: #ECE8FF; color: #4B32C9; font-size: 13px; font-weight: 900">2 min</span>
+  </div>
+  <div style="display: flex; flex-direction: column; gap: 14px; padding: 10px 20px 0">
+    <div style="background: #FFFFFF; border-radius: 26px; padding: 16px; display: flex; flex-direction: column; gap: 10px; box-shadow: 0 5px 0 #E6E1FA">
+      <span style="font-size: 16px; font-weight: 900">Your weight this morning</span>
+      <div style="display: flex; align-items: center; justify-content: space-between">
+        <button onClick="{{down}}" aria-label="Lower by 0.1 kg" class="press" style="width: 52px; height: 52px; border-radius: 16px; border: 0; background: #ECE8FF; color: #4B32C9; font-family: inherit; font-size: 26px; font-weight: 900; cursor: pointer; box-shadow: 0 4px 0 #D3CBFA">−</button>
+        <span style="font-size: 44px; font-weight: 900">{{kg}} <span style="font-size: 18px; color: #6E6A8A">kg</span></span>
+        <button onClick="{{up}}" aria-label="Raise by 0.1 kg" class="press" style="width: 52px; height: 52px; border-radius: 16px; border: 0; background: #ECE8FF; color: #4B32C9; font-family: inherit; font-size: 26px; font-weight: 900; cursor: pointer; box-shadow: 0 4px 0 #D3CBFA">+</button>
+      </div>
+    </div>
+    <sc-for list="{{questions}}" as="q" hint-placeholder-count="3">
+      <div style="background: #FFFFFF; border-radius: 26px; padding: 16px; display: flex; flex-direction: column; gap: 10px; box-shadow: 0 5px 0 #E6E1FA">
+        <span style="font-size: 16px; font-weight: 900">{{q.text}}</span>
+        <div role="radiogroup" aria-label="{{q.text}}" style="display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px">
+          <sc-for list="{{q.opts}}" as="o" hint-placeholder-count="4">
+            <button role="radio" aria-checked="{{o.on}}" onClick="{{o.pick}}" class="press" style="{{o.style}}">
+              <svg width="26" height="26" viewBox="0 0 26 26" aria-hidden="true"><circle cx="13" cy="13" r="12" fill="{{o.face}}"></circle><circle cx="9" cy="11" r="1.6" fill="#1D1A33"></circle><circle cx="17" cy="11" r="1.6" fill="#1D1A33"></circle><path d="{{o.mouth}}" fill="none" stroke="#1D1A33" stroke-width="1.8" stroke-linecap="round"></path></svg>
+              <span>{{o.label}}</span>
+            </button>
+          </sc-for>
+        </div>
+      </div>
+    </sc-for>
+  </div>
+  <div style="position: absolute; left: 20px; right: 20px; bottom: 30px">
+    <button onClick="{{send}}" class="press" style="width: 100%; height: 60px; border-radius: 20px; border: 0; background: #C6F432; color: #1D1A33; font-family: inherit; font-weight: 900; font-size: 18px; cursor: pointer; box-shadow: 0 6px 0 #8FBF12">Send check-in</button>
+  </div>
+  @@TOAST@@
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+  constructor(p) { super(p); this.state = { kg: 78.4, a: [1, 2, 1], toast: null }; }
+@@TOASTJS@@
+  renderVals() {
+    const { kg, a } = this.state;
+    const faces = ['#FFE1DC', '#FFF2D6', '#DDF7EF', '#ECE8FF'];
+    const mouths = ['M8 18q5-4 10 0', 'M8 17h10', 'M8 16q5 4 10 0', 'M7 15q6 6 12 0'];
+    const qs = [
+      ['How did training feel?', ['Too hard', 'Hard', 'Just right', 'Too easy']],
+      ['How was your energy?', ['Low', 'Okay', 'Good', 'Great']],
+      ['How did you sleep?', ['Badly', 'Okay', 'Well', 'Great']]
+    ];
+    const questions = qs.map(([text, labels], qi) => ({
+      text,
+      opts: labels.map((label, i) => ({
+        label, on: a[qi] === i, face: faces[i], mouth: mouths[i],
+        style: 'height: 76px; border-radius: 18px; border: 0; font-family: inherit; font-size: 12px; font-weight: 900; cursor: pointer; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; ' + (a[qi] === i ? 'background: #6A4DF4; color: #FFFFFF; box-shadow: 0 4px 0 #4B32C9;' : 'background: #F5F3FF; color: #1D1A33; box-shadow: 0 4px 0 #E3DEF7;'),
+        pick: () => { const n = a.slice(); n[qi] = i; this.setState({ a: n }); }
+      }))
+    }));
+    return {
+      ...this.tv(), questions, kg: kg.toFixed(1),
+      up: () => this.setState({ kg: Math.round((kg + 0.1) * 10) / 10 }), down: () => this.setState({ kg: Math.round((kg - 0.1) * 10) / 10 }),
+      send: () => this.show({ k: 'coach', h: 'Check-in sent', d: 'Your coach updates next week by Sunday' }),
+      undo: () => {}
+    };
+  }
+}
+</script>

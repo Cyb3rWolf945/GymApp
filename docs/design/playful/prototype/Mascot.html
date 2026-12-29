@@ -1,0 +1,142 @@
+Mascot component
+<x-dc>
+<div style="width: 100%; height: 100%; display: flex; align-items: center; justify-content: center">
+  <svg class="{{cls}}" width="100%" height="100%" viewBox="0 0 120 124" role="img" aria-label="{{aria}}" style="display: block; overflow: visible">
+    <sc-if value="{{dark}}" hint-placeholder-val="{{ false }}"><circle cx="60" cy="72" r="58" fill="{{glow}}" opacity="0.16"></circle></sc-if>
+    <ellipse cx="60" cy="121" rx="32" ry="4.5" fill="{{shadow}}" opacity="{{shadowOp}}"></ellipse>
+    <path d="{{armL}}" fill="none" stroke="{{deep}}" stroke-width="9" stroke-linecap="round"></path>
+    <path d="{{armR}}" fill="none" stroke="{{deep}}" stroke-width="9" stroke-linecap="round"></path>
+    <circle cx="{{hLx}}" cy="{{hLy}}" r="6.5" fill="{{deep}}"></circle><circle cx="{{hRx}}" cy="{{hRy}}" r="6.5" fill="{{deep}}"></circle>
+    <sc-if value="{{feet}}" hint-placeholder-val="{{ true }}">
+      <path d="M34 119 a12 7 0 0 1 24 0 z" fill="{{deep}}"></path><path d="M62 119 a12 7 0 0 1 24 0 z" fill="{{deep}}"></path>
+    </sc-if>
+    <sc-if value="{{isKett}}" hint-placeholder-val="{{ true }}">
+      <path d="M35 52 C28 18 92 18 85 52" fill="none" stroke="#4B32C9" stroke-width="14" stroke-linecap="round"></path>
+      <rect x="36" y="104" width="48" height="12" rx="6" fill="#4B32C9"></rect>
+      <rect x="50" y="18" width="20" height="14" rx="5" fill="#C6F432"></rect>
+      <path d="M42 50 C40 32 80 32 78 50" fill="none" stroke="#6A4DF4" stroke-width="4" stroke-linecap="round"></path>
+      <circle cx="60" cy="76" r="38" fill="#6A4DF4"></circle>
+      <path d="M60 38 A38 38 0 0 1 60 114 A27 38 0 0 0 60 38Z" fill="#5A3FE0"></path>
+      <ellipse cx="60" cy="78" rx="29" ry="23" fill="#8169FF"></ellipse>
+      <ellipse cx="38" cy="58" rx="8" ry="5" fill="#A797FF" transform="rotate(-38 38 58)"></ellipse>
+      
+    </sc-if>
+    <sc-if value="{{isDrop}}" hint-placeholder-val="{{ false }}">
+      <path d="M60 8 C60 8 22 54 22 80 C22 101 39 116 60 116 C81 116 98 101 98 80 C98 54 60 8 60 8Z" fill="#3B9BFF"></path>
+      <path d="M60 8 C60 8 98 54 98 80 C98 101 81 116 60 116 C78 109 89 96 89 80 C89 58 60 8 60 8Z" fill="#2584EA"></path>
+      <ellipse cx="60" cy="86" rx="27" ry="21" fill="#66B2FF"></ellipse>
+      <ellipse cx="38" cy="66" rx="5" ry="10" fill="#A9D3FF" transform="rotate(22 38 66)"></ellipse>
+    </sc-if>
+    <sc-if value="{{isBlaze}}" hint-placeholder-val="{{ false }}">
+      <path d="M60 6 C74 28 98 44 98 78 C98 100 81 116 60 116 C39 116 22 100 22 78 C22 60 31 49 40 38 C42 52 47 57 52 58 C49 40 52 22 60 6Z" fill="#FF7A59"></path>
+      <path d="M98 78 C98 100 81 116 60 116 C78 108 90 96 90 78 C90 56 78 42 68 26 C84 42 98 56 98 78Z" fill="#EC6342"></path>
+      <path d="M32 46 C28 32 34 22 38 14 C42 28 48 34 42 48Z" fill="#FF7A59"></path>
+      <path d="M63 50 C72 64 86 72 86 89 C86 104 74 112 60 112 C46 112 34 104 34 89 C34 79 40 72 47 67 C49 75 53 78 56 78 C54 68 57 58 63 50Z" fill="#FFB830"></path>
+    </sc-if>
+    <sc-if value="{{isIron}}" hint-placeholder-val="{{ false }}">
+      <circle cx="60" cy="70" r="46" fill="{{ironA}}"></circle>
+      <path d="M60 24 A46 46 0 0 1 60 116 A34 46 0 0 0 60 24Z" fill="{{ironB}}"></path>
+      <circle cx="60" cy="70" r="37" fill="none" stroke="{{ironC}}" stroke-width="4"></circle>
+      <circle cx="60" cy="82" r="25" fill="{{ironD}}"></circle>
+      <text x="60" y="113" text-anchor="middle" font-family="Nunito, system-ui, sans-serif" font-size="8" font-weight="900" fill="#8C88A6">20 KG</text>
+      <path d="M16 52 Q60 32 104 52 L103 64 Q60 44 17 64Z" fill="#C6F432"></path>
+      <path d="M102 54 L118 46 L115 58Z M102 60 L116 70 L104 70Z" fill="#8FBF12"></path>
+    </sc-if>
+    <sc-if value="{{dark}}" hint-placeholder-val="{{ false }}"><path d="{{rim}}" fill="none" stroke="{{glow}}" stroke-width="3" stroke-linecap="round" opacity="0.85"></path></sc-if>
+    <circle cx="{{chLx}}" cy="{{chY}}" r="5.5" fill="#FF9C80" opacity="0.7"></circle>
+    <circle cx="{{chRx}}" cy="{{chY}}" r="5.5" fill="#FF9C80" opacity="0.7"></circle>
+    <sc-if value="{{open}}" hint-placeholder-val="{{ true }}">
+      <circle cx="{{eLx}}" cy="{{eY}}" r="10.5" fill="#FFFFFF"></circle>
+      <circle cx="{{eRx}}" cy="{{eY}}" r="10.5" fill="#FFFFFF"></circle>
+      <circle cx="{{pLx}}" cy="{{pY}}" r="6.2" fill="#1D1A33"></circle>
+      <circle cx="{{pRx}}" cy="{{pY}}" r="6.2" fill="#1D1A33"></circle>
+      <circle cx="{{gLx}}" cy="{{gY}}" r="2" fill="#FFFFFF"></circle>
+      <circle cx="{{gRx}}" cy="{{gY}}" r="2" fill="#FFFFFF"></circle>
+    </sc-if>
+    <path d="{{lids}}" fill="none" stroke="{{ink}}" stroke-width="4" stroke-linecap="round"></path>
+    <path d="{{brows}}" fill="none" stroke="{{ink}}" stroke-width="4" stroke-linecap="round"></path>
+    <path d="{{mouth}}" fill="{{mFill}}" stroke="{{ink}}" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"></path>
+    <sc-if value="{{cheer}}" hint-placeholder-val="{{ false }}"><path d="{{tongue}}" fill="#FF7A59"></path></sc-if>
+    <sc-if value="{{sad}}" hint-placeholder-val="{{ false }}"><path d="{{tear}}" fill="#BEE3FF" stroke="#3B9BFF" stroke-width="1.5"></path></sc-if>
+    <sc-if value="{{cheer}}" hint-placeholder-val="{{ false }}">
+      <path d="M12 18 l3 7 7 3 -7 3 -3 7 -3 -7 -7 -3 7 -3Z" fill="#FFB830"></path>
+      <path d="M106 10 l2.4 5.6 5.6 2.4 -5.6 2.4 -2.4 5.6 -2.4 -5.6 -5.6 -2.4 5.6 -2.4Z" fill="#C6F432" stroke="#8FBF12" stroke-width="1"></path>
+    </sc-if>
+    <sc-if value="{{sleep}}" hint-placeholder-val="{{ false }}">
+      <text x="94" y="30" font-family="Nunito, system-ui, sans-serif" font-size="18" font-weight="900" fill="{{zFill}}">z</text>
+      <text x="106" y="16" font-family="Nunito, system-ui, sans-serif" font-size="12" font-weight="900" fill="{{zFill}}">z</text>
+    </sc-if>
+    <sc-if value="{{think}}" hint-placeholder-val="{{ false }}">
+      <circle cx="100" cy="30" r="3" fill="{{zFill}}"></circle><circle cx="108" cy="20" r="4" fill="{{zFill}}"></circle><circle cx="116" cy="8" r="5" fill="{{zFill}}"></circle>
+    </sc-if>
+  </svg>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"kind":{"editor":"enum","options":["kett","drop","blaze","iron"],"default":"kett"},"mood":{"editor":"enum","options":["happy","cheer","sad","think","sleep"],"default":"happy"},"bob":{"editor":"boolean","default":true},"dark":{"editor":"boolean","default":false},"$preview":{"width":160,"height":160}}'>
+class Component extends DCLogic {
+  renderVals() {
+    const kind = this.props.kind || 'kett';
+    const mood = this.props.mood || 'happy';
+    const KD = {
+      kett: { fy: 76, deep: '#4B32C9', ink: '#1D1A33', name: 'Kett', feet: false },
+      drop: { fy: 84, deep: '#1F6FD1', ink: '#1D1A33', name: 'Drop', feet: true },
+      blaze: { fy: 86, deep: '#D9532F', ink: '#1D1A33', name: 'Blaze', feet: true },
+      iron: { fy: 80, deep: '#1D1A33', ink: '#FFFFFF', name: 'Iron', feet: true }
+    };
+    const dark = this.props.dark === true;
+    if (dark) KD.iron.deep = '#4A4570';
+    const k = KD[kind] || KD.kett;
+    const RIM = {
+      kett: 'M24 62 A38 38 0 0 1 52 39',
+      drop: 'M27 70 C32 52 46 32 56 18',
+      blaze: 'M26 66 C28 56 34 48 40 41',
+      iron: 'M19 52 A46 46 0 0 1 44 27'
+    };
+    const GLOW = { kett: '#B4A7F2', drop: '#A9D3FF', blaze: '#FFD28A', iron: '#C6F432' };
+    const fx = 60, fy = k.fy, ey = fy - 6, exL = fx - 15, exR = fx + 15;
+    const P = (...a) => a.join(' ');
+    const open = mood === 'happy' || mood === 'sad' || mood === 'think';
+    const look = { happy: [0, 1], sad: [0, 3.5], think: [3.5, -3.5] }[mood] || [0, 0];
+    const arc = (x, up) => up ? P('M', x - 8, ey + 3, 'Q', x, ey - 8, x + 8, ey + 3) : P('M', x - 8, ey, 'Q', x, ey + 7, x + 8, ey);
+    const lids = mood === 'cheer' ? arc(exL, true) + ' ' + arc(exR, true) : mood === 'sleep' ? arc(exL, false) + ' ' + arc(exR, false) : '';
+    let brows = '';
+    if (mood === 'sad') brows = P('M', fx - 25, ey - 13, 'L', fx - 9, ey - 18, 'M', fx + 9, ey - 18, 'L', fx + 25, ey - 13);
+    else if (mood === 'think') brows = P('M', fx - 24, ey - 16, 'L', fx - 8, ey - 16, 'M', fx + 8, ey - 21, 'L', fx + 24, ey - 18);
+    else if (kind === 'iron') brows = P('M', fx - 25, ey - 18, 'L', fx - 8, ey - 13, 'M', fx + 8, ey - 13, 'L', fx + 25, ey - 18);
+    const my = fy + 9;
+    const M = {
+      happy: P('M', fx - 10, my, 'Q', fx, my + 10, fx + 10, my),
+      cheer: P('M', fx - 12, my - 1, 'Q', fx, my + 20, fx + 12, my - 1, 'Z'),
+      sad: P('M', fx - 9, my + 7, 'Q', fx, my - 1, fx + 9, my + 7),
+      think: P('M', fx - 7, my + 4, 'L', fx + 7, my + 2),
+      sleep: P('M', fx - 4, my + 3, 'a4 4 0 1 0 8 0 a4 4 0 1 0 -8 0')
+    };
+    const ay = fy + 12;
+    const down = (s) => P('M', fx + s * 30, ay, 'Q', fx + s * 44, ay + 8, fx + s * 42, ay + 22);
+    const up = (s) => P('M', fx + s * 30, ay - 6, 'Q', fx + s * 46, ay - 18, fx + s * 44, ay - 36);
+    const armL = mood === 'cheer' ? up(-1) : down(-1);
+    const armR = mood === 'cheer' || mood === 'happy' ? up(1) : down(1);
+    const t = fx + 22;
+    const endDown = (sgn) => [fx + sgn * 42, ay + 22], endUp = (sgn) => [fx + sgn * 44, ay - 36];
+    const hL = mood === 'cheer' ? endUp(-1) : endDown(-1), hR = (mood === 'cheer' || mood === 'happy') ? endUp(1) : endDown(1);
+    return {
+      isKett: kind === 'kett', isDrop: kind === 'drop', isBlaze: kind === 'blaze', isIron: kind === 'iron',
+      feet: k.feet, deep: k.deep, ink: k.ink,
+      dark, rim: RIM[kind] || RIM.kett, glow: GLOW[kind] || GLOW.kett, zFill: dark ? (GLOW[kind] || '#B4A7F2') : k.deep,
+      shadow: dark ? '#000000' : '#1D1A33', shadowOp: dark ? '0.45' : '0.12',
+      ironA: dark ? '#4A4570' : '#2E2A4A', ironB: dark ? '#3A3560' : '#221E3A', ironC: dark ? '#6C6696' : '#45406A', ironD: dark ? '#575282' : '#3A3560',
+      cls: this.props.bob === false ? '' : (mood === 'cheer' ? 'wig' : 'bob'),
+      aria: k.name + ', ' + mood,
+      open, eY: String(ey), eLx: String(exL), eRx: String(exR),
+      pY: String(ey + look[1]), pLx: String(exL + look[0]), pRx: String(exR + look[0]),
+      gY: String(ey + look[1] - 2), gLx: String(exL + look[0] - 2), gRx: String(exR + look[0] - 2),
+      lids, brows, mouth: M[mood] || M.happy, mFill: mood === 'cheer' ? k.ink : 'none',
+      chY: String(fy + 6), chLx: String(fx - 27), chRx: String(fx + 27),
+      sad: mood === 'sad', cheer: mood === 'cheer', sleep: mood === 'sleep', think: mood === 'think',
+      tear: P('M', t, ey + 8, 'q 5 7 0 10 q -5 -3 0 -10Z'),
+      armL, armR, hLx: String(hL[0]), hLy: String(hL[1]), hRx: String(hR[0]), hRy: String(hR[1]),
+      tongue: P('M', fx - 6, my + 9, 'Q', fx, my + 4, fx + 6, my + 9, 'Q', fx, my + 15, fx - 6, my + 9, 'Z')
+    };
+  }
+}
+</script>

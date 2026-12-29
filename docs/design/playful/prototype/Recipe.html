@@ -1,0 +1,65 @@
+Recipe: Chicken rice bowl
+<x-dc>
+@@ROOT@@
+  <div style="height: 300px; background: #3B9BFF; border-radius: 0 0 36px 36px; position: relative; overflow: hidden">
+    <svg width="390" height="300" viewBox="0 0 390 300" aria-hidden="true" style="position: absolute; inset: 0">
+      <circle cx="330" cy="60" r="90" fill="#5AACFF"></circle><circle cx="40" cy="260" r="70" fill="#5AACFF"></circle>
+      <rect x="300" y="130" width="10" height="100" rx="5" fill="#D9E9FF" transform="rotate(14 305 180)"></rect>
+      <rect x="318" y="130" width="10" height="100" rx="5" fill="#D9E9FF" transform="rotate(14 323 180)"></rect>
+    </svg>
+    <div style="position: absolute; left: 75px; top: 52px; width: 240px; height: 240px"><dc-import name="FoodPlate" dish="bowl" hint-size="240px,240px"></dc-import></div>
+    <a href="Nutrition.dc.html" aria-label="Back to Food" class="press" style="position: absolute; left: 16px; top: 50px; width: 44px; height: 44px; border-radius: 14px; background: #FFFFFF; color: #1D1A33; display: flex; align-items: center; justify-content: center; box-shadow: 0 4px 0 #1F6FD1">
+      <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7"></path></svg>
+    </a>
+  </div>
+  <div style="display: flex; flex-direction: column; gap: 12px; padding: 16px 20px 0">
+    <div style="display: flex; flex-direction: column; gap: 2px">
+      <span style="font-size: 13px; font-weight: 800; color: #1F5FA8">Lunch · 15 min · high protein</span>
+      <h1 style="margin: 0; font-size: 28px; font-weight: 900">Chicken rice bowl</h1>
+    </div>
+    <div style="display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px">
+      <div style="background: #FFE9E2; border-radius: 16px; padding: 8px; text-align: center"><div style="font-size: 18px; font-weight: 900">{{kcal}}</div><div style="font-size: 11px; font-weight: 800; color: #8A2E12">kcal</div></div>
+      <div style="background: #ECE8FF; border-radius: 16px; padding: 8px; text-align: center"><div style="font-size: 18px; font-weight: 900">{{p}} g</div><div style="font-size: 11px; font-weight: 800; color: #4B32C9">protein</div></div>
+      <div style="background: #FFF2D6; border-radius: 16px; padding: 8px; text-align: center"><div style="font-size: 18px; font-weight: 900">{{c}} g</div><div style="font-size: 11px; font-weight: 800; color: #8A5300">carbs</div></div>
+      <div style="background: #DDF7EF; border-radius: 16px; padding: 8px; text-align: center"><div style="font-size: 18px; font-weight: 900">{{f}} g</div><div style="font-size: 11px; font-weight: 800; color: #0B7F68">fat</div></div>
+    </div>
+    <div style="display: flex; align-items: center; justify-content: space-between; background: #FFFFFF; border-radius: 20px; padding: 8px 8px 8px 14px; box-shadow: 0 4px 0 #E6E1FA">
+      <span style="font-size: 15px; font-weight: 900">Portions</span>
+      <div style="display: flex; align-items: center; gap: 12px">
+        <button onClick="{{less}}" aria-label="Half a portion less" class="press" style="width: 44px; height: 44px; border-radius: 14px; border: 0; background: #ECE8FF; color: #4B32C9; font-family: inherit; font-size: 22px; font-weight: 900; cursor: pointer; box-shadow: 0 4px 0 #D3CBFA">−</button>
+        <span style="font-size: 20px; font-weight: 900; min-width: 32px; text-align: center">{{portions}}</span>
+        <button onClick="{{more}}" aria-label="Half a portion more" class="press" style="width: 44px; height: 44px; border-radius: 14px; border: 0; background: #ECE8FF; color: #4B32C9; font-family: inherit; font-size: 22px; font-weight: 900; cursor: pointer; box-shadow: 0 4px 0 #D3CBFA">+</button>
+      </div>
+    </div>
+    <div style="background: #FFFFFF; border-radius: 22px; padding: 12px 14px; display: flex; flex-direction: column; gap: 8px; box-shadow: 0 4px 0 #E6E1FA">
+      <span style="font-size: 16px; font-weight: 900">You need</span>
+      <sc-for list="{{items}}" as="i" hint-placeholder-count="4">
+        <div style="display: flex; align-items: center; gap: 10px; font-size: 14px; font-weight: 800"><span style="{{i.dot}}"></span><span style="flex: 1">{{i.name}}</span><span style="color: #6E6A8A">{{i.qty}}</span></div>
+      </sc-for>
+    </div>
+  </div>
+  <div style="position: absolute; left: 20px; right: 20px; bottom: 30px">
+    <button onClick="{{eat}}" class="press" style="width: 100%; height: 58px; border-radius: 18px; border: 0; background: #C6F432; color: #1D1A33; font-family: inherit; font-weight: 900; font-size: 18px; cursor: pointer; box-shadow: 0 5px 0 #8FBF12">{{cta}}</button>
+  </div>
+  @@TOAST@@
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+  constructor(p) { super(p); this.state = { n: 1, eaten: false, toast: null }; }
+@@TOASTJS@@
+  renderVals() {
+    const { n, eaten } = this.state;
+    const r = (v) => String(Math.round(v * n));
+    const base = [['Chicken breast', 150, 'g', '#FF7A59'], ['Rice, cooked', 180, 'g', '#FFB830'], ['Broccoli', 80, 'g', '#17B897'], ['Soy-honey sauce', 1, 'tbsp', '#6A4DF4']];
+    return {
+      ...this.tv(), portions: String(n), kcal: r(640), p: r(48), c: r(70), f: r(16),
+      items: base.map(([name, q, u, c]) => ({ name, qty: (Math.round(q * n * 10) / 10) + ' ' + u, dot: 'width: 12px; height: 12px; border-radius: 6px; background: ' + c + ';' })),
+      cta: eaten ? 'Eaten' : 'I ate this',
+      less: () => this.setState({ n: Math.max(0.5, n - 0.5) }), more: () => this.setState({ n: Math.min(3, n + 0.5) }),
+      eat: () => { this.setState({ eaten: !eaten }); if (!eaten) this.show({ k: 'success', h: 'Lunch logged', d: '+' + r(48) + ' g protein · nice choice', a: 'Undo' }); },
+      undo: () => { clearTimeout(this.t); this.setState({ eaten: false, toast: null }); }
+    };
+  }
+}
+</script>

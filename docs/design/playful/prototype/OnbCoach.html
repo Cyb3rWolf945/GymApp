@@ -1,0 +1,57 @@
+Pick your coach
+<x-dc>
+@@ROOT@@
+  @@OBHEAD:OnbWelcome.dc.html|8@@
+  <div style="display: flex; flex-direction: column; align-items: center; padding: 14px 20px 0; gap: 4px">
+    <h1 style="margin: 0; font-size: 26px; font-weight: 900; text-align: center">Who should coach you?</h1>
+    <span style="font-size: 14px; font-weight: 800; color: #5E5A78; text-align: center">Pick a mood. You can change it any time.</span>
+  </div>
+  <div style="{{stage}}">
+    <div style="width: 150px; height: 150px; flex: none"><dc-import name="Mascot" kind="{{kind}}" mood="{{mood}}" hint-size="150px,150px"></dc-import></div>
+    <div aria-live="polite" style="{{say}}">{{line}}</div>
+  </div>
+  <div role="radiogroup" aria-label="Coach" style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; padding: 16px 20px 0">
+    <sc-for list="{{cards}}" as="c" hint-placeholder-count="4">
+      <button role="radio" aria-checked="{{c.on}}" onClick="{{c.pick}}" class="press" style="{{c.card}}">
+        <div style="width: 58px; height: 58px; flex: none"><dc-import name="Mascot" kind="{{c.kind}}" mood="happy" bob="{{c.off}}" hint-size="58px,58px"></dc-import></div>
+        <span style="display: flex; flex-direction: column; align-items: flex-start; gap: 2px">
+          <span style="font-size: 17px; font-weight: 900">{{c.name}}</span>
+          <span style="{{c.tag}}">{{c.mood}}</span>
+        </span>
+      </button>
+    </sc-for>
+  </div>
+  <div style="position: absolute; left: 20px; right: 20px; bottom: 34px">
+    <a href="OnbGoal.dc.html" class="press" style="height: 60px; border-radius: 20px; background: #C6F432; color: #1D1A33; text-decoration: none; display: flex; align-items: center; justify-content: center; font-weight: 900; font-size: 18px; box-shadow: 0 6px 0 #8FBF12">{{cta}}</a>
+  </div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+  constructor(p) { super(p); this.state = { pick: 0, cheer: false }; }
+  componentWillUnmount() { clearTimeout(this.t); }
+  renderVals() {
+    const D = [
+      ['kett', 'Kett', 'Friendly', 'Hi! I’ll keep it warm and simple.', '#ECE8FF', '#4B32C9'],
+      ['drop', 'Drop', 'Calm', 'Hey. We’ll go steady, one day at a time.', '#E2F0FF', '#1F5FA8'],
+      ['blaze', 'Blaze', 'Hype', 'YES! Let’s go break some records!', '#FFE9E2', '#C2410C'],
+      ['iron', 'Iron', 'Tough', 'Numbers first. Show up, I’ll do the rest.', '#E7E4F3', '#1D1A33']
+    ];
+    const p = D[this.state.pick];
+    const cards = D.map(([kind, name, mood, , tint, deep], i) => {
+      const on = this.state.pick === i;
+      return {
+        kind, name, mood, on, off: false,
+        card: 'height: 84px; border-radius: 22px; padding: 0 12px; display: flex; align-items: center; gap: 10px; font-family: inherit; color: #1D1A33; cursor: pointer; background: ' + (on ? tint : '#FFFFFF') + '; ' + (on ? 'border: 3px solid ' + deep + '; box-shadow: 0 5px 0 ' + deep + ';' : 'border: 3px solid transparent; box-shadow: 0 4px 0 #E6E1FA;'),
+        tag: 'padding: 2px 8px; border-radius: 9px; font-size: 12px; font-weight: 900; background: ' + (on ? '#FFFFFF' : tint) + '; color: ' + deep + ';',
+        pick: () => { clearTimeout(this.t); this.setState({ pick: i, cheer: true }); this.t = setTimeout(() => this.setState({ cheer: false }), 900); }
+      };
+    });
+    return {
+      cards, kind: p[0], mood: this.state.cheer ? 'cheer' : 'happy', line: p[3], cta: 'Coach me, ' + p[1],
+      stage: 'margin: 14px 20px 0; height: 196px; border-radius: 30px; background: ' + p[4] + '; display: flex; align-items: center; gap: 4px; padding: 0 16px; box-sizing: border-box;',
+      say: 'flex: 1; padding: 12px 14px; border-radius: 20px 20px 20px 6px; background: #FFFFFF; color: ' + p[5] + '; font-size: 17px; font-weight: 900; line-height: 1.3; box-shadow: 0 4px 0 rgba(29,26,51,0.08);'
+    };
+  }
+}
+</script>

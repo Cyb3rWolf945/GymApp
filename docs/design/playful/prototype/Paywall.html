@@ -1,0 +1,84 @@
+Plans
+<x-dc>
+@@ROOT@@
+  @@BACK:Profile.dc.html|Back to profile|Pick your plan@@
+  </div>
+  <div style="margin: 8px 20px 0; position: relative; display: flex; align-items: flex-end; gap: 4px; padding: 12px 14px 0 4px; border-radius: 26px; background: #6A4DF4; color: #FFFFFF; overflow: hidden; box-shadow: 0 5px 0 #4B32C9">
+    <svg width="350" height="140" viewBox="0 0 350 140" aria-hidden="true" style="position: absolute; left: 0; top: 0"><circle cx="320" cy="10" r="70" fill="#7B60FF"></circle></svg>
+    <div style="width: 104px; height: 108px; flex: none; position: relative"><dc-import name="Mascot" kind="kett" mood="{{mood}}" hint-size="104px,108px"></dc-import></div>
+    <div aria-live="polite" style="flex: 1; position: relative; padding-bottom: 14px">
+      <span style="font-size: 12px; font-weight: 900; color: #E4DEFF; text-transform: uppercase; letter-spacing: 0.6px">Kett’s advice</span>
+      <div style="font-size: 16px; font-weight: 900; line-height: 1.3">{{say}}</div>
+    </div>
+  </div>
+  <div style="display: flex; flex-wrap: wrap; gap: 6px; padding: 12px 20px 0">
+    <span style="font-size: 12px; font-weight: 900; color: #5E5A78; padding: 5px 0">Based on:</span>
+    <sc-for list="{{why}}" as="w" hint-placeholder-count="3"><span style="padding: 5px 10px; border-radius: 10px; background: #FFFFFF; font-size: 12px; font-weight: 900; color: #4B32C9; box-shadow: inset 0 0 0 2px #E3DEF7">{{w}}</span></sc-for>
+  </div>
+  <div role="radiogroup" aria-label="Plan" style="display: flex; flex-direction: column; gap: 10px; padding: 12px 20px 0">
+    <sc-for list="{{plans}}" as="p" hint-placeholder-count="3">
+      <button role="radio" aria-checked="{{p.on}}" onClick="{{p.pick}}" class="press" style="{{p.card}}">
+        <sc-if value="{{p.rec}}" hint-placeholder-val="{{ false }}">
+          <span style="position: absolute; top: -11px; right: 16px; display: flex; align-items: center; gap: 5px; padding: 3px 10px 3px 4px; border-radius: 12px; background: #C6F432; color: #1D1A33; font-size: 12px; font-weight: 900; box-shadow: 0 3px 0 #8FBF12">
+            <span style="width: 18px; height: 18px"><dc-import name="Mascot" kind="kett" mood="happy" bob="{{p.no}}" hint-size="18px,18px"></dc-import></span>Kett’s pick
+          </span>
+        </sc-if>
+        <span style="display: flex; align-items: center; gap: 12px; width: 100%">
+          <span style="{{p.tile}}"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="{{p.icon}}"></path></svg></span>
+          <span style="flex: 1; display: flex; flex-direction: column; align-items: flex-start; text-align: left">
+            <span style="font-size: 18px; font-weight: 900">{{p.name}}</span>
+            <span style="font-size: 12px; font-weight: 800; color: #5E5A78">{{p.line}}</span>
+          </span>
+          <span style="display: flex; flex-direction: column; align-items: flex-end"><span style="font-size: 19px; font-weight: 900">{{p.price}}</span><span style="font-size: 11px; font-weight: 800; color: #6E6A8A">a month</span></span>
+        </span>
+        <sc-if value="{{p.on}}" hint-placeholder-val="{{ false }}">
+          <span style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 4px 10px; width: 100%; padding-top: 8px; border-top: 2px solid #F1EEFC">
+            <sc-for list="{{p.feats}}" as="f" hint-placeholder-count="4">
+              <span style="display: flex; align-items: center; gap: 6px; font-size: 12px; font-weight: 800; color: #3B3756; text-align: left"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="#0B7F68" stroke-width="3.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"></path></svg>{{f}}</span>
+            </sc-for>
+          </span>
+        </sc-if>
+      </button>
+    </sc-for>
+  </div>
+  <div style="position: absolute; left: 20px; right: 20px; bottom: 28px; display: flex; flex-direction: column; gap: 8px">
+    <button onClick="{{go}}" class="press" style="width: 100%; height: 60px; border-radius: 20px; border: 0; background: #C6F432; color: #1D1A33; font-family: inherit; font-weight: 900; font-size: 18px; cursor: pointer; box-shadow: 0 6px 0 #8FBF12">{{cta}}</button>
+    <span style="text-align: center; font-size: 12px; font-weight: 800; color: #6E6A8A">Secure payment with Stripe. Cancel anytime in Settings.</span>
+  </div>
+  @@TOAST@@
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+  constructor(p) { super(p); this.state = { pick: 1, toast: null }; }
+@@TOASTJS@@
+  renderVals() {
+    const REC = 1;
+    const P = [
+      ['Basic', '$9.99', 'Your workouts, tracked', ['Workout plan', 'Set tracking', 'Progress charts', 'Weekly check-in'], '#E2F0FF', '#1F5FA8', 'M6 7v10M18 7v10M3 10v4M21 10v4M6 12h12',
+        'Basic covers workouts only. You told me food matters too, so you’d miss your meal plans.', 'think'],
+      ['Pro', '$19.99', 'Workouts and meals, made for you', ['Everything in Basic', 'Meal plans', 'Shopping list', 'Food scanner'], '#ECE8FF', '#4B32C9', 'M12 3l2.2 5.3L19.5 10l-5.3 2.2L12 17.5l-2.2-5.3L4.5 10l5.3-1.7z',
+        'Pro fits you best: you want muscle, you train 4 days and you want your meals planned.', 'cheer'],
+      ['Elite', '$24.99', 'Pro, plus your coach on call', ['Everything in Pro', 'Chat with me', 'I remember your history', '3D body tracking'], '#FFF2D6', '#8A5300', 'M7 4h10v4a5 5 0 0 1-10 0zM12 13v4M8 20h8',
+        'Elite adds chat with me and 3D tracking. Great if you like to ask questions often.', 'happy']
+    ];
+    const pick = this.state.pick;
+    const plans = P.map(([name, price, line, feats, tint, deep, icon], i) => {
+      const on = pick === i, rec = i === REC;
+      return {
+        name, price, line, feats, icon, on, rec, no: false,
+        card: 'position: relative; width: 100%; border-radius: 24px; padding: 14px; font-family: inherit; color: #1D1A33; cursor: pointer; display: flex; flex-direction: column; gap: 10px; background: #FFFFFF; ' + (on ? 'border: 3px solid ' + deep + '; box-shadow: 0 5px 0 ' + deep + ';' : 'border: 3px solid ' + (rec ? '#C6F432' : 'transparent') + '; box-shadow: 0 4px 0 #E6E1FA;'),
+        tile: 'width: 44px; height: 44px; flex: none; border-radius: 14px; display: flex; align-items: center; justify-content: center; background: ' + (on ? deep : tint) + '; color: ' + (on ? '#FFFFFF' : deep) + ';',
+        pick: () => this.setState({ pick: i })
+      };
+    });
+    const c = P[pick];
+    return {
+      ...this.tv(), plans, say: c[7], mood: c[8],
+      why: ['Goal: build muscle', '4 workouts a week', 'Wants meal plans'],
+      cta: 'Continue with ' + c[0] + ' · ' + c[1],
+      go: () => this.show({ k: 'coach', h: 'Opening secure checkout', d: c[0] + ' plan, ' + c[1] + ' a month' }), undo: () => {}
+    };
+  }
+}
+</script>

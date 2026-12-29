@@ -1,0 +1,69 @@
+Quick log
+<x-dc>
+@@ROOT@@
+  <div aria-hidden="true" style="position: absolute; inset: 0; background: #6A4DF4; opacity: 0.92"></div>
+  <svg width="390" height="420" viewBox="0 0 390 420" aria-hidden="true" style="position: absolute; left: 0; top: 0">
+    <circle cx="-10" cy="130" r="130" fill="#7B60FF"></circle><circle cx="360" cy="40" r="90" fill="#5B3FE6"></circle>
+    <g transform="rotate(-18 60 250)"><rect x="40" y="244" width="40" height="8" rx="4" fill="#C6F432"></rect><rect x="34" y="236" width="10" height="24" rx="4" fill="#C6F432"></rect><rect x="76" y="236" width="10" height="24" rx="4" fill="#C6F432"></rect></g>
+    <path d="M330 170s10 11 10 17a10 10 0 0 1-20 0c0-6 10-17 10-17z" fill="#8CC6FF"></path>
+    <circle cx="300" cy="120" r="5" fill="#FFB830"></circle><circle cx="150" cy="70" r="4" fill="#FF9C80"></circle><circle cx="250" cy="300" r="4" fill="#C6F432"></circle>
+  </svg>
+  <div style="position: absolute; left: 24px; right: 24px; top: 58px; display: flex; align-items: center; justify-content: space-between; color: #FFFFFF">
+    <h1 style="margin: 0; font-size: 30px; font-weight: 900">Quick log</h1>
+    <span style="padding: 6px 12px; border-radius: 14px; background: #4B32C9; font-size: 13px; font-weight: 900">Wed 30 Dec</span>
+  </div>
+  <div role="dialog" aria-label="Quick log" style="position: absolute; left: 0; right: 0; bottom: 0; background: #F5F3FF; border-radius: 32px 32px 0 0; padding: 14px 20px 34px; display: flex; flex-direction: column; gap: 14px">
+    <div aria-live="polite" class="{{bubCls}}" style="position: absolute; left: 20px; width: 196px; top: -190px; box-sizing: border-box; padding: 12px 14px; border-radius: 22px 22px 6px 22px; background: #FFFFFF; color: #1D1A33; box-shadow: 0 5px 0 #4B32C9">
+      <div style="font-size: 18px; font-weight: 900; line-height: 1.25">{{say}}</div>
+      <div style="font-size: 13px; font-weight: 800; color: #5E5A78; margin-top: 3px">{{sayLow}}</div>
+    </div>
+    <button onClick="{{poke}}" aria-label="Talk to your coach Kett" style="position: absolute; right: 22px; top: -172px; width: 160px; height: 166px; border: 0; padding: 0; background: transparent; cursor: pointer">
+      <dc-import name="Mascot" kind="kett" mood="{{mood}}" hint-size="160px,166px"></dc-import>
+    </button>
+    <div style="align-self: center; width: 44px; height: 5px; border-radius: 3px; background: #D3CBFA"></div>
+    <a href="Workout.dc.html" class="press" style="display: flex; align-items: center; gap: 14px; height: 76px; padding: 0 16px; border-radius: 24px; background: #C6F432; color: #1D1A33; text-decoration: none; box-shadow: 0 5px 0 #8FBF12">
+      <svg width="40" height="40" viewBox="0 0 40 40" aria-hidden="true"><rect width="40" height="40" rx="13" fill="#1D1A33"></rect><path d="M15 12v16l13-8z" fill="#C6F432"></path></svg>
+      <span style="flex: 1; display: flex; flex-direction: column"><span style="font-size: 18px; font-weight: 900">Start Upper Push</span><span style="font-size: 13px; font-weight: 800; color: #3A4A0A">Today’s workout · 52 min</span></span>
+    </a>
+    <div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px">
+      <button onClick="{{water}}" class="press" style="height: 120px; border-radius: 24px; border: 0; background: #FFFFFF; font-family: inherit; color: #1D1A33; cursor: pointer; display: flex; flex-direction: column; align-items: flex-start; justify-content: space-between; padding: 14px; box-shadow: 0 5px 0 #C3DFFF">
+        <svg width="40" height="40" viewBox="0 0 40 40" aria-hidden="true"><rect width="40" height="40" rx="13" fill="#E2F0FF"></rect><path d="M20 9s8 9 8 14a8 8 0 0 1-16 0c0-5 8-14 8-14z" fill="#3B9BFF"></path></svg>
+        <span style="display: flex; flex-direction: column; align-items: flex-start"><span style="font-size: 16px; font-weight: 900">Water +250 ml</span><span class="{{waterCls}}" style="font-size: 13px; font-weight: 800; color: #1F5FA8">{{waterNow}}</span></span>
+      </button>
+      <a href="Scan.dc.html" class="press" style="height: 120px; box-sizing: border-box; border-radius: 24px; background: #FFFFFF; color: #1D1A33; text-decoration: none; display: flex; flex-direction: column; justify-content: space-between; padding: 14px; box-shadow: 0 5px 0 #B9EDDF">
+        <svg width="40" height="40" viewBox="0 0 40 40" aria-hidden="true"><rect width="40" height="40" rx="13" fill="#DDF7EF"></rect><path d="M11 16v-4a1 1 0 0 1 1-1h4M24 11h4a1 1 0 0 1 1 1v4M29 24v4a1 1 0 0 1-1 1h-4M16 29h-4a1 1 0 0 1-1-1v-4M14 20h12" fill="none" stroke="#0B7F68" stroke-width="2.6" stroke-linecap="round"></path></svg>
+        <span style="display: flex; flex-direction: column"><span style="font-size: 16px; font-weight: 900">Scan a meal</span><span style="font-size: 13px; font-weight: 800; color: #0B7F68">Photo or barcode</span></span>
+      </a>
+      <button onClick="{{weight}}" class="press" style="height: 120px; border-radius: 24px; border: 0; background: #FFFFFF; font-family: inherit; color: #1D1A33; cursor: pointer; display: flex; flex-direction: column; align-items: flex-start; justify-content: space-between; padding: 14px; box-shadow: 0 5px 0 #D3CBFA">
+        <svg width="40" height="40" viewBox="0 0 40 40" aria-hidden="true"><rect width="40" height="40" rx="13" fill="#ECE8FF"></rect><rect x="10" y="12" width="20" height="18" rx="5" fill="#6A4DF4"></rect><path d="M16 18a4 4 0 0 1 8 0" stroke="#FFFFFF" stroke-width="2.4" fill="none" stroke-linecap="round"></path></svg>
+        <span style="display: flex; flex-direction: column; align-items: flex-start"><span style="font-size: 16px; font-weight: 900">Weigh in</span><span style="font-size: 13px; font-weight: 800; color: #4B32C9">Last: 78.4 kg</span></span>
+      </button>
+      <a href="Nutrition.dc.html" class="press" style="height: 120px; box-sizing: border-box; border-radius: 24px; background: #FFFFFF; color: #1D1A33; text-decoration: none; display: flex; flex-direction: column; justify-content: space-between; padding: 14px; box-shadow: 0 5px 0 #FFD3C7">
+        <svg width="40" height="40" viewBox="0 0 40 40" aria-hidden="true"><rect width="40" height="40" rx="13" fill="#FFE9E2"></rect><path d="M8 21h24a12 12 0 0 1-24 0z" fill="#FF7A59"></path><circle cx="17" cy="16" r="3" fill="#17B897"></circle><circle cx="23" cy="15" r="3.4" fill="#FFB830"></circle></svg>
+        <span style="display: flex; flex-direction: column"><span style="font-size: 16px; font-weight: 900">Log a meal</span><span style="font-size: 13px; font-weight: 800; color: #C2410C">Lunch is next</span></span>
+      </a>
+    </div>
+    <a href="Main.dc.html" class="press" style="height: 52px; border-radius: 18px; background: #FFFFFF; color: #1D1A33; text-decoration: none; font-weight: 900; font-size: 16px; display: flex; align-items: center; justify-content: center; box-shadow: inset 0 0 0 2px #E3DEF7, 0 4px 0 #E3DEF7">Close</a>
+  </div>
+  @@TOAST@@
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+  constructor(p) { super(p); this.state = { ml: 1500, toast: null, bumped: false, mood: 'happy', say: 'Hey Alex! What did you just do?', low: 'Tap a tile. I’ll do the maths.', n: 0 }; }
+  react(mood, say, low) { clearTimeout(this.tm); this.setState({ mood, say, low, n: this.state.n + 1 }); this.tm = setTimeout(() => this.setState({ mood: 'happy' }), 1600); }
+@@TOASTJS@@
+  renderVals() {
+    const { ml, bumped, mood, say, low, n } = this.state;
+    const tips = [['Psst. Lunch is next.', '48 g of protein would be perfect.'], ['You’re 1.5 L short on water.', 'One tap = one glass.'], ['Upper Push is waiting.', '52 min. You’ve got this.']];
+    return {
+      ...this.tv(), mood, say, sayLow: low, bubCls: n % 2 ? 'pop' : 'toast',
+      poke: () => { const t = tips[n % tips.length]; this.react('cheer', t[0], t[1]); },
+      waterNow: (ml / 1000).toFixed(2).replace(/0$/, '') + ' L of 3 L', waterCls: bumped ? 'pop' : '',
+      water: () => { const n = ml + 250; this.setState({ ml: n, bumped: !bumped }); this.react('cheer', n >= 3000 ? 'Water goal hit!' : 'Glug glug!', (n / 1000).toFixed(2).replace(/0$/, '') + ' L of 3 L today'); this.show({ k: 'offline', h: 'Water +250 ml', d: n >= 3000 ? 'Goal hit. Nice work!' : (3000 - n) + ' ml to go today', a: 'Undo' }); },
+      weight: () => { this.react('happy', 'Saved: 78.2 kg', 'Down 0.2 kg this week. Steady.'); this.show({ k: 'coach', h: 'Weigh-in saved: 78.2 kg', d: '−0.2 kg since last week', a: 'Undo' }); },
+      undo: () => { clearTimeout(this.t); this.setState({ toast: null, ml: this.state.toast && this.state.toast.h.startsWith('Water') ? ml - 250 : ml }); }
+    };
+  }
+}
+</script>

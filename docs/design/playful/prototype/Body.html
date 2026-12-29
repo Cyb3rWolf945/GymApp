@@ -1,0 +1,68 @@
+Your 3D body
+<x-dc>
+@@ROOT@@
+  @@BACK:Progress.dc.html|Back to Progress|Your 3D body@@
+    <div role="group" aria-label="Which body" style="display: flex; background: #FFFFFF; border-radius: 14px; padding: 3px; box-shadow: 0 3px 0 #E6E1FA">
+      <button onClick="{{showNow}}" aria-pressed="{{isNow}}" style="{{nowStyle}}">Now</button>
+      <button onClick="{{showGoal}}" aria-pressed="{{isGoal}}" style="{{goalStyle}}">Goal</button>
+    </div>
+  </div>
+  <div style="margin: 6px 20px 0; height: 372px; border-radius: 30px; background: #ECE8FF; position: relative; overflow: hidden; box-shadow: 0 6px 0 #D3CBFA">
+    <svg width="350" height="372" viewBox="0 0 350 372" aria-hidden="true" style="position: absolute; inset: 0"><circle cx="175" cy="170" r="130" fill="#E3DDFF"></circle><circle cx="175" cy="170" r="92" fill="#DCD4FF"></circle></svg>
+    <div style="position: absolute; left: 87px; top: 12px; width: 176px; height: 352px"><dc-import name="BodyFig" kg="{{b.kg}}" fat="{{b.fat}}" muscle="{{b.muscle}}" angle="{{angle}}" heat="{{heat}}" tone="{{tone}}" hint-size="176px,352px"></dc-import></div>
+    <div style="position: absolute; left: 87px; top: 12px; width: 176px; height: 352px; pointer-events: none"><dc-import name="BodyFig" kg="{{o.kg}}" fat="{{o.fat}}" muscle="{{o.muscle}}" angle="{{angle}}" outline="{{yes}}" hint-size="176px,352px"></dc-import></div>
+    <span style="position: absolute; left: 12px; top: 12px; padding: 6px 10px; border-radius: 12px; background: #FFFFFF; font-size: 12px; font-weight: 900; color: #4B32C9">{{viewLabel}}</span>
+    <div style="position: absolute; right: 12px; top: 12px; display: flex; flex-direction: column; gap: 6px; padding: 8px 10px; border-radius: 14px; background: #FFFFFF; font-size: 11px; font-weight: 900; color: #1D1A33">
+      <span style="display: flex; align-items: center; gap: 6px"><span style="width: 10px; height: 10px; border-radius: 5px; background: #FF7A59"></span>Worked a lot</span>
+      <span style="display: flex; align-items: center; gap: 6px"><span style="width: 10px; height: 10px; border-radius: 5px; background: #FFB830"></span>Some</span>
+      <span style="display: flex; align-items: center; gap: 6px"><span style="width: 12px; height: 0; border-top: 3px dashed #8FBF12"></span>{{ghostLabel}}</span>
+    </div>
+    <button onClick="{{left}}" aria-label="Turn left" class="press" style="position: absolute; left: 12px; bottom: 14px; width: 48px; height: 48px; border-radius: 16px; border: 0; background: #FFFFFF; color: #4B32C9; cursor: pointer; display: flex; align-items: center; justify-content: center; box-shadow: 0 4px 0 #D3CBFA"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 12a8 8 0 1 0 2.3-5.7M4 4v4h4"></path></svg></button>
+    <button onClick="{{spin}}" aria-label="{{spinAria}}" class="press" style="position: absolute; left: 50%; transform: translateX(-50%); bottom: 14px; height: 48px; padding: 0 16px; border-radius: 16px; border: 0; background: #1D1A33; color: #FFFFFF; font-family: inherit; font-size: 14px; font-weight: 900; cursor: pointer; box-shadow: 0 4px 0 #000000">{{spinLabel}}</button>
+    <button onClick="{{right}}" aria-label="Turn right" class="press" style="position: absolute; right: 12px; bottom: 14px; width: 48px; height: 48px; border-radius: 16px; border: 0; background: #FFFFFF; color: #4B32C9; cursor: pointer; display: flex; align-items: center; justify-content: center; box-shadow: 0 4px 0 #D3CBFA"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 12a8 8 0 1 1-2.3-5.7M20 4v4h-4"></path></svg></button>
+  </div>
+  <div style="display: flex; align-items: center; gap: 8px; padding: 14px 20px 0">
+    <span style="font-size: 13px; font-weight: 900; color: #5E5A78">This week</span>
+    <div role="radiogroup" aria-label="Muscles to light up" style="flex: 1; display: flex; background: #FFFFFF; border-radius: 14px; padding: 3px; box-shadow: 0 3px 0 #E6E1FA">
+      <sc-for list="{{heats}}" as="h" hint-placeholder-count="4"><button role="radio" aria-checked="{{h.on}}" onClick="{{h.pick}}" style="{{h.style}}">{{h.label}}</button></sc-for>
+    </div>
+  </div>
+  <div style="display: flex; flex-direction: column; gap: 8px; padding: 12px 20px 0">
+    <sc-for list="{{sliders}}" as="s" hint-placeholder-count="3">
+      <label style="display: flex; align-items: center; gap: 12px; background: #FFFFFF; border-radius: 18px; padding: 6px 14px; box-shadow: 0 4px 0 #E6E1FA">
+        <span style="width: 76px; display: flex; flex-direction: column"><span style="font-size: 12px; font-weight: 900; color: #5E5A78">{{s.label}}</span><span style="font-size: 17px; font-weight: 900; color: #1D1A33">{{s.show}}</span></span>
+        <input type="range" min="{{s.min}}" max="{{s.max}}" step="{{s.step}}" value="{{s.val}}" onInput="{{s.set}}" style="flex: 1; accent-color: #6A4DF4; height: 32px">
+      </label>
+    </sc-for>
+  </div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+  constructor(p) { super(p); this.state = { now: { kg: 78.4, fat: 18, muscle: 50 }, goal: { kg: 75, fat: 13, muscle: 68 }, which: 'now', angle: 0, heat: 'push', spinning: false }; }
+  componentWillUnmount() { clearInterval(this.iv); }
+  spin() {
+    if (this.state.spinning) { clearInterval(this.iv); this.setState({ spinning: false }); return; }
+    this.setState({ spinning: true });
+    this.iv = setInterval(() => { const a = this.state.angle + 10; if (a >= 360) { clearInterval(this.iv); this.setState({ angle: 0, spinning: false }); } else this.setState({ angle: a }); }, 60);
+  }
+  renderVals() {
+    const { which, angle, heat, spinning } = this.state;
+    const b = this.state[which], o = this.state[which === 'now' ? 'goal' : 'now'];
+    const view = angle < 40 || angle > 320 ? 'Front' : angle < 140 ? 'Side' : angle < 220 ? 'Back' : 'Side';
+    const mk = (key, label, min, max, step, unit) => ({ label, min, max, step, val: b[key], show: b[key] + unit, set: (e) => this.setState({ [which]: { ...b, [key]: Number(e.target.value) } }) });
+    const tab = (on) => 'height: 36px; padding: 0 12px; border-radius: 11px; border: 0; font-family: inherit; font-size: 13px; font-weight: 900; cursor: pointer; ' + (on ? 'background: #6A4DF4; color: #FFFFFF;' : 'background: transparent; color: #5E5A78;');
+    const seg = (on) => 'flex: 1; height: 36px; border-radius: 11px; border: 0; font-family: inherit; font-size: 13px; font-weight: 900; cursor: pointer; ' + (on ? 'background: #1D1A33; color: #FFFFFF;' : 'background: transparent; color: #5E5A78;');
+    return {
+      b, o, angle: angle, heat, yes: true, tone: which === 'now' ? 'violet' : 'lime',
+      viewLabel: (which === 'now' ? 'Now · ' : 'Goal · ') + view + ' view', ghostLabel: which === 'now' ? 'Goal' : 'Now',
+      left: () => this.setState({ angle: (angle + 315) % 360 }), right: () => this.setState({ angle: (angle + 45) % 360 }),
+      spin: () => this.spin(), spinLabel: spinning ? 'Stop' : 'Spin 360°', spinAria: spinning ? 'Stop spinning' : 'Spin the model all the way round',
+      heats: [['push', 'Push'], ['legs', 'Legs'], ['all', 'Both'], ['none', 'Off']].map(([k, label]) => ({ label, on: heat === k, style: seg(heat === k), pick: () => this.setState({ heat: k }) })),
+      sliders: [mk('kg', 'Weight', 50, 120, 0.5, ' kg'), mk('fat', 'Body fat', 8, 35, 1, '%'), mk('muscle', 'Muscle', 0, 100, 5, '%')],
+      isNow: which === 'now', isGoal: which === 'goal', nowStyle: tab(which === 'now'), goalStyle: tab(which === 'goal'),
+      showNow: () => this.setState({ which: 'now' }), showGoal: () => this.setState({ which: 'goal' })
+    };
+  }
+}
+</script>
