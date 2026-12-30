@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import { View, useWindowDimensions } from 'react-native';
+import { Pressable, View, useWindowDimensions } from 'react-native';
 import { useFocusEffect, useRouter } from 'expo-router';
 import { INLINE_OPTIONS, type MealOption, baseSlug, NutritionPlanSchema, WEEKDAY_LABELS, WorkoutPlanSchema, buildToday, scheduleFor, weekStartKey, type WeekPlan, parseWeekPlan, effectiveSchedule, weekStrip, weekDates, latestMissed, moveTarget, streakDays, weekdayOf, clearEatenSlot, dateKey, mealKind, mealProgress, pickLine, seedOf, toggleEaten, usedStarterPlan } from '@gymapp/shared';
 import { trackEvent } from '../../../src/analytics/track';
@@ -28,7 +28,7 @@ import { WorkoutHero } from '../../../src/home/WorkoutHero';
 import { PlanGate } from '../../../src/home/PlanGate';
 import { type PlanData, usePlanData } from '../../../src/home/usePlanData';
 import { startInput } from '../../../src/nav/todayWorkout';
-import { useBreakpoint, useTheme } from '../../../src/theme';
+import { DEPTH, solidShadow, useBreakpoint, useTheme } from '../../../src/theme';
 import { useWorkout } from '../../../src/workout/WorkoutProvider';
 import { Button, Card, Icon, ListItem, Mascot, Screen, Text, useToast } from '../../../src/ui';
 import { FadeSlideIn, PopIn, Reveal, useFirstVisit } from '../../../src/motion';
@@ -271,6 +271,22 @@ function Today({ data }: { data: PlanData }) {
         </Reveal>
         <TodayRings rings={rings} />
         <WeeklyCheckinCard workoutDays={plannedDays} preferredDays={data.preferredDays} />
+        <Pressable
+          onPress={() => router.push('/community')}
+          accessibilityRole="button"
+          accessibilityLabel={`${en.home.communityStrip.title}. ${en.home.communityStrip.body}`}
+          style={[
+            { flexDirection: 'row', alignItems: 'center', gap: 10, padding: 12, borderRadius: radius.lg, backgroundColor: colors.tealTint },
+            solidShadow(colors.tealShadow, DEPTH.small),
+          ]}
+        >
+          <Mascot kind="kett" mood="cheer" size={44} decorative />
+          <View style={{ flex: 1, gap: 2 }}>
+            <Text variant="bodyStrong" style={{ color: colors.onTealTint }}>{en.home.communityStrip.title}</Text>
+            <Text variant="caption" style={{ color: colors.onTealTint }}>{en.home.communityStrip.body}</Text>
+          </View>
+          <Text variant="small" style={{ color: colors.onTealTint }}>{en.home.communityStrip.cta} ›</Text>
+        </Pressable>
         </View>
 
         {meals && progress ? (

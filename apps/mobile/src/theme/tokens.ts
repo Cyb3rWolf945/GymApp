@@ -93,7 +93,13 @@ export interface Palette {
   sun: string;
   sunDeep: string;
   sunTint: string;
+  sunShadow: string;
   onSun: string;
+  coralShadow: string;
+  /** Dark spotlight banner (e.g. "Your win today" card). */
+  spotlight: string;
+  onSpotlight: string;
+  spotlightMuted: string;
   /** Missed-day states. */
   missed: { border: string; tile: string; title: string; stripe: string };
   // ---- iOS-style roles (#334). Named like iOS system colours so screens can be written the iOS way. They point at the same
@@ -198,7 +204,12 @@ export const palettes: Record<Scheme, Palette> = {
     tealShadow: '#9FE3D1',
     skyTint: '#E2F0FF',
     sunTint: '#FFF2D6',
+    sunShadow: '#FFD98A',
     onSun: '#8A5300',
+    coralShadow: '#FFC9BD',
+    spotlight: '#1D1A33',
+    onSpotlight: '#FFFFFF',
+    spotlightMuted: '#CFC9EA',
     missed: { border: '#FFC9BD', tile: '#FFE1DC', title: '#9A1F14', stripe: '#FF9C80' },
     groupedBackground: '#F5F3FF',
     secondaryGroupedBackground: '#FFFFFF',
@@ -286,7 +297,12 @@ export const palettes: Record<Scheme, Palette> = {
     tealShadow: '#0B2A24',
     skyTint: '#1E3550',
     sunTint: '#43331A',
+    sunShadow: '#2A2010',
     onSun: '#FFD27A',
+    coralShadow: '#7A2E24',
+    spotlight: '#2C2850',
+    onSpotlight: '#F3F1FF',
+    spotlightMuted: '#B9B4D6',
     missed: { border: '#7A2E24', tile: '#3A2028', title: '#FFB3A1', stripe: '#FF9C80' },
     groupedBackground: '#141226',
     secondaryGroupedBackground: '#221F3A',
