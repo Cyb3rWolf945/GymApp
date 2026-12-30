@@ -53,12 +53,15 @@ export function LogButton({ size = LOG_BUTTON_SIZE }: { size?: number }) {
  * tab has a pill in its own colour. Settings is not in the bar: it opens from the button on Today.
  */
 export function TabBar({ state, descriptors, emitter, navigateToTab, icons }: BarProps & { icons: Record<string, [IconName, IconName]> }) {
-  const { colors, scheme, radius, spacing, minTapTarget } = useTheme();
+  const { colors, scheme, radius, spacing } = useTheme();
   const bottom = useSafeAreaInsets().bottom;
   const slots = tabSlots(state.routes.map((r) => r.name));
+  // The bar's soft top shadow: the page colour's own shadow, translucent. Built from the theme so no colour literal lives here.
+  const alphaHex = Math.round(colors.shadow.sm * 255).toString(16).padStart(2, '0');
+  const barShadow = { boxShadow: `0px -6px 24px 0px ${colors.shadow.color}${alphaHex}` } as const;
   return (
     <View pointerEvents="box-none" style={{ position: 'absolute', left: 0, right: 0, bottom: 0 }}>
-      <View style={{ flexDirection: 'row', alignItems: 'flex-start', paddingHorizontal: spacing.xs, paddingTop: spacing.sm, paddingBottom: bottom, backgroundColor: colors.card, borderTopLeftRadius: radius.xl, borderTopRightRadius: radius.xl, ...solidShadow(colors.cardShadow, -DEPTH.small) }}>
+      <View style={{ flexDirection: 'row', alignItems: 'flex-start', paddingHorizontal: 6, paddingTop: spacing.sm, paddingBottom: bottom, backgroundColor: colors.card, borderTopLeftRadius: radius.xl, borderTopRightRadius: radius.xl, ...barShadow }}>
         {slots.map((name) => {
           if (name === null) {
             return (
@@ -88,9 +91,9 @@ export function TabBar({ state, descriptors, emitter, navigateToTab, icons }: Ba
               accessibilityState={{ selected: focused }}
               aria-selected={focused}
               onPress={press}
-              style={{ flex: 1, minHeight: Math.max(minTapTarget, TAB_BAR_HEIGHT), alignItems: 'center', gap: 2, paddingBottom: spacing.xs }}
+              style={{ flex: 1, minHeight: Math.max(76, TAB_BAR_HEIGHT), alignItems: 'center', gap: 3, paddingBottom: spacing.xs }}
             >
-              <View style={{ width: 56, height: 32, borderRadius: radius.lg, alignItems: 'center', justifyContent: 'center', backgroundColor: focused ? look.pill : 'transparent' }}>
+              <View style={{ width: 56, height: 32, borderRadius: radius.md, alignItems: 'center', justifyContent: 'center', backgroundColor: focused ? look.pill : 'transparent' }}>
                 <Icon name={focused ? active : idle} size={24} color={ink} />
                 {badge ? (
                   <View testID={`tab-badge-${route.name}`} style={{ position: 'absolute', top: -4, right: badge.text ? 0 : 8, minWidth: badge.text ? 16 : 9, height: badge.text ? 16 : 9, paddingHorizontal: badge.text ? 4 : 0, borderRadius: 8, backgroundColor: colors.systemRed, alignItems: 'center', justifyContent: 'center' }}>

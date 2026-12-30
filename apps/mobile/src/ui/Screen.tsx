@@ -1,7 +1,6 @@
 import { type ComponentRef, type ReactNode, type Ref, useCallback, useRef, useState } from 'react';
 import { RefreshControl, ScrollView, View, type StyleProp, type ViewStyle, useWindowDimensions } from 'react-native';
 import { usePathname } from 'expo-router';
-import { LinearGradient } from 'expo-linear-gradient';
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 import { CollapsedTitle } from './CollapsedTitle';
 import { Material } from './Material';
@@ -104,8 +103,6 @@ export function Screen({ variant = 'reading', scroll = true, center = false, fra
     <ScreenTitleContext.Provider value={setTitle}>
     <PrimaryScope>
     <SafeAreaView style={{ flex: 1, backgroundColor: colors.background }}>
-      {/* A soft glow of the secondary accent behind the top of the screen: depth, not decoration you read. */}
-      <LinearGradient pointerEvents="none" colors={[...colors.gradient.glow]} style={{ position: 'absolute', top: 0, left: 0, right: 0, height: 320 }} />
       {topColor && top > 0 ? <View pointerEvents="none" style={{ position: 'absolute', top: 0, left: 0, right: 0, height: top, backgroundColor: topColor }} /> : null}
       {edge(nav === 'none' ? header : <><NavHeader kind={nav} title={title} collapsed={collapsed} />{header}</>, true)}
       {/* Screens without a back bar (the tabs) get a translucent bar with the small title once the large one scrolls away. */}

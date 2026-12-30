@@ -20,7 +20,7 @@ export function PageHeader({ title, subtitle, actions = [] }: { title: string; s
   return (
     <View style={{ flexDirection: 'row', alignItems: 'center', gap: spacing.md }}>
       <View style={{ flex: 1 }}>
-        <Text variant="display" accessibilityRole="header" aria-level={1} style={{ fontSize: 40, lineHeight: 46 }}>{title}</Text>
+        <Text variant="display" accessibilityRole="header" aria-level={1} style={{ fontSize: 30, lineHeight: 36 }}>{title}</Text>
         {subtitle ? <Text variant="body" tone="muted">{subtitle}</Text> : null}
       </View>
       {actions.length ? (
