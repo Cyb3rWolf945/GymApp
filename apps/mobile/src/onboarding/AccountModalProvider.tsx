@@ -64,7 +64,7 @@ const parseSelection = (raw: string | null): PlanSelection | null => {
 };
 
 /** Step 1: the one-line price teaser (from the same prices as the paywall), the form. */
-function AccountStep({ onMethod }: { onMethod: (m: SignInMethod) => void }) {
+function AccountStep({ onMethod, login, onSwitch }: { onMethod: (m: SignInMethod) => void; login: boolean; onSwitch: () => void }) {
   const [from, setFrom] = useState<string | null>(null);
   useEffect(() => {
     let active = true;
@@ -86,8 +86,9 @@ function AccountStep({ onMethod }: { onMethod: (m: SignInMethod) => void }) {
       <View style={{ gap: 16 }}>
         <Text variant="small" tone="muted" accessibilityLiveRegion="polite">{t.stepIndicator(1)}</Text>
         {from ? <Text variant="small" tone="accent">{t.teaser(from, TRIAL_DAYS)}</Text> : null}
-        <Text tone="muted">{t.accountBody}</Text>
-        <SignInForm showHeading={false} onMethod={onMethod} />
+        <Text tone="muted">{login ? t.welcomeBody : t.accountBody}</Text>
+        <SignInForm key={login ? 'login' : 'signup'} initialMode={login ? 'logIn' : 'signUp'} hideTabs showHeading={false} onMethod={onMethod} />
+        <Button label={login ? t.newHere : t.haveAccount} variant="ghost" onPress={onSwitch} />
       </View>
     </FadeSlideIn>
   );
@@ -123,6 +124,7 @@ export function AccountModalProvider({ children }: { children: ReactNode }) {
   const [state, dispatch] = useReducer(accountModalReducer, 'waiting');
   const [restored, setRestored] = useState<PlanSelection | null>(null);
   const handling = useRef(false);
+  const [login, setLogin] = useState(false);
 
   // The person just got an account: show step 2, or skip it when they already have a plan.
   const signedIn = useCallback(async (userId: string) => {
@@ -198,8 +200,8 @@ export function AccountModalProvider({ children }: { children: ReactNode }) {
     <AccountModalContext.Provider value={value}>
       {children}
       {state === 'account' ? (
-        <BottomSheet visible onClose={() => dispatch('dismiss')} title={t.accountTitle} closeLabel={en.common.close} dismissOnBackdrop={false} dialogFrom="medium" dialogMaxWidth={420} focusKey="account">
-          <AccountStep onMethod={onMethod} />
+        <BottomSheet visible onClose={() => dispatch('dismiss')} title={login ? t.welcomeBack : t.accountTitle} closeLabel={en.common.close} dismissOnBackdrop={false} dialogFrom="medium" dialogMaxWidth={420} focusKey="account">
+          <AccountStep onMethod={onMethod} login={login} onSwitch={() => setLogin((v) => !v)} />
         </BottomSheet>
       ) : null}
       {state === 'plan' ? (

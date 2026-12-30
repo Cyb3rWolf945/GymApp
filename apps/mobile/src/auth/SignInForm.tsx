@@ -44,13 +44,15 @@ interface Props {
   onMethod?: (method: SignInMethod) => void;
   /** The "Sign in to Fuelift" heading. Off inside the account modal, which has its own title. */
   showHeading?: boolean;
+  /** Hide the Create account / Log in tabs when the caller switches the mode itself. */
+  hideTabs?: boolean;
 }
 
 /**
  * Everything on the sign-in screen: Create account / Log in, the sign-in code, forgot password and the "check your
  * inbox" state. Shared by the sign-in screen and the account modal on "Building your plan…".
  */
-export function SignInForm({ initialMode = 'signUp', onMethod, showHeading = true }: Props) {
+export function SignInForm({ initialMode = 'signUp', onMethod, showHeading = true, hideTabs = false }: Props) {
   const [mode, setMode] = useState<Mode>(initialMode);
   const [step, setStep] = useState<Step>('form');
   const [email, setEmail] = useState('');
@@ -247,6 +249,7 @@ export function SignInForm({ initialMode = 'signUp', onMethod, showHeading = tru
         </View>
       ) : null}
 
+      {hideTabs ? null : (
       <View accessibilityRole="tablist" style={{ flexDirection: 'row', gap: 8 }}>
         {(['signUp', 'logIn'] as const).map((m) => (
           <View key={m} style={{ flex: 1 }}>
@@ -261,6 +264,7 @@ export function SignInForm({ initialMode = 'signUp', onMethod, showHeading = tru
           </View>
         ))}
       </View>
+      )}
 
       <View style={{ gap: 12 }}>
         {emailField}
