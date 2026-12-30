@@ -5,7 +5,7 @@
 export const EXPORT_TABLES = [
   'profiles', 'entitlements', 'consent_records', 'body_metrics', 'weekly_checkins',
   'workout_plans', 'workout_days', 'planned_exercises', 'workout_sessions', 'set_logs', 'plan_swaps', 'exercise_edits',
-  'nutrition_plans', 'meals', 'meal_swaps', 'meal_ingredient_edits', 'food_preferences', 'meal_drafts', 'food_logs', 'water_logs', 'shopping_list_items', 'community_posts', 'community_reactions', 'community_reports', 'community_checks',
+  'nutrition_plans', 'meals', 'meal_swaps', 'meal_ingredient_edits', 'food_preferences', 'meal_drafts', 'food_logs', 'water_logs', 'shopping_list_items', 'community_posts', 'community_reactions', 'community_reports', 'community_checks', 'coach_messages',
   'generation_jobs', 'memory_facts', 'push_tokens', 'guardrail_events', 'analytics_events', 'ai_call_logs',
 ] as const;
 export type ExportTable = (typeof EXPORT_TABLES)[number];

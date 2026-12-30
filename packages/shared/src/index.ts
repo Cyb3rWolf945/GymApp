@@ -25,3 +25,4 @@ export * from './nutrition/index.ts';
 export * from './bodymap/index.ts';
 export * from './tour/index.ts';
 export * from './community/index.ts';
+export * from './chat/index.ts';
