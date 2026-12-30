@@ -119,6 +119,7 @@ export default function WorkoutSummary() {
       footer={
         <>
           <Button label={error ? t.leave : t.done} loading={busy} onPress={() => void done()} />
+          <Button label={t.postWin} variant="tinted" onPress={() => router.push({ pathname: '/community', params: { share: '1' } })} />
           <Button label={t.share} variant="secondary" loading={sharing} onPress={() => void share()} />
         </>
       }

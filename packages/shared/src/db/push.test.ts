@@ -60,7 +60,7 @@ describe('reminder_candidates', () => {
   });
   it('local date and weekday follow the time zone (not UTC)', async () => {
     // 2026-11-25T20:00Z is already Thursday 05:00 in Tokyo; set the token's hour to 5.
-    await db.exec(`update public.push_tokens set remind_hour = 5 where token = '${tok('lisbon')}'`);
+    await db.exec(`update public.push_tokens set remind_hour = 5, quiet_start = 0, quiet_end = 0 where token = '${tok('lisbon')}'`);
     const rows = await due('2026-11-25T20:30:00Z');
     expect(rows).toEqual([expect.objectContaining({ token: tok('lisbon'), local_date: '2026-11-26', iso_weekday: 4 })]);
   });
