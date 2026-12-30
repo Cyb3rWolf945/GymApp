@@ -34,9 +34,9 @@ test('Settings: each setting is a row with its value; the controls are on its ow
   await expect(page.getByRole('button', { name: `${en.appearance.title}: ${en.appearance.options.system}` }).filter({ visible: true }).first()).toBeVisible();
   await expect(page.getByRole('button', { name: new RegExp(`^${en.plateSettings.title}: 20 kg`) }).filter({ visible: true }).first()).toBeVisible();
   // Nothing to change on the list itself.
-  await expect(page.getByRole('checkbox', { name: en.appearance.options.light })).toHaveCount(0);
+  await expect(page.getByRole('radio', { name: en.appearance.options.light })).toHaveCount(0);
   await openSettingsRow(page, en.appearance.title);
-  await page.getByRole('checkbox', { name: en.appearance.options.light, exact: true }).click();
+  await page.getByRole('radio', { name: en.appearance.options.light, exact: true }).click();
   await page.goBack();
   await expect(page.getByRole('button', { name: `${en.appearance.title}: ${en.appearance.options.light}` }).filter({ visible: true }).first()).toBeVisible();
 });

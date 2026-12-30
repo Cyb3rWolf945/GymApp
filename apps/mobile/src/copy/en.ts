@@ -779,8 +779,12 @@ export const en = {
   // 2nd person, no guilt or shame, no medical claims.
   appearance: {
     title: 'Appearance',
-    body: 'System follows your phone or browser.',
-    options: { system: 'System', dark: 'Dark', light: 'Light' },
+    body: 'Auto follows your phone or browser.',
+    group: 'Theme',
+    options: { system: 'Auto', dark: 'Dark', light: 'Light' },
+    preview: { dark: 'Dark theme preview', light: 'Light theme preview', system: 'Auto theme preview' },
+    check: 'Selected',
+    toast: { dark: 'Dark mode on', light: 'Light mode on', system: 'Following your phone' },
   },
   plateSettings: {
     title: 'Bar and plates',
