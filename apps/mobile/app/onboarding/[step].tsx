@@ -86,31 +86,30 @@ export default function OnboardingStep() {
     if (lock.take()) router.replace(`/onboarding/${to}`);
   };
 
+  // Welcome is its own full-bleed violet screen (docs/design/playful/prototype/OnbWelcome.html): no `Screen` card, no header.
+  if (id === 'welcome') return <Body answers={answers} update={update} onContinue={onContinue} />;
+
   return (
     <Screen
       framed
       center
       keyboardTaps
       scrollRef={scrollRef}
-      header={id !== 'welcome' ? <ProgressBar step={n} total={total} label={t.progress(n, total)} /> : null}
+      header={<ProgressBar step={n} total={total} label={t.progress(n, total)} />}
       footer={
-        id === 'welcome' ? (
-          session ? null : <Button label={t.haveAccount} variant="ghost" onPress={() => router.replace('/sign-in?mode=login')} />
-        ) : (
-          <>
-            <Button label={id === 'coachStyle' ? en.coach.pick(en.coach.mascots[coachMascot(answers.coachStyle)].name) : (text.cta ?? en.common.continue)} onPress={onContinue} />
-            <View style={{ flexDirection: 'row', gap: spacing.sm }}>
-              {prev ? <View style={{ flex: 1 }}><Button label={en.common.back} variant="ghost" onPress={() => onBack(prev)} /></View> : null}
-              {def.skippable ? <View style={{ flex: 1 }}><Button label={text.skip ?? en.common.skip} variant="ghost" onPress={onSkip} /></View> : null}
-            </View>
-          </>
-        )
+        <>
+          <Button label={id === 'coachStyle' ? en.coach.pick(en.coach.mascots[coachMascot(answers.coachStyle)].name) : (text.cta ?? en.common.continue)} onPress={onContinue} />
+          <View style={{ flexDirection: 'row', gap: spacing.sm }}>
+            {prev ? <View style={{ flex: 1 }}><Button label={en.common.back} variant="ghost" onPress={() => onBack(prev)} /></View> : null}
+            {def.skippable ? <View style={{ flex: 1 }}><Button label={text.skip ?? en.common.skip} variant="ghost" onPress={onSkip} /></View> : null}
+          </View>
+        </>
       }
     >
       {/* The question and the options come in one after another (a short stagger), sliding the way you are going. */}
       <FadeSlideIn direction={direction}>
-        {/* Welcome and the coach pick have their own large mascot; every question has the coach asking it. */}
-        {id === 'welcome' || id === 'coachStyle' ? (
+        {/* The coach pick has its own large mascot; every question has the coach asking it. */}
+        {id === 'coachStyle' ? (
           <View style={{ gap: spacing.sm }}>
             <Text variant="display" style={{ textAlign: 'center' }}>{text.title}</Text>
             {text.body ? <Text tone="muted" style={{ textAlign: 'center' }}>{text.body}</Text> : null}
@@ -118,6 +117,7 @@ export default function OnboardingStep() {
         ) : (
           <CoachBubble step={id} answers={answers} title={text.title} body={text.body} />
         )}
+
       </FadeSlideIn>
       <FadeSlideIn direction={direction} delay={staggerDelay(1, reduced)}>
         <Animated.View style={[shake.style, confirm.style]}>
@@ -128,7 +128,7 @@ export default function OnboardingStep() {
           </View>
         </Animated.View>
       </FadeSlideIn>
-      {id !== 'welcome' && id !== 'consents' ? <LivePreview answers={answers} /> : null}
+      {id !== 'consents' ? <LivePreview answers={answers} /> : null}
       {stepErrors.generic ? (
         <FadeSlideIn>
           <Text tone="danger" accessibilityRole="alert">{stepErrors.generic}</Text>

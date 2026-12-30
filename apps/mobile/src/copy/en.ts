@@ -106,7 +106,13 @@ export const en = {
     welcomeHi: ['Hi, I’m Kett!', 'Tap again!', 'I’ll be your coach.', 'Ready when you are.'],
     welcomeSay: 'Say hi to Kett',
     steps: {
-      welcome: { title: "Let's build your plan.", body: 'A few quick questions. It takes about 3 minutes.', cta: 'Get started' },
+      welcome: {
+        title: "Let's build your plan.",
+        body: 'A few quick questions. It takes about 3 minutes.',
+        brand: 'Fuelift',
+        tagline: 'Workouts and meals made for you.\nThey get smarter every week.',
+        cta: 'Get started',
+      },
       goal: {
         title: "What's your main goal?",
         options: { cut: 'Lose fat', bulk: 'Build muscle', recomp: 'Get leaner and stronger' },

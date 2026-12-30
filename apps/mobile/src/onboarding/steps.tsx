@@ -1,15 +1,18 @@
 import { useEffect, useState, type ReactNode } from 'react';
-import { Pressable, View } from 'react-native';
+import { Pressable, View, useWindowDimensions } from 'react-native';
 import { useRouter } from 'expo-router';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import Svg, { Circle, Ellipse, Rect } from 'react-native-svg';
 import {
   ACTIVITY_LEVELS, ALLERGENS, BUDGETS, COOKING_MINUTES, CONTRAINDICATIONS, CUT_PACES, DIETS, DISLIKE_OPTIONS,
   EXERCISE_LEVELS, FREE_TEXT_MAX, GOALS, MEALS_PER_DAY, Limits, SESSION_MINUTES, SEXES, UNIT_SYSTEMS, WEEKDAYS,
   type PartialAnswers, type StepId, cmToFtIn, cmToIn, exerciseCount, inToCm, kgToLb, lbToKg, parseCoachStyle,
 } from '@gymapp/shared';
+import { useAuth } from '../auth/AuthProvider';
 import { CoachPicker } from '../coach/CoachPicker';
 import { en } from '../copy/en';
 import { useFeedback } from '../motion';
-import { DEPTH, solidShadow, useTheme } from '../theme';
+import { fonts, solidShadow, useBreakpoint, useTheme } from '../theme';
 import { Button, Card, ChipGroup, Chip, ChoiceCardGroup, Mascot, WheelField, Text, TextField, type IconName } from '../ui';
 import { BodyPreview } from './BodyPreview';
 import { Field } from './FieldErrors';
@@ -47,29 +50,102 @@ function useDefaults(patch: PartialAnswers, missing: boolean, update: StepProps[
   }, [missing]);
 }
 
-/** The mascot says hello; tapping it cycles its lines. */
+const WELCOME_W = 390;
+const WELCOME_H = 844;
+
+/** The violet backdrop of the welcome screen: circles and confetti, drawn in the mockup's 390×844 frame. */
+function WelcomeBackdrop({ scale }: { scale: number }) {
+  const { colors } = useTheme();
+  return (
+    <View pointerEvents="none" aria-hidden style={{ position: 'absolute', top: 0, left: 0, width: WELCOME_W * scale, height: WELCOME_H * scale }}>
+      <Svg width={WELCOME_W * scale} height={WELCOME_H * scale} viewBox={`0 0 ${WELCOME_W} ${WELCOME_H}`} aria-hidden>
+        <Circle cx={340} cy={120} r={140} fill={colors.headCircle} />
+        <Circle cx={30} cy={560} r={120} fill={colors.headCircleDeep} />
+        <Circle cx={70} cy={170} r={7} fill={colors.lime} />
+        <Circle cx={320} cy={430} r={6} fill={colors.sun} />
+        <Rect x={300} y={250} width={12} height={12} rx={3} fill={colors.coral} transform="rotate(20 306 256)" />
+        <Ellipse cx={195} cy={470} rx={96} ry={16} fill={colors.violetDeep} />
+      </Svg>
+    </View>
+  );
+}
+
+/** The mascot says hello; tapping it cycles its lines. Full-bleed violet, as in the mockup (390×844: Kett at 75,200, bubble at 228,150, brand at 520, buttons pinned at the bottom). */
 function Welcome({ onContinue }: StepProps) {
-  const { colors, radius, spacing } = useTheme();
+  const { colors } = useTheme();
+  const { width, height } = useWindowDimensions();
+  const insets = useSafeAreaInsets();
+  const bp = useBreakpoint();
+  const router = useRouter();
+  const { session } = useAuth();
   const feedback = useFeedback();
   const [taps, setTaps] = useState(0);
   const lines = en.onboarding.welcomeHi;
+  // Fit the mockup's 390×844 frame inside the window (centred); only the window's own height stretches the frame.
+  const scale = Math.min(1, width / WELCOME_W);
+  const frameW = bp === 'compact' ? WELCOME_W * scale : Math.max(WELCOME_W * scale, 390);
+  const frameH = height;
+  const white = colors.onViolet;
+  const bubble = {
+    position: 'absolute' as const,
+    left: 228 * scale,
+    top: 150 * scale,
+    paddingHorizontal: 14,
+    paddingVertical: 10,
+    borderRadius: 18,
+    borderBottomLeftRadius: 4,
+    backgroundColor: colors.card,
+    ...solidShadow(colors.violetDeep, 4),
+  };
+  const primary = {
+    height: 60,
+    borderRadius: 20,
+    backgroundColor: colors.lime,
+    alignItems: 'center' as const,
+    justifyContent: 'center' as const,
+    ...solidShadow(colors.limeShadow, 6),
+  };
+  const secondary = {
+    height: 56,
+    borderRadius: 20,
+    backgroundColor: colors.card,
+    alignItems: 'center' as const,
+    justifyContent: 'center' as const,
+    ...solidShadow(colors.violetDeep, 5),
+  };
   return (
-    <View style={{ gap: spacing.lg }}>
-      <Pressable
-        accessibilityRole="button"
-        accessibilityLabel={en.onboarding.welcomeSay}
-        onPress={() => {
-          feedback('choice');
-          setTaps((n) => n + 1);
-        }}
-        style={{ alignItems: 'center', gap: spacing.sm }}
-      >
-        <View style={{ paddingHorizontal: spacing.lg, paddingVertical: spacing.sm, borderRadius: radius.lg, backgroundColor: colors.card, ...solidShadow(colors.violetDeep, DEPTH.button) }}>
-          <Text variant="bodyStrong" accessibilityLiveRegion="polite" style={{ color: colors.violetText }}>{lines[taps % lines.length]}</Text>
+    <View style={{ flex: 1, alignItems: 'center', backgroundColor: colors.head }}>
+      <View style={{ width: frameW, height: frameH, overflow: 'hidden' }}>
+        <WelcomeBackdrop scale={scale} />
+        <View pointerEvents="none" style={bubble}>
+          <Text accessibilityLiveRegion="polite" style={{ fontFamily: fonts.title, fontSize: 16, lineHeight: 21, color: colors.violetText }}>{lines[taps % lines.length]}</Text>
         </View>
-        <Mascot kind="kett" mood={taps % 2 ? 'cheer' : 'happy'} size={180} decorative />
-      </Pressable>
-      <Button label={c.welcome.cta} onPress={onContinue} />
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel={en.onboarding.welcomeSay}
+          onPress={() => {
+            feedback('choice');
+            setTaps((n) => n + 1);
+          }}
+          style={{ position: 'absolute', left: 75 * scale, top: 200 * scale, width: 240 * scale, height: 260 * scale }}
+        >
+          <Mascot kind="kett" mood={taps % 2 ? 'cheer' : 'happy'} size={240 * scale} decorative />
+        </Pressable>
+        <View style={{ position: 'absolute', left: 24 * scale, right: 24 * scale, top: 520 * scale, alignItems: 'center', gap: 8 }}>
+          <Text accessibilityRole="header" aria-level={1} style={{ fontFamily: fonts.title, fontSize: 40 * scale, lineHeight: 48 * scale, letterSpacing: -0.5, color: white }}>{c.welcome.brand}</Text>
+          <Text style={{ fontFamily: fonts.label, fontSize: 18 * scale, lineHeight: 25 * scale, textAlign: 'center', color: white }}>{c.welcome.tagline}</Text>
+        </View>
+        <View style={{ position: 'absolute', left: 20 * scale, right: 20 * scale, bottom: insets.bottom + 34, gap: 12 }}>
+          <Pressable accessibilityRole="button" accessibilityLabel={c.welcome.cta} onPress={onContinue} style={primary}>
+            <Text style={{ fontFamily: fonts.title, fontSize: 18, lineHeight: 24, color: colors.onAccent }}>{c.welcome.cta}</Text>
+          </Pressable>
+          {session ? null : (
+            <Pressable accessibilityRole="button" accessibilityLabel={en.onboarding.haveAccount} onPress={() => router.replace('/sign-in?mode=login')} style={secondary}>
+              <Text style={{ fontFamily: fonts.title, fontSize: 16, lineHeight: 21, color: colors.violetText }}>{en.onboarding.haveAccount}</Text>
+            </Pressable>
+          )}
+        </View>
+      </View>
     </View>
   );
 }

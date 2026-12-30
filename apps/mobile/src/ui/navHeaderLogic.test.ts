@@ -5,6 +5,10 @@ describe('navKind', () => {
   it('has no header on the tabs, the landing page and the generating screens', () => {
     for (const p of ['/', '/plan', '/nutrition', '/progress', '/settings', '/landing', '/generating', '/onboarding/generating', '/plan/']) expect(navKind(p, true)).toBe('none');
   });
+  it('has no header on the welcome step', () => {
+    expect(navKind('/onboarding/welcome', false)).toBe('none');
+    expect(navKind('/onboarding/welcome/', false)).toBe('none');
+  });
   it('goes home from every other signed-in screen', () => {
     for (const p of ['/workout', '/workout-summary', '/recipe/oats', '/exercise/squat', '/history/3', '/shopping', '/checkin', '/update-plan', '/weekly-changes', '/profile', '/profile/goal', '/memory', '/paywall', '/preview'])
       expect(navKind(p, true), p).toBe('home');
