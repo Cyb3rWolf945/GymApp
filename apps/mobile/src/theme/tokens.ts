@@ -61,6 +61,8 @@ export interface Palette {
   /** The Today header: its violet, the circle drawn on it and the round buttons on it. Text on it is `onViolet`. */
   head: string;
   headCircle: string;
+  /** A deeper decorative circle on the violet welcome backdrop (dark keeps `violetDeep`). */
+  headCircleDeep: string;
   headButton: string;
   /** The week strip on the header: a planned day's outline, a missed day's fill and the number on today's white dot. */
   /** The 10 segments of the effort meter, easy (lime) to all out (coral). */
@@ -188,6 +190,7 @@ export const palettes: Record<Scheme, Palette> = {
     violetText: '#4B32C9',
     head: '#6A4DF4',
     headCircle: '#7B60FF',
+    headCircleDeep: '#5B3FE6',
     headButton: 'rgba(255,255,255,0.18)',
     effort: ['#C6F432', '#C6F432', '#C6F432', '#E3EF3A', '#FFD84D', '#FFB830', '#FF9C59', '#FF7A59', '#F25C3B', '#D9532F'],
     bodyFigure: '#A090EE',
@@ -281,6 +284,7 @@ export const palettes: Record<Scheme, Palette> = {
     violetText: '#D6CEFF',
     head: '#2A2160',
     headCircle: '#33287A',
+    headCircleDeep: '#4B32C9',
     headButton: 'rgba(255,255,255,0.14)',
     effort: ['#C6F432', '#C6F432', '#C6F432', '#E3EF3A', '#FFD84D', '#FFB830', '#FF9C59', '#FF7A59', '#F25C3B', '#D9532F'],
     bodyFigure: '#5A5488',
