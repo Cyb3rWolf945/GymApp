@@ -1,6 +1,7 @@
 import type { BodyShape, MuscleId } from '@gymapp/shared';
 
-export type ViewCommand = { kind: 'front' | 'back' | 'reset'; n: number };
+/** `left` and `right` turn 45°; `spin` goes all the way round (again: stop). */
+export type ViewCommand = { kind: 'front' | 'back' | 'reset' | 'left' | 'right' | 'spin'; n: number };
 
 export interface Body3DProps {
   /** 0 to 1 per muscle (the development score). */
@@ -23,6 +24,13 @@ export interface Body3DProps {
   command: ViewCommand | null;
   /** The scene is too slow on this device: the hero falls back to the 2D map. */
   onSlow: () => void;
+  /** The goal as closed lines of (x, y), drawn dashed over the figure; none hides it. */
+  outline?: readonly (readonly (readonly [number, number])[])[] | null;
+  outlineColor: string;
+  /** The colour of the spine and shoulder blades on the back. */
+  lines: string;
+  /** Called when a spin ends or is stopped by a touch. */
+  onSpinEnd?: () => void;
   height: number;
   /** Filled by the scene with a function that returns the current view as a PNG data URL (null when it cannot). */
   captureRef?: { current: (() => string | null) | null };

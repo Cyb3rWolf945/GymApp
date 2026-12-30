@@ -66,6 +66,10 @@ export interface Palette {
   /** The 10 segments of the effort meter, easy (lime) to all out (coral). */
   effort: readonly string[];
   headPlanned: string;
+  /** The flat violet shading of the body model: the bare figure, its untrained muscles and the lines of the back. */
+  bodyFigure: string;
+  bodyMuscle: string;
+  bodyLines: string;
   headMissed: string;
   onHeadToday: string;
   /** Text and icons on `violet` and `violetDeep`, and on the `…Strong` shades. */
@@ -180,6 +184,9 @@ export const palettes: Record<Scheme, Palette> = {
     headCircle: '#7B60FF',
     headButton: 'rgba(255,255,255,0.18)',
     effort: ['#C6F432', '#C6F432', '#C6F432', '#E3EF3A', '#FFD84D', '#FFB830', '#FF9C59', '#FF7A59', '#F25C3B', '#D9532F'],
+    bodyFigure: '#A090EE',
+    bodyMuscle: '#C7BCF7',
+    bodyLines: '#4B32C9',
     headPlanned: '#B8A8FF',
     headMissed: '#2A1C70',
     onHeadToday: '#4B32C9',
@@ -265,6 +272,9 @@ export const palettes: Record<Scheme, Palette> = {
     headCircle: '#33287A',
     headButton: 'rgba(255,255,255,0.14)',
     effort: ['#C6F432', '#C6F432', '#C6F432', '#E3EF3A', '#FFD84D', '#FFB830', '#FF9C59', '#FF7A59', '#F25C3B', '#D9532F'],
+    bodyFigure: '#5A5488',
+    bodyMuscle: '#7E76B4',
+    bodyLines: '#D6CEFF',
     headPlanned: '#B8A8FF',
     headMissed: '#2A1C70',
     onHeadToday: '#2A2160',

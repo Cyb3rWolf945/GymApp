@@ -16,6 +16,8 @@ const ENTRANCE_DONE = 2.2;
 const MIN_Z = 1.7;
 const MAX_Z = 4.4;
 const IDLE_SPEED = 0.35; // radians per second, until the first touch
+const SPIN_SPEED = 2.6; // radians per second of the "Spin 360°" button
+const TURN_STEP = Math.PI / 4;
 /** Average frames per second below which the 3D view gives way to the flat map (after a short warm-up). */
 const MIN_FPS = 20;
 const WARMUP_FRAMES = 90;
@@ -29,6 +31,8 @@ interface RotationState {
   velocity: number;
   dragging: boolean;
   interacted: boolean;
+  /** Radians left of a full spin. */
+  spin: number;
 }
 
 /** A tap on a muscle waits this long for a second click: a double-click resets the view instead of opening a sheet. */
@@ -40,7 +44,7 @@ function cancelPendingTap() {
 }
 
 /** Drag to turn, pinch or wheel to zoom, double-click to reset; slow idle turn until the first touch. */
-function Rig({ state, command, onSlow, dom }: { state: React.MutableRefObject<RotationState>; command: Body3DProps['command']; onSlow: () => void; dom: React.MutableRefObject<HTMLDivElement | null> }) {
+function Rig({ state, command, onSlow, onSpinEnd, dom }: { onSpinEnd?: () => void; state: React.MutableRefObject<RotationState>; command: Body3DProps['command']; onSlow: () => void; dom: React.MutableRefObject<HTMLDivElement | null> }) {
   const { gl, camera } = useThree();
   const frames = useRef({ n: 0, t: 0, slow: false });
 
@@ -53,6 +57,7 @@ function Rig({ state, command, onSlow, dom }: { state: React.MutableRefObject<Ro
     const down = (e: PointerEvent) => {
       pointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
       s.interacted = true;
+      s.spin = 0;
       s.dragging = true;
       s.velocity = 0;
       last = { x: e.clientX, t: performance.now() };
@@ -126,7 +131,14 @@ function Rig({ state, command, onSlow, dom }: { state: React.MutableRefObject<Ro
     s.interacted = true;
     const turns = Math.round(s.angle / (Math.PI * 2));
     s.velocity = 0;
-    if (command.kind === 'reset') {
+    const spinning = s.spin > 0;
+    s.spin = 0;
+    if (command.kind === 'spin') {
+      if (!spinning) s.spin = Math.PI * 2;
+      s.target = s.angle;
+    } else if (command.kind === 'left' || command.kind === 'right') {
+      s.target = s.angle + (command.kind === 'left' ? -TURN_STEP : TURN_STEP);
+    } else if (command.kind === 'reset') {
       s.target = turns * Math.PI * 2;
       s.zoomTarget = DEFAULT_Z;
     } else {
@@ -138,7 +150,13 @@ function Rig({ state, command, onSlow, dom }: { state: React.MutableRefObject<Ro
 
   useFrame(({ clock }, dt) => {
     const s = state.current;
-    if (!s.interacted) {
+    if (s.spin > 0) {
+      const step = Math.min(s.spin, SPIN_SPEED * dt);
+      s.spin -= step;
+      s.angle += step;
+      s.target = s.angle;
+      if (s.spin <= 0) onSpinEnd?.();
+    } else if (!s.interacted) {
       s.angle += IDLE_SPEED * dt;
       s.target = s.angle;
     } else if (!s.dragging && Math.abs(s.velocity) > 0.01) {
@@ -275,6 +293,17 @@ function Figure({ props, state }: { props: Body3DProps; state: React.MutableRefO
           {side('arm', M.upperArm)}
           {side('forearm', M.forearm)}
           {renderMuscles(true)}
+          {/* The back: the spine and the two shoulder blades, so a turned body reads as a back. */}
+          <mesh position={[0, 1.2, -0.152]}>
+            <capsuleGeometry args={[0.008, 0.42, 4, 8]} />
+            <meshBasicMaterial color={props.lines} />
+          </mesh>
+          {[1, -1].map((sx) => (
+            <mesh key={`blade${sx}`} position={[0.085 * sx, 1.34, -0.14]} rotation={[0, 0, 0.5 * sx]} scale={[1, 1, 0.3]}>
+              <torusGeometry args={[0.05, 0.007, 8, 24, Math.PI]} />
+              <meshBasicMaterial color={props.lines} />
+            </mesh>
+          ))}
         </group>
         <group scale={[shape.lower, 1, shape.depth]}>
           {body('pelvis', M.pelvis.pos, <sphereGeometry args={[M.pelvis.radius, 28, 20]} />, M.pelvis.scale)}
@@ -283,6 +312,34 @@ function Figure({ props, state }: { props: Body3DProps; state: React.MutableRefO
           {renderMuscles(false)}
         </group>
       </group>
+    </group>
+  );
+}
+
+/**
+ * The goal as a dashed outline. It stays facing the camera and narrows as the body turns side on, drawn over the figure.
+ */
+function GoalOutline({ lines, color, state }: { lines: NonNullable<Body3DProps['outline']>; color: string; state: React.MutableRefObject<RotationState> }) {
+  const group = useRef<THREE.Group>(null);
+  const objects = useMemo(
+    () =>
+      lines.map((line) => {
+        const points = [...line, line[0]!].map(([x, y]) => new THREE.Vector3(x, y, 0));
+        const object = new THREE.Line(new THREE.BufferGeometry().setFromPoints(points), new THREE.LineDashedMaterial({ color, dashSize: 0.045, gapSize: 0.03, depthTest: false, transparent: true }));
+        object.computeLineDistances();
+        object.renderOrder = 2;
+        return object;
+      }),
+    [lines, color],
+  );
+  useFrame(() => {
+    if (group.current) group.current.scale.x = 0.36 + 0.64 * Math.abs(Math.cos(state.current.angle));
+  });
+  return (
+    <group ref={group}>
+      {objects.map((o, i) => (
+        <primitive key={i} object={o} />
+      ))}
     </group>
   );
 }
@@ -332,12 +389,13 @@ function FloorGlow({ color }: { color: string }) {
 
 /** The 3D body (web): R3F canvas with the mannequin, coloured by development. Loaded lazily by `BodyHero`. */
 export default function Body3D(props: Body3DProps) {
-  const state = useRef<RotationState>({ angle: 0.5, target: 0.5, zoom: DEFAULT_Z, zoomTarget: DEFAULT_Z, velocity: 0, dragging: false, interacted: false });
+  const state = useRef<RotationState>({ angle: 0.5, target: 0.5, zoom: DEFAULT_Z, zoomTarget: DEFAULT_Z, velocity: 0, dragging: false, interacted: false, spin: 0 });
   const dom = useRef<HTMLDivElement | null>(null);
   return (
     <div
       ref={dom}
       data-testid="body-3d"
+      data-goal={props.outline ? 'true' : 'false'}
       data-angle="0.50"
       data-height={props.shape.height.toFixed(3)}
       data-upper={props.shape.upper.toFixed(3)}
@@ -351,7 +409,8 @@ export default function Body3D(props: Body3DProps) {
         <directionalLight position={[2.2, 3, 3]} intensity={1.5} />
         <directionalLight position={[-2.5, 1.2, 2]} intensity={0.55} />
         <directionalLight position={[0, 2.2, -3.2]} intensity={1.1} color={props.glow} />
-        <Rig state={state} command={props.command} onSlow={props.onSlow} dom={dom} />
+        <Rig state={state} command={props.command} onSlow={props.onSlow} onSpinEnd={props.onSpinEnd} dom={dom} />
+        {props.outline ? <GoalOutline lines={props.outline} color={props.outlineColor} state={state} /> : null}
         <FloorGlow color={props.glow} />
         {props.captureRef ? <Capture target={props.captureRef} /> : null}
         <Figure props={props} state={state} />
