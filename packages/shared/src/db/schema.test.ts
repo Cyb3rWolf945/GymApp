@@ -29,7 +29,7 @@ const userTables = ['workout_plans','workout_days','planned_exercises','workout_
 // Read by everyone signed in (community.test.ts covers who sees what).
 const sharedTables = ['community_posts'];
 const adminTables = ['ai_call_logs','guardrail_events','analytics_events','admins','admin_audit_log',
-  'prompt_versions','eval_runs','ad_creatives','ad_insights_daily','cost_entries','revenue_daily','stripe_events','mrr_daily','stripe_webhook_failures'];
+  'prompt_versions','eval_runs','ad_creatives','ad_insights_daily','cost_entries','revenue_daily','stripe_events','mrr_daily','stripe_webhook_failures','community_checks'];
 const catalog = ['exercises','exercise_muscles','recipes','ingredients','recipe_ingredients','plan_prices'];
 
 describe('auth profile trigger', () => {

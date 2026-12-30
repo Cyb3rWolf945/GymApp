@@ -104,6 +104,31 @@ create policy community_reports_insert on public.community_reports for insert to
 grant select, insert on public.community_reports to authenticated;
 -- service_role gets access from the default privileges (the function writes posts; the admin reads reports and sets `hidden`).
 
+-- One row per text check (post, edit or refused text), so model calls stay within a daily limit. Rows older than a day are
+-- removed as new ones come in. Service role only.
+create table public.community_checks (
+  user_id uuid not null references auth.users(id) on delete cascade,
+  at timestamptz not null default now()
+);
+create index community_checks_user_idx on public.community_checks (user_id, at desc);
+alter table public.community_checks enable row level security;
+
+-- Count and record in one step (the lock keeps a burst of requests from all passing).
+create function public.community_take_check(p_user uuid, p_max int) returns boolean
+language plpgsql security definer set search_path = '' as $$
+begin
+  perform pg_advisory_xact_lock(hashtextextended('community_check:' || p_user::text, 0));
+  delete from public.community_checks c where c.user_id = p_user and c.at < now() - interval '1 day';
+  if (select count(*) from public.community_checks c where c.user_id = p_user) >= p_max then
+    return false;
+  end if;
+  insert into public.community_checks (user_id) values (p_user);
+  return true;
+end
+$$;
+revoke execute on function public.community_take_check(uuid, int) from public, anon, authenticated;
+grant execute on function public.community_take_check(uuid, int) to service_role;
+
 -- The admin's list: reported posts, most reported first. Service role only.
 create view public.community_flagged with (security_invoker = true) as
   select p.id, p.user_id, p.kind, p.title, p.detail, p."text", p.hidden, count(*)::int as reports, min(r.created_at) as first_report_at

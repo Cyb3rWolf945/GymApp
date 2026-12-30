@@ -149,6 +149,17 @@ export type Database = {
         };
         Update: Partial<Database['public']['Tables']['body_metrics']['Insert']>;
       };
+      community_checks: {
+        Row: {
+          user_id: string;
+          at: string;
+        };
+        Insert: {
+          user_id: string;
+          at?: string;
+        };
+        Update: Partial<Database['public']['Tables']['community_checks']['Insert']>;
+      };
       community_posts: {
         Row: {
           id: string;

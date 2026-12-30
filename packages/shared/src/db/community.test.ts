@@ -116,3 +116,17 @@ describe('report and hide', () => {
     expect(ids(await feed(B))).toContain(b1);
   });
 });
+
+describe('text checks', () => {
+  const take = async (user: string, max: number) => (await db.query<{ ok: boolean }>(`select public.community_take_check('${user}', ${max}) as ok`)).rows[0]!.ok;
+  it('stop at the daily limit, per person, and old ones no longer count', async () => {
+    expect([await take(A, 2), await take(A, 2), await take(A, 2)]).toEqual([true, true, false]);
+    expect(await take(B, 2)).toBe(true);
+    await db.exec(`update public.community_checks set at = now() - interval '25 hours' where user_id = '${A}'`);
+    expect(await take(A, 2)).toBe(true);
+  });
+  it('are out of reach of a signed-in user', async () => {
+    await expect(asUser(db, A, () => db.query('delete from public.community_checks'))).rejects.toThrow(/permission denied/);
+    await expect(asUser(db, A, () => db.query(`select public.community_take_check('${A}', 100)`))).rejects.toThrow(/permission denied/);
+  });
+});
