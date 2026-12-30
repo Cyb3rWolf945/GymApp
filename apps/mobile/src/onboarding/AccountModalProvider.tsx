@@ -6,7 +6,7 @@ import { PAID_TIERS, TRIAL_DAYS, formatMoney, lowestMonthlyCents, pickCurrency }
 import { trackEvent } from '../analytics/track';
 import { useAuth } from '../auth/AuthProvider';
 import { SignInForm, type SignInMethod } from '../auth/SignInForm';
-import { DEFAULT_SELECTION, type PlanSelection, usePlanPicker } from '../billing/PlanPicker';
+import { type PlanSelection, usePlanPicker } from '../billing/PlanPicker';
 import { en } from '../copy/en';
 import { FadeSlideIn } from '../motion';
 import { deviceCurrency, readStoredCurrency } from '../billing/deviceCurrency';
@@ -94,7 +94,7 @@ function AccountStep({ onMethod }: { onMethod: (m: SignInMethod) => void }) {
 }
 
 /** Step 2: the plans. Its own sheet so the picker's pinned button is the sheet's footer. */
-function PlanStep({ initial, onSkip, onDismiss, onCheckoutStart }: { initial: PlanSelection; onSkip: () => void; onDismiss: () => void; onCheckoutStart: (s: PlanSelection) => void }) {
+function PlanStep({ initial, onSkip, onDismiss, onCheckoutStart }: { initial?: PlanSelection; onSkip: () => void; onDismiss: () => void; onCheckoutStart: (s: PlanSelection) => void }) {
   const web = Platform.OS === 'web';
   const picker = usePlanPicker({
     placement: 'account_modal',
@@ -204,7 +204,7 @@ export function AccountModalProvider({ children }: { children: ReactNode }) {
       ) : null}
       {state === 'plan' ? (
         <PlanStep
-          initial={restored ?? DEFAULT_SELECTION}
+          initial={restored ?? undefined}
           onSkip={skip}
           onDismiss={() => dispatch('dismiss')}
           onCheckoutStart={(s) => void store.set(SELECTION_KEY, JSON.stringify(s))}
