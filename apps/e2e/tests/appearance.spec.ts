@@ -55,7 +55,7 @@ test('the main screens draw with the light palette (text and the active tab use 
   await expect(button(page, en.home.startWorkout)).toBeVisible();
   // A card heading is in the text colour (Today's own title sits white on the violet header), the active tab label in the accent (the light palette's, not the dark one's).
   // Told apart by being inside a tab or not, not by their order on the page (it differs between phone and desktop).
-  const colors = await page.evaluate((texts) => {
+  const colors = await page.evaluate((texts: string[]) => {
     const out: { tab: boolean; color: string }[] = [];
     for (const el of Array.from(document.querySelectorAll('div, h1'))) {
       if (el.children.length !== 0 || !texts.includes(el.textContent ?? '') || el.getBoundingClientRect().height === 0) continue;
