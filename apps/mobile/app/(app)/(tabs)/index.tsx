@@ -108,14 +108,18 @@ function Today({ data }: { data: PlanData }) {
   const changeWeek = async (next: WeekPlan, title: string, detail: string, tone: 'coach' | 'missed') => {
     if (!user) return;
     const before = weekPlan;
-    setWeekPlan(next);
-    const save = async (plan: WeekPlan) => {
-      if (await saveWeekPlan(user.id, plan)) return reload();
-      setWeekPlan(before);
+    // A save that fails puts back what was on screen before it, and says so; only a saved change is announced.
+    const save = async (plan: WeekPlan, previous: WeekPlan): Promise<boolean> => {
+      setWeekPlan(plan);
+      if (await saveWeekPlan(user.id, plan)) {
+        reload();
+        return true;
+      }
+      setWeekPlan(previous);
       toast.show(en.home.missed.saveError, 'error');
+      return false;
     };
-    await save(next);
-    toast.show(title, tone, { detail, action: { label: en.home.missed.undo, onPress: () => { setWeekPlan(before); void save(before); } } });
+    if (await save(next, before)) toast.show(title, tone, { detail, action: { label: en.home.missed.undo, onPress: () => void save(before, next) } });
   };
   const moveMissed = () => {
     if (!missed || !moveDay) return;

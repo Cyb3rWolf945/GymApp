@@ -52,6 +52,16 @@ test('a missed workout can be skipped, with Undo, and stays skipped', async ({ p
   await expect(page.getByTestId('missed-card')).toHaveCount(0);
 });
 
+test('a change that cannot be saved says so, and the missed workout stays', async ({ page }) => {
+  const backend = await missedMonday(page);
+  backend.state.offline = true;
+  await button(page, m.skip).click();
+  await expect(shown(page, m.saveError)).toBeVisible();
+  await expect(page.getByText(m.skipped('Upper'))).toHaveCount(0);
+  await expect(shown(page, m.title('Upper', 'Monday'))).toBeVisible();
+  await expect(day(page, `Monday: ${w.missed}`)).toBeVisible();
+});
+
 test('the avatar opens your profile', async ({ page }) => {
   await signedInWithPlan(page);
   await button(page, en.home.header.profile).click();
