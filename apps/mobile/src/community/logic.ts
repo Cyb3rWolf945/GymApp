@@ -118,18 +118,18 @@ export function toggleReaction(post: CommunityPost, kind: ReactionKind): Communi
   };
 }
 
-/** Hero card colour keys for each kind, read from `useTheme().colors`. */
+/** Hero card colour keys for each kind, read from `useTheme().colors`. Saturated fills, like the mockup. */
 export function heroTokensForKind(kind: PostKind): HeroTokens {
   switch (kind) {
     case 'record':
-      return { bg: 'sunTint', text: 'ink', kicker: 'onSun' };
+      return { bg: 'violet', text: 'onViolet', kicker: 'onViolet' };
     case 'first':
-      return { bg: 'tealTint', text: 'ink', kicker: 'onTealTint' };
+      return { bg: 'teal', text: 'onTeal', kicker: 'onTeal' };
     case 'comeback':
-      return { bg: 'coralTint', text: 'ink', kicker: 'ink' };
+      return { bg: 'sun', text: 'onAccent', kicker: 'onAccent' };
     case 'milestone':
     default:
-      return { bg: 'violetTint', text: 'ink', kicker: 'violetText' };
+      return { bg: 'coral', text: 'onViolet', kicker: 'onViolet' };
   }
 }
 

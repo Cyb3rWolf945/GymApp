@@ -4,7 +4,7 @@ import { button, shown, signedInWithPlan } from '../support/app';
 
 const t = en.community;
 
-const tab = (page: import('@playwright/test').Page, label: string) => page.getByRole('radio', { name: label, exact: true });
+const tab = (page: import('@playwright/test').Page, label: string) => page.getByRole('tab', { name: label, exact: true });
 
 test('community: open from Today, switch tabs, react with Me too, undo, and share a win', async ({ page }) => {
   await signedInWithPlan(page);
