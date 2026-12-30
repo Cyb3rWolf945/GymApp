@@ -14,7 +14,8 @@ async function progress(page: Page, { history = true, motion = false, flat = fal
   const backend = await signedInWithPlan(page, { fixedTime: false });
   if (history) backend.state.history = new Date();
   if (profile) backend.state.profile = { user_id: '00000000-0000-4000-8000-0000000000e2', ...profile };
-  await page.goto(flat ? '/progress?map=2d' : '/progress');
+  // With motion the test drives the 3D body, so a slow runner must not swap it for the list half way.
+  await page.goto(flat ? '/progress?map=2d' : motion ? '/progress?map=3d' : '/progress');
   await expect(page.getByTestId('body-hero').filter({ visible: true }).first()).toBeVisible();
   return errors;
 }

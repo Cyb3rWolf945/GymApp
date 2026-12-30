@@ -60,7 +60,8 @@ export async function sendCoachMessage(message: string): Promise<ChatSendResult>
   try {
     const { data, error, response } = await supabase.functions.invoke('coach-chat', { body: { message } });
     if (error) {
-      if (isNetworkFailure(error)) return { ok: false, kind: 'offline' };
+      // No response at all: supabase-js reports this by class name, with a message `isNetworkFailure` can't match.
+      if (error.name === 'FunctionsFetchError' || isNetworkFailure(error)) return { ok: false, kind: 'offline' };
       const status = (error as { context?: { status?: number } } | null | undefined)?.context?.status ?? (response as { status?: number } | null | undefined)?.status ?? 0;
       return ERROR_BY_STATUS[status] ?? { ok: false, kind: 'error' };
     }
