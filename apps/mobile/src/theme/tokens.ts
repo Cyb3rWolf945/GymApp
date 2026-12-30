@@ -86,6 +86,13 @@ export interface Palette {
   /** Text on `tealTint`, and the drop under a teal button. */
   onTealTint: string;
   tealShadow: string;
+  /** The drop under a teal-tinted tile. */
+  tealTileShadow: string;
+  /** The drop under a coral-tinted tile. */
+  coralTileShadow: string;
+  /** The drop under a sky-tinted tile and the navy text under a lime banner. */
+  skyShadow: string;
+  onLimeSub: string;
   sky: string;
   skyDeep: string;
   skyTint: string;
@@ -202,6 +209,10 @@ export const palettes: Record<Scheme, Palette> = {
     onTeal: '#0B2E27',
     onTealTint: '#0B2E27',
     tealShadow: '#9FE3D1',
+    tealTileShadow: '#B9EDDF',
+    coralTileShadow: '#FFD3C7',
+    skyShadow: '#C3DFFF',
+    onLimeSub: '#3A4A0A',
     skyTint: '#E2F0FF',
     sunTint: '#FFF2D6',
     sunShadow: '#FFD98A',
@@ -295,6 +306,10 @@ export const palettes: Record<Scheme, Palette> = {
     onTeal: '#0B2E27',
     onTealTint: '#DDF7EF',
     tealShadow: '#0B2A24',
+    tealTileShadow: '#0B2A24',
+    coralTileShadow: '#7A2E24',
+    skyShadow: '#0B0A18',
+    onLimeSub: '#3A4A0A',
     skyTint: '#1E3550',
     sunTint: '#43331A',
     sunShadow: '#2A2010',
@@ -336,6 +351,9 @@ export const brandAssets = {
 } as const;
 
 /** The coach mascots (docs/DESIGN.md §3). Characters, so their colours are fixed; only `dark` changes a few of them. */
+/** The confetti art behind the Quick log header (docs/design/playful/prototype/QuickLog.html): fixed like the mascots. */
+export const quickLogArt = { lime: '#C6F432', sky: '#8CC6FF', amber: '#FFB830', coral: '#FF9C80' } as const;
+
 export const mascotColors = {
   kett: { deep: '#4B32C9', body: '#6A4DF4', side: '#5A3FE0', belly: '#8169FF', shine: '#A797FF', glow: '#B4A7F2' },
   drop: { deep: '#1F6FD1', body: '#3B9BFF', side: '#2584EA', belly: '#66B2FF', shine: '#A9D3FF', glow: '#A9D3FF' },

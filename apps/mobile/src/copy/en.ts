@@ -814,7 +814,7 @@ export const en = {
   quickLog: {
     title: 'Quick log',
     log: 'Log',
-    hello: 'What did you just do?',
+    hello: 'Hey! What did you just do?',
     helloDetail: 'Tap a tile. I’ll do the maths.',
     talk: (name: string) => `Talk to your coach ${name}`,
     startNamed: (day: string) => `Start ${day}`,
@@ -843,7 +843,7 @@ export const en = {
     weightFirst: 'Your first weigh-in.',
     weightChange: (change: string) => `${change} kg since last time`,
     meal: 'Log a meal',
-    mealSub: 'Search your food',
+    mealSub: 'Lunch is next',
     mealReaction: 'Yum, noted!',
     mealReactionDetail: 'Your day is up to date.',
     tips: {
