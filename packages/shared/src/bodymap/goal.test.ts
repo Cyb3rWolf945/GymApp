@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { goalOutline, goalShape, weekHeat } from './goal.ts';
+import { dashes, goalOutline, goalShape, weekHeat } from './goal.ts';
 import { bodyShape } from './model3d.ts';
 
 const person = { heightCm: 180, weightKg: 90, sex: 'male' };
@@ -21,6 +21,15 @@ describe('goalOutline', () => {
     expect(right![0]![0]).toBeCloseTo(-left![0]![0]);
     const wide = goalOutline({ ...bodyShape(person), upper: 2 });
     expect(wide[1]![1]![0]).toBeGreaterThan(body![1]![0]);
+  });
+});
+
+describe('dashes', () => {
+  it('cuts a closed line into dashes of about the given length, keeping the gaps', () => {
+    const square = [[0, 0], [1, 0], [1, 1], [0, 1]] as const;
+    const out = dashes(square, 0.1, 0.1);
+    expect(out.every((d) => d.length <= 0.1 + 1e-9)).toBe(true);
+    expect(out.reduce((n, d) => n + d.length, 0)).toBeCloseTo(2, 1);
   });
 });
 

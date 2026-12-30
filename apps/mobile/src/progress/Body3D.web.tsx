@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef } from 'react';
 import { Canvas, useFrame, useThree } from '@react-three/fiber';
 import * as THREE from 'three';
-import { MANNEQUIN, MUSCLE_MESHES, topDeveloped } from '@gymapp/shared';
+import { MANNEQUIN, MUSCLE_MESHES, dashes, topDeveloped } from '@gymapp/shared';
 import { heatPaint } from './heat';
 import type { Body3DProps } from './body3dTypes';
 
@@ -321,24 +321,17 @@ function Figure({ props, state }: { props: Body3DProps; state: React.MutableRefO
  */
 function GoalOutline({ lines, color, state }: { lines: NonNullable<Body3DProps['outline']>; color: string; state: React.MutableRefObject<RotationState> }) {
   const group = useRef<THREE.Group>(null);
-  const objects = useMemo(
-    () =>
-      lines.map((line) => {
-        const points = [...line, line[0]!].map(([x, y]) => new THREE.Vector3(x, y, 0));
-        const object = new THREE.Line(new THREE.BufferGeometry().setFromPoints(points), new THREE.LineDashedMaterial({ color, dashSize: 0.045, gapSize: 0.03, depthTest: false, transparent: true }));
-        object.computeLineDistances();
-        object.renderOrder = 2;
-        return object;
-      }),
-    [lines, color],
-  );
+  const parts = useMemo(() => lines.flatMap((line) => dashes(line)), [lines]);
   useFrame(() => {
     if (group.current) group.current.scale.x = 0.36 + 0.64 * Math.abs(Math.cos(state.current.angle));
   });
   return (
     <group ref={group}>
-      {objects.map((o, i) => (
-        <primitive key={i} object={o} />
+      {parts.map((d, i) => (
+        <mesh key={i} position={[d.x, d.y, 0]} rotation={[0, 0, d.angle]} renderOrder={2}>
+          <planeGeometry args={[d.length, 0.014]} />
+          <meshBasicMaterial color={color} depthTest={false} transparent toneMapped={false} />
+        </mesh>
       ))}
     </group>
   );

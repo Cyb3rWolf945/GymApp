@@ -35,6 +35,38 @@ export function goalOutline(shape: BodyShape): Point[][] {
   return [head, body, ARM.map(fit), mirror(ARM).map(fit)];
 }
 
+export interface Dash {
+  /** Centre, length and direction (radians) of one dash. */
+  x: number;
+  y: number;
+  length: number;
+  angle: number;
+}
+
+/** A closed line cut into dashes, so it can be drawn thick (a WebGL line is always one pixel). */
+export function dashes(line: readonly Point[], dash = 0.045, gap = 0.03): Dash[] {
+  const out: Dash[] = [];
+  let phase = 0; // how far into the current dash + gap we are
+  for (let i = 0; i < line.length; i++) {
+    const [x1, y1] = line[i]!;
+    const [x2, y2] = line[(i + 1) % line.length]!;
+    const total = Math.hypot(x2 - x1, y2 - y1);
+    const angle = Math.atan2(y2 - y1, x2 - x1);
+    let at = 0;
+    while (at < total - 1e-9) {
+      const inDash = phase < dash;
+      const step = Math.min(total - at, inDash ? dash - phase : dash + gap - phase);
+      if (inDash && step > 0.004) {
+        const mid = at + step / 2;
+        out.push({ x: x1 + Math.cos(angle) * mid, y: y1 + Math.sin(angle) * mid, length: step, angle });
+      }
+      at += step;
+      phase = (phase + step) % (dash + gap);
+    }
+  }
+  return out;
+}
+
 export const HEAT_FILTERS = ['off', 'push', 'legs', 'both'] as const;
 export type HeatFilter = (typeof HEAT_FILTERS)[number];
 

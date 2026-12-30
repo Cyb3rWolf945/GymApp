@@ -142,9 +142,9 @@ export function BodyHero({ development, before, muscleSets, selected, onSelect, 
                 />
               </Suspense>
               <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: spacing.sm }}>
-                <Button label={p.turnLeft} variant="secondary" size="medium" onPress={() => send('left')} />
-                <Button label={spinning ? p.stopSpin : p.spin} variant="tinted" size="medium" onPress={() => send('spin')} />
-                <Button label={p.turnRight} variant="secondary" size="medium" onPress={() => send('right')} />
+                <Button label={p.turnLeft} variant="secondary" size="small" onPress={() => send('left')} />
+                <Button label={spinning ? p.stopSpin : p.spin} variant="tinted" size="small" onPress={() => send('spin')} />
+                <Button label={p.turnRight} variant="secondary" size="small" onPress={() => send('right')} />
               </View>
               <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: spacing.sm }}>
                 <Chip label={p.front} selected={view === 'front'} onPress={() => send('front')} />
