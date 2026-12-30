@@ -149,6 +149,27 @@ export type Database = {
         };
         Update: Partial<Database['public']['Tables']['body_metrics']['Insert']>;
       };
+      coach_messages: {
+        Row: {
+          id: string;
+          user_id: string;
+          role: string;
+          content: string;
+          action: Json | null;
+          safety: boolean;
+          created_at: string;
+        };
+        Insert: {
+          id?: string;
+          user_id: string;
+          role: string;
+          content: string;
+          action?: Json | null;
+          safety?: boolean;
+          created_at?: string;
+        };
+        Update: Partial<Database['public']['Tables']['coach_messages']['Insert']>;
+      };
       community_checks: {
         Row: {
           user_id: string;
