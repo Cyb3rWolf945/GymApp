@@ -7,9 +7,9 @@ import { Text } from './Text';
 
 /**
  * `primary` is lime and only for the main action of a screen (checked in development, see `primaryAction.tsx`); `secondary` white,
- * `tinted` soft violet, `ghost` plain text, `danger` filled red. All but `ghost` are chunky: they sit on a solid shadow and sink into it.
+ * `tinted` soft violet, `teal` for food actions, `ghost` plain text, `danger` filled red. All but `ghost` are chunky: they sit on a solid shadow and sink into it.
  */
-export type ButtonVariant = 'primary' | 'tinted' | 'secondary' | 'ghost' | 'danger';
+export type ButtonVariant = 'primary' | 'tinted' | 'secondary' | 'teal' | 'ghost' | 'danger';
 
 interface Props extends Omit<PressableProps, 'children' | 'style'> {
   /** Verb-first, sentence case: "Start workout". */
@@ -30,9 +30,9 @@ export function Button({ label, variant = 'primary', size = 'large', loading = f
   const feedback = useFeedback();
   const inactive = Boolean(disabled || loading);
   usePrimaryAction(variant === 'primary' && !inactive, label);
-  const bg = { primary: colors.lime, tinted: colors.violetTint, secondary: colors.card, ghost: 'transparent', danger: colors.systemRed }[variant];
-  const fg = { primary: colors.onAccent, tinted: colors.violetText, secondary: colors.label, ghost: colors.tint, danger: colors.onDanger }[variant];
-  const shadow = { primary: colors.limeShadow, tinted: colors.violetShadow, secondary: colors.cardShadow, ghost: 'transparent', danger: mixColors(colors.systemRed, colors.shadow.color, 0.4) }[variant];
+  const bg = { primary: colors.lime, tinted: colors.violetTint, secondary: colors.card, teal: colors.tealTint, ghost: 'transparent', danger: colors.systemRed }[variant];
+  const fg = { primary: colors.onAccent, tinted: colors.violetText, secondary: colors.label, teal: colors.onTealTint, ghost: colors.tint, danger: colors.onDanger }[variant];
+  const shadow = { primary: colors.limeShadow, tinted: colors.violetShadow, secondary: colors.cardShadow, teal: colors.tealShadow, ghost: 'transparent', danger: mixColors(colors.systemRed, colors.shadow.color, 0.4) }[variant];
   return (
     <AnimatedPressable
       accessibilityRole="button"

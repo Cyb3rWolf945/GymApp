@@ -1145,7 +1145,11 @@ export const en = {
     target: (kcal: number) => `of ${kcal} kcal`,
     scanCta: 'Scan a barcode',
     photoCta: 'Photo of your meal',
+    scanFood: 'Scan food',
     photo: {
+      tag: (name: string, grams: number) => `${name} · ${grams} g`,
+      portion: 'Portion size',
+      sizes: { small: 'Small', regular: 'Regular', large: 'Large' },
       title: 'Photo of your meal',
       body: 'Take a photo of your plate. We list the foods, you check the amounts, then log it.',
       bodyWeb: 'Choose a photo of your plate. We list the foods, you check the amounts, then log it.',
