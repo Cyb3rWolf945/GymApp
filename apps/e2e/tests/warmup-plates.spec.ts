@@ -1,6 +1,6 @@
 import { expect, test } from '@playwright/test';
 import { en } from '../../mobile/src/copy/en';
-import { button, openSettingsRow, shown, signedInWithPlan } from '../support/app';
+import { button, openSettingsRow, shown, signedInWithPlan, logSetButton } from '../support/app';
 
 const w = en.workout;
 
@@ -37,7 +37,7 @@ test('warm-up sets for the first barbell lift: logged as warm-ups, the working s
   await expect(shown(page, `${w.warmup.label} · Barbell bench press`)).toBeVisible();
 
   // A working set is a normal row.
-  await button(page, w.logSet).click();
+  await logSetButton(page).click();
   await expect.poll(() => setRows(backend).length).toBe(5);
   expect(setRows(backend).at(-1)).toMatchObject({ weight_kg: 100, is_warmup: false });
 });

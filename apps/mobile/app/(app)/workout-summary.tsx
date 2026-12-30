@@ -1,19 +1,21 @@
 import { type ReactNode, useEffect, useMemo, useState } from 'react';
 import { View } from 'react-native';
 import { Redirect, useRouter } from 'expo-router';
-import { buildShareCard, detectPRs, pickLine, seedOf, shareCardText, volumeByExercise, volumeKg } from '@gymapp/shared';
+import { buildShareCard, detectPRs, effortScore, pickLine, seedOf, shareCardText, volumeByExercise, volumeKg } from '@gymapp/shared';
 import { PopIn, useCelebrateOnce, useCountUp } from '../../src/motion';
-import { useCoachStyle } from '../../src/coach/useCoachStyle';
+import { useCoach } from '../../src/coach/useCoach';
 import { en } from '../../src/copy/en';
 import { supabase } from '../../src/supabase';
 import { shareSummary } from '../../src/workout/shareImage';
 import { useFeedback } from '../../src/motion';
 import { useTheme } from '../../src/theme';
-import { Button, Card, Celebration, ChipGroup, PageHeader, Screen, Text, TextField, useToast } from '../../src/ui';
+import { Button, Card, Celebration, ChipGroup, Screen, Text, TextField, useToast } from '../../src/ui';
+import { DoneHeader, EffortMeter, StatTiles } from '../../src/workout/DoneBlocks';
 import { useWorkout } from '../../src/workout/WorkoutProvider';
 
 const t = en.workout.summary;
-const RATINGS = t.ratings.map((label, i) => ({ value: String(i + 1), label }));
+// Too easy, Easy, Just right, Hard: the stored scale runs 1 (very hard) to 5 (too easy).
+const RATINGS = [5, 4, 3, 2].map((v) => ({ value: String(v), label: t.ratings[v - 1] }));
 
 /** A new record pops in once (never again when the screen re-renders or is opened later). */
 function PrPop({ id, children }: { id: string; children: ReactNode }) {
@@ -27,7 +29,7 @@ export default function WorkoutSummary() {
   const router = useRouter();
   const toast = useToast();
   const { colors, spacing } = useTheme();
-  const { style } = useCoachStyle();
+  const { style, kind } = useCoach();
   const feedback = useFeedback();
   const [rating, setRating] = useState<string[]>([]);
   const [note, setNote] = useState('');
@@ -43,6 +45,10 @@ export default function WorkoutSummary() {
       sets: active.logged.filter((l) => !l.warmup).length,
       minutes,
       volume: Math.round(volumeKg(active.logged)),
+      planned: active.planned.reduce((n, p) => n + p.sets, 0),
+      bestKg: Math.max(0, ...active.logged.filter((l) => !l.warmup).map((l) => l.weightKg)),
+      bestReps: Math.max(0, ...active.logged.filter((l) => !l.warmup).map((l) => l.reps)),
+      rpes: active.logged.filter((l) => !l.warmup).map((l) => l.rpe),
     };
   }, [active]);
 
@@ -56,7 +62,6 @@ export default function WorkoutSummary() {
   const countedSets = useCountUp(stats?.sets ?? 0);
   const countedMinutes = useCountUp(stats?.minutes ?? 0);
   const countedVolume = useCountUp(stats?.volume ?? 0);
-  const countedLine = t.stats(countedSets, countedMinutes, countedVolume);
 
   if (!hydrated) return null;
   if (!active || !stats) return <Redirect href="/" />;
@@ -89,9 +94,10 @@ export default function WorkoutSummary() {
     else if (outcome === 'failed') toast.show(t.shareError, 'error');
   };
 
-  const save = async () => {
+  // Done sends the rating and note, when there are any, then goes back to Today.
+  const done = async () => {
+    if (error || (!rating[0] && !note.trim())) return leave();
     setBusy(true);
-    setError(false);
     const { error: e } = await supabase.functions.invoke('workout-feedback', {
       body: { sessionId: active.id, rating: rating[0] ? Number(rating[0]) : undefined, note: note.trim() || undefined },
     });
@@ -101,18 +107,39 @@ export default function WorkoutSummary() {
     leave();
   };
 
+  const record = stats.prs[0];
+  const score = effortScore(rating[0] ? Number(rating[0]) : undefined, stats.rpes);
+  const say = rating[0]
+    ? { line: en.coach.feelLines[Number(rating[0])], under: record ? t.newBest(nameOf(record.slug), record.weightKg, record.reps) : t.allIn }
+    : { line: record ? t.newBest(nameOf(record.slug), record.weightKg, record.reps) : t.allIn, under: t.tellMe };
+
   return (
     <Screen
       keyboardTaps
       footer={
         <>
-          <Button label={t.save} loading={busy} disabled={!rating[0] && !note.trim()} onPress={() => void save()} />
-          <Button label={error ? t.done : t.skip} variant="ghost" onPress={leave} />
+          <Button label={error ? t.leave : t.done} loading={busy} onPress={() => void done()} />
+          <Button label={t.share} variant="secondary" loading={sharing} onPress={() => void share()} />
         </>
       }
     >
         {hasPr ? <Celebration /> : null}
-        <PageHeader title={pickLine(en.coach.summaryTitle, style, seedOf(active.id))} />
+        <DoneHeader
+          kind={kind}
+          title={pickLine(en.coach.summaryTitle, style, seedOf(active.id))}
+          subtitle={`${active.dayName} · ${new Date(active.finishedAt ?? Date.now()).toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'short' })}`}
+          line={say.line}
+          under={say.under}
+        />
+        <StatTiles
+          tiles={[
+            { label: t.tiles.time, value: t.minutes(countedMinutes) },
+            { label: t.tiles.lifted, value: t.kg(countedVolume) },
+            { label: t.tiles.sets, value: `${countedSets}/${stats.planned}` },
+            { label: t.tiles.best, value: stats.bestKg > 0 ? t.kg(stats.bestKg) : t.reps(stats.bestReps), highlight: true },
+          ]}
+        />
+        <EffortMeter score={score} />
 
         {stats.prs.map((p) => (
           <PrPop key={p.slug} id={`${active.id}:${p.slug}`}>
@@ -124,9 +151,7 @@ export default function WorkoutSummary() {
           </PrPop>
         ))}
 
-        <Text tone="muted" accessibilityLabel={t.stats(stats.sets, stats.minutes, stats.volume)}>{countedLine}</Text>
         {pending > 0 ? <Text variant="small" tone="muted">{t.offline}</Text> : null}
-        <Button label={t.share} variant="secondary" loading={sharing} onPress={() => void share()} />
 
         <View style={{ gap: spacing.md }}>
           <Text variant="heading">{t.feedbackTitle}</Text>

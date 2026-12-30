@@ -63,6 +63,8 @@ export interface Palette {
   headCircle: string;
   headButton: string;
   /** The week strip on the header: a planned day's outline, a missed day's fill and the number on today's white dot. */
+  /** The 10 segments of the effort meter, easy (lime) to all out (coral). */
+  effort: readonly string[];
   headPlanned: string;
   headMissed: string;
   onHeadToday: string;
@@ -174,6 +176,7 @@ export const palettes: Record<Scheme, Palette> = {
     head: '#6A4DF4',
     headCircle: '#7B60FF',
     headButton: 'rgba(255,255,255,0.18)',
+    effort: ['#C6F432', '#C6F432', '#C6F432', '#E3EF3A', '#FFD84D', '#FFB830', '#FF9C59', '#FF7A59', '#F25C3B', '#D9532F'],
     headPlanned: '#B8A8FF',
     headMissed: '#2A1C70',
     onHeadToday: '#4B32C9',
@@ -256,6 +259,7 @@ export const palettes: Record<Scheme, Palette> = {
     head: '#2A2160',
     headCircle: '#33287A',
     headButton: 'rgba(255,255,255,0.14)',
+    effort: ['#C6F432', '#C6F432', '#C6F432', '#E3EF3A', '#FFD84D', '#FFB830', '#FF9C59', '#FF7A59', '#F25C3B', '#D9532F'],
     headPlanned: '#B8A8FF',
     headMissed: '#2A1C70',
     onHeadToday: '#2A2160',

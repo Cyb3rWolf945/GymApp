@@ -1,7 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { expect, test, type Page } from '@playwright/test';
 import { en } from '../../mobile/src/copy/en';
-import { button, shown, signedInWithPlan } from '../support/app';
+import { button, shown, signedInWithPlan, logSetButton } from '../support/app';
 
 const t = en.workout.summary;
 
@@ -12,7 +12,7 @@ async function finishedWorkout(page: Page) {
   await expect(page).toHaveURL(/\/workout/);
   for (let i = 0; i < 2; i++) {
     if (i === 0) for (let k = 0; k < 4; k++) await button(page, 'Increase Weight').click(); // 10 kg; the next set starts from it
-    await button(page, en.workout.logSet).click();
+    await logSetButton(page).click();
     const skip = button(page, en.workout.skipRest);
     if (await skip.isVisible().catch(() => false)) await skip.click();
   }

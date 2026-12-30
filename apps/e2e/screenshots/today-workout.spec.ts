@@ -2,7 +2,7 @@ import { mkdirSync } from 'node:fs';
 import { join } from 'node:path';
 import { type Page, test } from '@playwright/test';
 import { en } from '../../mobile/src/copy/en';
-import { button, signedInWithPlan } from '../support/app';
+import { button, signedInWithPlan, logSetButton } from '../support/app';
 
 // Key shots for the Today and workout PR: the hero card and the rest-timer ring.
 const DIR = process.env.SHOTS_DIR ?? '/tmp/shots';
@@ -19,7 +19,7 @@ test('today hero and rest ring', async ({ page }) => {
   await page.waitForTimeout(500);
   await shot(page, 'today-hero');
   await button(page, en.home.startWorkout).click();
-  await button(page, en.workout.logSet).click();
+  await logSetButton(page).click();
   await page.getByTestId('rest-ring').waitFor();
   await page.waitForTimeout(500);
   await shot(page, 'rest-ring');

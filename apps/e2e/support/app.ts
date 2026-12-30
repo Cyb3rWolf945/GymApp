@@ -149,3 +149,6 @@ export const planCta = (page: Page, plan = '(Basic|Pro|Elite)') => page.getByRol
 /** A "Where you train" card: Full gym, Basic gym, At home or No equipment. */
 export const placeCard = (page: Page, place: 'full' | 'basic' | 'home' | 'none') =>
   page.getByRole('checkbox', { name: new RegExp(`^${en.onboarding.steps.equipment.places[place].label}\\.`) });
+
+/** The live workout's main button, "Log set 2 · 10 kg × 8". */
+export const logSetButton = (page: Page) => page.getByRole('button', { name: new RegExp(`^${en.workout.logSet} \\d`) }).filter({ visible: true });

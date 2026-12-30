@@ -1,6 +1,6 @@
 import { expect, test } from '@playwright/test';
 import { en } from '../../mobile/src/copy/en';
-import { button, signedInWithPlan, start } from '../support/app';
+import { button, signedInWithPlan, start, logSetButton } from '../support/app';
 
 // iOS look 3/4 follow-up: numbers are picked on wheels. Sliders in the quiz became wheels; the workout steppers keep − / + and
 // open a wheel when the number is tapped.
@@ -10,7 +10,7 @@ test('workout: tapping the weight opens a wheel; the arrow keys change it and Do
   await signedInWithPlan(page);
   await button(page, en.home.startWorkout).click();
   await expect(page).toHaveURL(/\/workout/);
-  const log = button(page, en.workout.logSet);
+  const log = logSetButton(page);
   await expect(log).toBeDisabled(); // no weight yet
 
   await page.getByRole('button', { name: en.common.wheel.choose(en.workout.weight), exact: true }).click();

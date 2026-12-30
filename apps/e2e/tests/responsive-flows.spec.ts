@@ -2,7 +2,7 @@ import { expect, test, type Page } from '@playwright/test';
 import { authCopy } from '../../mobile/src/auth/copy';
 import { en } from '../../mobile/src/copy/en';
 import { MIN_TAP_TARGET } from '../../mobile/src/theme/tokens';
-import { button, shown, signedInWithPlan, start } from '../support/app';
+import { button, shown, signedInWithPlan, start, logSetButton } from '../support/app';
 import { ownViewports } from '../support/projects';
 
 const WIDTHS = [320, 375, 600, 768, 1024, 1440, 1920];
@@ -115,10 +115,10 @@ test.describe('responsive flows', () => {
     await button(page, en.home.startWorkout).click();
     await expect(page).toHaveURL(/\/workout/);
     await button(page, 'Increase Weight').click(); // a set needs a weight first
-    await button(page, en.workout.logSet).click();
+    await logSetButton(page).click();
     for (const width of [390, 1440]) {
       await page.setViewportSize({ width, height: 900 });
-      const log = button(page, en.workout.logSet);
+      const log = logSetButton(page);
       await expect(log).toBeVisible();
       expect((await log.boundingBox())!.height, `${width}px: Log set`).toBeGreaterThanOrEqual(MIN_TAP_TARGET);
       const skip = button(page, en.workout.skipRest);
@@ -130,4 +130,4 @@ test.describe('responsive flows', () => {
   });
 });
 
-const log0 = async (page: Page) => (await button(page, en.workout.logSet).boundingBox())!;
+const log0 = async (page: Page) => (await logSetButton(page).boundingBox())!;
