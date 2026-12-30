@@ -72,7 +72,7 @@ describe('the migrated schema: grants and policies (CLAUDE.md)', () => {
   // Server-only tables: RLS on, no policy, no grant for anon/authenticated (see schema.test.ts).
   const serverOnly = [
     'ai_call_logs', 'guardrail_events', 'analytics_events', 'admins', 'admin_audit_log', 'prompt_versions', 'eval_runs',
-    'ad_creatives', 'ad_insights_daily', 'cost_entries', 'revenue_daily', 'stripe_events', 'mrr_daily', 'stripe_webhook_failures',
+    'ad_creatives', 'ad_insights_daily', 'cost_entries', 'revenue_daily', 'stripe_events', 'mrr_daily', 'stripe_webhook_failures', 'community_checks',
   ];
   let db: PGlite;
   beforeAll(async () => {
@@ -113,7 +113,7 @@ describe('edge functions authenticate every caller', () => {
   const src = (n: string) => readFileSync(join(dir, n, 'index.ts'), 'utf8');
 
   // How each function proves who is calling. A new function must be added here on purpose.
-  const userJwt = ['barcode-lookup', 'delete-account', 'export-data', 'generate-plan', 'meal-draft', 'scan-food', 'stripe-checkout', 'stripe-portal', 'track-event', 'weekly-checkin', 'workout-feedback'];
+  const userJwt = ['barcode-lookup', 'community-post', 'delete-account', 'export-data', 'generate-plan', 'meal-draft', 'scan-food', 'stripe-checkout', 'stripe-portal', 'track-event', 'weekly-checkin', 'workout-feedback'];
   const serviceKey = ['daily-maintenance', 'send-reminders', 'stripe-reconcile', 'weekly-adapt'];
   const signature = ['stripe-webhook'];
 

@@ -25,9 +25,11 @@ beforeAll(async () => {
 afterAll(() => db.close());
 
 const userTables = ['workout_plans','workout_days','planned_exercises','workout_sessions','set_logs',
-  'nutrition_plans','meals','shopping_list_items','body_metrics','profiles','entitlements','generation_jobs','memory_facts','plan_swaps','exercise_edits','meal_swaps','meal_ingredient_edits','food_preferences','meal_drafts','food_logs','water_logs','consent_records','push_tokens','weekly_checkins'];
+  'nutrition_plans','meals','shopping_list_items','body_metrics','profiles','entitlements','generation_jobs','memory_facts','plan_swaps','exercise_edits','meal_swaps','meal_ingredient_edits','food_preferences','meal_drafts','food_logs','water_logs','consent_records','push_tokens','weekly_checkins','community_reactions','community_reports'];
+// Read by everyone signed in (community.test.ts covers who sees what).
+const sharedTables = ['community_posts'];
 const adminTables = ['ai_call_logs','guardrail_events','analytics_events','admins','admin_audit_log',
-  'prompt_versions','eval_runs','ad_creatives','ad_insights_daily','cost_entries','revenue_daily','stripe_events','mrr_daily','stripe_webhook_failures'];
+  'prompt_versions','eval_runs','ad_creatives','ad_insights_daily','cost_entries','revenue_daily','stripe_events','mrr_daily','stripe_webhook_failures','community_checks'];
 const catalog = ['exercises','exercise_muscles','recipes','ingredients','recipe_ingredients','plan_prices'];
 
 describe('auth profile trigger', () => {
@@ -90,7 +92,7 @@ describe('RLS', () => {
 
   it('table groups cover the schema', async () => {
     const r = await db.query<{ tablename: string }>(`select tablename from pg_tables where schemaname='public'`);
-    const known = new Set([...userTables, ...adminTables, ...catalog]);
+    const known = new Set([...userTables, ...adminTables, ...catalog, ...sharedTables]);
     expect(r.rows.map((x) => x.tablename).filter((t) => !known.has(t))).toEqual([]);
   });
 });
