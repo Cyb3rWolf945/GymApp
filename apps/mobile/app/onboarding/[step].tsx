@@ -98,7 +98,11 @@ export default function OnboardingStep() {
       header={<ProgressBar step={n} total={total} label={t.progress(n, total)} />}
       footer={
         <>
-          <Button label={id === 'coachStyle' ? en.coach.pick(en.coach.mascots[coachMascot(answers.coachStyle)].name) : (text.cta ?? en.common.continue)} onPress={onContinue} />
+          <Button
+            label={id === 'coachStyle' ? en.coach.pick(en.coach.mascots[coachMascot(answers.coachStyle)].name) : (text.cta ?? en.common.continue)}
+            onPress={onContinue}
+            style={id === 'equipment' ? { minHeight: 60, borderRadius: 20 } : undefined}
+          />
           <View style={{ flexDirection: 'row', gap: spacing.sm }}>
             {prev ? <View style={{ flex: 1 }}><Button label={en.common.back} variant="ghost" onPress={() => onBack(prev)} /></View> : null}
             {def.skippable ? <View style={{ flex: 1 }}><Button label={text.skip ?? en.common.skip} variant="ghost" onPress={onSkip} /></View> : null}
