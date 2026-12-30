@@ -36,6 +36,7 @@ export default function Profile() {
             <ListItem key={id} title={t.rows[id]} trailing={<Text tone="muted">›</Text>} onPress={() => router.push(`/profile/${id}`)} />
           ))}
           {/* Foods liked and avoided and favourite meals live on the Nutrition tab: one place, reachable from here too. */}
+          <ListItem key="community" title={en.community.profileRow} subtitle={en.community.profileHint} trailing={<Text tone="muted">›</Text>} onPress={() => router.push('/community')} />
           <ListItem key="tastes" title={t.tastes} subtitle={t.tastesHint} trailing={<Text tone="muted">›</Text>} onPress={() => router.push('/nutrition')} />
         </Card>
       ) : null}

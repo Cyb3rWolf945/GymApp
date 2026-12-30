@@ -33,7 +33,7 @@ test('the summary can be shared as an image: Share workout makes a 1080 x 1920 (
   await button(page, en.workout.finish).first().click();
   await expect(page).toHaveURL(/\/workout-summary/);
   const download = page.waitForEvent('download');
-  await button(page, t.share).click();
+  await button(page, t.shareImage).click();
   const file = await download;
   expect(file.suggestedFilename()).toBe('fuelift-workout.png');
   const bytes = readFileSync((await file.path())!);

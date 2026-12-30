@@ -19,6 +19,7 @@ import { MissedCard } from '../../../src/home/MissedCard';
 import { shortDayName } from '../../../src/home/dayName';
 import { TodayHeader } from '../../../src/home/TodayHeader';
 import { type TodayRing, TodayRings } from '../../../src/home/TodayRings';
+import { CommunityShortcut } from '../../../src/community/CommunityShortcut';
 import { fetchWaterToday } from '../../../src/quicklog/api';
 import { WATER_GOAL_ML, litres } from '../../../src/quicklog/logic';
 import { fetchFinishedSessions } from '../../../src/progress/api';
@@ -264,6 +265,7 @@ function Today({ data }: { data: PlanData }) {
         ) : null}
         </Reveal>
         <TodayRings rings={rings} />
+        <CommunityShortcut />
         <WeeklyCheckinCard workoutDays={plannedDays} preferredDays={data.preferredDays} />
         </View>
 
