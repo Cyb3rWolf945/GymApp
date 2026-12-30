@@ -7,7 +7,8 @@ test('Today leads with a hero card for the workout, and Start still starts it', 
   const hero = page.getByTestId('workout-hero').filter({ visible: true });
   await expect(hero).toHaveCount(1);
   await expect(hero.getByRole('button', { name: en.home.startWorkout, exact: true })).toBeVisible();
-  // Its exercise rows are still there and big enough to tap.
+  // Its exercise rows open below the button, big enough to tap.
+  await hero.getByRole('button', { name: en.home.showExercises, exact: true }).click();
   const row = hero.getByRole('button', { name: /Barbell bench press/ }).first();
   await expect(row).toBeVisible();
   expect((await row.boundingBox())!.height).toBeGreaterThanOrEqual(56);

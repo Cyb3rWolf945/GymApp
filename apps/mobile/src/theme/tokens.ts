@@ -58,6 +58,14 @@ export interface Palette {
   violetShadow: string;
   /** Violet-coloured text on a violet tint or on the page. */
   violetText: string;
+  /** The Today header: its violet, the circle drawn on it and the round buttons on it. Text on it is `onViolet`. */
+  head: string;
+  headCircle: string;
+  headButton: string;
+  /** The week strip on the header: a planned day's outline, a missed day's fill and the number on today's white dot. */
+  headPlanned: string;
+  headMissed: string;
+  onHeadToday: string;
   /** Text and icons on `violet` and `violetDeep`, and on the `…Strong` shades. */
   onViolet: string;
   coral: string;
@@ -163,6 +171,12 @@ export const palettes: Record<Scheme, Palette> = {
     violetTint: '#ECE8FF',
     violetShadow: '#D3CBFA',
     violetText: '#4B32C9',
+    head: '#6A4DF4',
+    headCircle: '#7B60FF',
+    headButton: 'rgba(255,255,255,0.18)',
+    headPlanned: '#B8A8FF',
+    headMissed: '#2A1C70',
+    onHeadToday: '#4B32C9',
     coralTint: '#FFE9E2',
     tealDeep: '#0E8E74',
     tealTint: '#DDF7EF',
@@ -239,6 +253,12 @@ export const palettes: Record<Scheme, Palette> = {
     violetTint: '#332B6B',
     violetShadow: '#0B0A18',
     violetText: '#D6CEFF',
+    head: '#2A2160',
+    headCircle: '#33287A',
+    headButton: 'rgba(255,255,255,0.14)',
+    headPlanned: '#B8A8FF',
+    headMissed: '#2A1C70',
+    onHeadToday: '#2A2160',
     coralTint: '#4A2A24',
     tealDeep: '#0F5C4C',
     tealTint: '#163D36',

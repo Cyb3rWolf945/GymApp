@@ -16,4 +16,5 @@ export * from './schedule.ts';
 export * from './ingredientEdits.ts';
 export * from './pendingSwaps.ts';
 export * from './week.ts';
+export * from './weekPlan.ts';
 export * from './mealDraft.ts';

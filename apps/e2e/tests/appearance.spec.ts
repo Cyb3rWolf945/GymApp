@@ -53,16 +53,16 @@ test('the main screens draw with the light palette (text and the active tab use 
   await page.goto('/');
   // Wait for the screen itself: the tab bar's "Today" is on screen before the plan has loaded.
   await expect(button(page, en.home.startWorkout)).toBeVisible();
-  // The heading (an h1 since the page header) is in the text colour, the active tab label in the accent (the light palette's, not the dark one's).
+  // A card heading is in the text colour (Today's own title sits white on the violet header), the active tab label in the accent (the light palette's, not the dark one's).
   // Told apart by being inside a tab or not, not by their order on the page (it differs between phone and desktop).
-  const colors = await page.evaluate((text) => {
+  const colors = await page.evaluate((texts: string[]) => {
     const out: { tab: boolean; color: string }[] = [];
     for (const el of Array.from(document.querySelectorAll('div, h1'))) {
-      if (el.children.length !== 0 || el.textContent !== text || el.getBoundingClientRect().height === 0) continue;
+      if (el.children.length !== 0 || !texts.includes(el.textContent ?? '') || el.getBoundingClientRect().height === 0) continue;
       out.push({ tab: !!el.closest('[role="tab"]'), color: getComputedStyle(el).color });
     }
     return out;
-  }, en.home.title);
+  }, [en.home.title, en.home.mealsTitle]);
   expect(colors.filter((c) => !c.tab).map((c) => c.color)).toContain('rgb(29, 26, 51)'); // palettes.light.text
   expect(colors.filter((c) => c.tab).map((c) => c.color)).toContain('rgb(75, 50, 201)'); // palettes.light.accentText (the dark one is the lime, rgb(198, 244, 50))
 });

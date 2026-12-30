@@ -77,6 +77,8 @@ export function buildToday(args: {
   preferredDays?: readonly Weekday[];
   /** The user's own order of workouts over the week (plan day i on weekday i), when they edited it. */
   workoutSchedule?: readonly Weekday[] | null;
+  /** This week's schedule with its moves applied; used as is instead of the weekly one. */
+  weekSchedule?: readonly Weekday[];
   date: Date;
   exerciseNames: ReadonlyMap<string, string>;
   exerciseBodyweight: ReadonlyMap<string, boolean>;
@@ -90,7 +92,7 @@ export function buildToday(args: {
   let workout: TodayView['workout'] = null;
   if (wp.success) {
     const plan: WorkoutPlan = wp.data;
-    const schedule = scheduleFor(plan.days.length, args.preferredDays, args.workoutSchedule);
+    const schedule = args.weekSchedule ? [...args.weekSchedule] : scheduleFor(plan.days.length, args.preferredDays, args.workoutSchedule);
     const i = schedule.indexOf(today);
     isTraining = i >= 0;
     if (isTraining) {

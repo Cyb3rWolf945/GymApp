@@ -21,6 +21,12 @@ export interface PlanData {
   preferredDays: Weekday[];
   /** The user's own order of workouts over the week, when they edited it (plan day i on weekday i). */
   workoutSchedule: Weekday[] | null;
+  /** This week's moved or skipped workouts, as saved (checked by `parseWeekPlan`). */
+  weekPlan: unknown;
+  /** When the account was made: no day before it counts as missed. */
+  memberSince: string | null;
+  /** The name to greet with. */
+  displayName: string | null;
   /** Calorie/macro targets from the calc lib, when the profile is complete. */
   targets: { training: Macros; rest: Macros } | null;
   /** The workout job the plan comes from (swaps are recorded against it). */
@@ -90,7 +96,7 @@ export function PlanDataProvider({ children }: { children: ReactNode }) {
           ((p.days as { meals?: { recipeSlug: string }[] }[]) ?? []).flatMap((d) => (d.meals ?? []).map((m) => m.recipeSlug)));
         const [{ exerciseNames, exerciseBodyweight, recipes: baseRecipes }, profile, ingredientRows] = await Promise.all([
           fetchCatalogNames([...new Set(exerciseSlugs)], [...new Set(recipeSlugs)]),
-          supabase.from('profiles').select('sex,birth_date,height_cm,weight_kg,experience,onboarding').eq('user_id', user.id).maybeSingle(),
+          supabase.from('profiles').select('sex,birth_date,height_cm,weight_kg,experience,onboarding,created_at,display_name').eq('user_id', user.id).maybeSingle(),
           fetchIngredientEdits(jobs.nutrition_plan.id),
         ]);
         let recipes = baseRecipes;
@@ -111,6 +117,8 @@ export function PlanDataProvider({ children }: { children: ReactNode }) {
         let targets: PlanData['targets'] = null;
         let preferredDays: Weekday[] = [];
         let workoutSchedule: Weekday[] | null = null;
+        const row = profile.data as { created_at?: string; display_name?: string | null } | null;
+        const weekPlan = (profile.data?.onboarding as { weekPlan?: unknown } | null)?.weekPlan ?? null;
         const swapProfile: PlanData['swapProfile'] = { equipment: ['bodyweight'], contraindications: [], level: 'beginner' };
         const mealProfile: PlanData['mealProfile'] = { diet: 'omnivore', allergens: [], dislikes: [] };
         if (profile.data) {
@@ -131,7 +139,7 @@ export function PlanDataProvider({ children }: { children: ReactNode }) {
           if (ob.budget === 'low' || ob.budget === 'medium' || ob.budget === 'high') mealProfile.budget = ob.budget;
           if (profile.data.experience) swapProfile.level = profile.data.experience as string;
         }
-        if (active) setState({ status: 'ready', data: { workoutResult, nutritionResult, exerciseNames, exerciseBodyweight, recipes, shoppingOverrides, preferredDays, workoutSchedule, targets, workoutJobId: jobs.workout_plan.id, swapProfile, nutritionJobId: jobs.nutrition_plan.id, mealProfile } });
+        if (active) setState({ status: 'ready', data: { workoutResult, nutritionResult, exerciseNames, exerciseBodyweight, recipes, shoppingOverrides, preferredDays, workoutSchedule, weekPlan, memberSince: row?.created_at ?? null, displayName: row?.display_name ?? null, targets, workoutJobId: jobs.workout_plan.id, swapProfile, nutritionJobId: jobs.nutrition_plan.id, mealProfile } });
       } catch {
         // A refresh that fails (no connection) keeps the plan that is on screen.
         if (active) setState((cur) => (cur.status === 'ready' ? cur : { status: 'error' }));
