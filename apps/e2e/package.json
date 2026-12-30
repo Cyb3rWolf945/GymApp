@@ -7,7 +7,8 @@
     "test": "playwright test --trace off",
     "typecheck": "tsc --noEmit",
     "icons": "node store/render-icons.mjs",
-    "screenshots": "playwright test --config store/playwright.config.ts --trace off"
+    "screenshots": "playwright test --config store/playwright.config.ts --trace off",
+    "compare": "playwright test -c playwright.shots.config.ts design-compare --project phone --trace off"
   },
   "devDependencies": {
     "@playwright/test": "1.63.0",
