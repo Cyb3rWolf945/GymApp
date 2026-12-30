@@ -79,3 +79,23 @@ test('a plan without scans, or no scans left, says so and offers the other ways 
   await expect(button(page, f.add)).toBeVisible();
   expect(backend.state.foodLogs).toHaveLength(0);
 });
+
+test('the plate carries a tag per food, and the grams follow the portion size', async ({ page }) => {
+  await signedInWithPlan(page);
+  await choosePhoto(page);
+  const plate = page.getByTestId('scan-plate');
+  await expect(plate).toBeVisible();
+  await expect(page.getByTestId('scan-tag').first()).toHaveText(p.tag('Cooked rice', 150));
+  await page.getByRole('checkbox', { name: p.sizes.large, exact: true }).click();
+  await expect(page.getByTestId('scan-tag').first()).toHaveText(p.tag('Cooked rice', 210));
+  await expect(page.getByLabel(p.gramsFor('Cooked rice'))).toHaveValue('210');
+});
+
+test('the Food tab has a teal Scan food button that opens the photo scanner', async ({ page }) => {
+  await signedInWithPlan(page);
+  await page.goto('/nutrition');
+  const scan = button(page, f.scanFood);
+  await expect(scan).toHaveCSS('background-color', 'rgb(22, 61, 54)'); // palettes.dark.tealTint: the suite runs dark
+  await scan.click();
+  await expect(page).toHaveURL(/\/scan-photo/);
+});

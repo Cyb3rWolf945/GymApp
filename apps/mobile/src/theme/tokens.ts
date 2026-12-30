@@ -79,6 +79,9 @@ export interface Palette {
   tealDeep: string;
   tealTint: string;
   onTeal: string;
+  /** Text on `tealTint`, and the drop under a teal button. */
+  onTealTint: string;
+  tealShadow: string;
   sky: string;
   skyDeep: string;
   skyTint: string;
@@ -184,6 +187,8 @@ export const palettes: Record<Scheme, Palette> = {
     tealDeep: '#0E8E74',
     tealTint: '#DDF7EF',
     onTeal: '#0B2E27',
+    onTealTint: '#0B2E27',
+    tealShadow: '#9FE3D1',
     skyTint: '#E2F0FF',
     sunTint: '#FFF2D6',
     onSun: '#8A5300',
@@ -267,6 +272,8 @@ export const palettes: Record<Scheme, Palette> = {
     tealDeep: '#0F5C4C',
     tealTint: '#163D36',
     onTeal: '#0B2E27',
+    onTealTint: '#DDF7EF',
+    tealShadow: '#0B2A24',
     skyTint: '#1E3550',
     sunTint: '#43331A',
     onSun: '#FFD27A',

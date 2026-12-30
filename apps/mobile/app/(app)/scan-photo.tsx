@@ -2,12 +2,13 @@ import { useEffect, useState } from 'react';
 import { Platform, View } from 'react-native';
 import { useRouter } from 'expo-router';
 import {
-  type CatalogHit, type ConfirmItem, type MealSlot, MEAL_SLOTS, addFood, attachFood, canLogMeal, confirmTotals, mealRows, removeItem, setGrams, slotForHour, toConfirmItems, unmatchedCount,
+  type CatalogHit, type ConfirmItem, type MealSlot, MEAL_SLOTS, dishOf, type PortionSize, PORTION_SIZES, resizePlate, addFood, attachFood, canLogMeal, confirmTotals, mealRows, removeItem, setGrams, slotForHour, toConfirmItems, unmatchedCount,
 } from '@gymapp/shared';
 import { en } from '../../src/copy/en';
 import { type IngredientHit, addFoodLogs, scanPhotoRemote, searchIngredients } from '../../src/food/api';
 import { useMealLogged } from '../../src/quicklog/mealLogged';
 import { PhotoCapture } from '../../src/food/PhotoCapture';
+import { ScanPlate } from '../../src/food/ScanPlate';
 import { FocusFade } from '../../src/motion';
 import { useTheme } from '../../src/theme';
 import { Button, Card, Chip, ListItem, PageHeader, Screen, Text, TextField } from '../../src/ui';
@@ -57,6 +58,7 @@ function PhotoScreen() {
   const [items, setItems] = useState<ConfirmItem[]>([]);
   const [slot, setSlot] = useState<MealSlot>(() => slotForHour(new Date().getHours()));
   const [saving, setSaving] = useState(false);
+  const [size, setSize] = useState<PortionSize>('regular');
   const [error, setError] = useState<string | null>(null);
 
   const read = async (base64: string) => {
@@ -66,6 +68,7 @@ function PhotoScreen() {
       const list = toConfirmItems(r.items);
       if (list.length === 0) return setPhase({ kind: 'problem', message: p.noneFound });
       setItems(list);
+      setSize('regular');
       setError(null);
       return setPhase({ kind: 'confirm' });
     }
@@ -101,6 +104,12 @@ function PhotoScreen() {
       {phase.kind === 'confirm' ? (
         <>
           <Text variant="heading">{p.detected}</Text>
+          <ScanPlate dish={dishOf(items.map((i) => i.name).join(' '), slot)} items={items} />
+          <View accessibilityLabel={p.portion} style={{ flexDirection: 'row', flexWrap: 'wrap', gap: spacing.sm, justifyContent: 'center' }}>
+            {(Object.keys(PORTION_SIZES) as PortionSize[]).map((k) => (
+              <Chip key={k} label={p.sizes[k]} selected={size === k} onPress={() => { setItems((l) => resizePlate(l, size, k)); setSize(k); }} />
+            ))}
+          </View>
           {items.map((i) => (
             <Card key={i.key} style={{ gap: spacing.sm }} testID="scan-item">
               <Text variant="bodyStrong">{i.name}</Text>

@@ -38,12 +38,11 @@ export default function RecipeScreen() {
     const steps = (rec.instructions ?? '').split('\n').map((s) => s.trim()).filter(Boolean);
     return (
       <>
-        <View style={{ flexDirection: 'row', alignItems: 'center', gap: spacing.lg }}>
-          <FoodArt kind={mealKind(meal ?? '')} size={96} />
-          <View style={{ flex: 1, gap: spacing.xs }}>
-            <PageHeader title={rec.name} />
-          </View>
+        {/* The plate is the hero of the recipe. */}
+        <View style={{ alignItems: 'center', paddingVertical: spacing.md, borderRadius: radius.xl, backgroundColor: colors.tealTint }}>
+          <FoodArt kind={mealKind(meal ?? '')} name={rec.name} size={200} />
         </View>
+        <PageHeader title={rec.name} />
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: spacing.lg }}>
           <MacroRing
             kcal={m(rec.kcal)}

@@ -1,27 +1,28 @@
 import { View } from 'react-native';
-import { LinearGradient } from 'expo-linear-gradient';
-import { type MealKind } from '@gymapp/shared';
+import Svg, { Path } from 'react-native-svg';
+import { type Dish, dishOf, type MealKind, plateShapes } from '@gymapp/shared';
 import { useTheme } from '../theme';
-import { Icon, type IconName } from './Icon';
 
-const ICONS: Record<MealKind, IconName> = {
-  breakfast: 'cafe',
-  lunch: 'restaurant',
-  dinner: 'moon',
-  snack: 'nutrition',
-  other: 'restaurant',
-};
+/** A flat top-down plate. In the dark theme it is dimmed, so a big white plate never glares (or reads as a flash). */
+export function Plate({ dish, size }: { dish: Dish; size: number }) {
+  const { scheme } = useTheme();
+  return (
+    <Svg width={size} height={size} viewBox="0 0 200 200" opacity={scheme === 'dark' ? 0.85 : 1} aria-hidden>
+      {plateShapes(dish).map((s, i) => (
+        <Path key={i} d={s.d} fill={s.fill} stroke={s.stroke ?? 'none'} strokeWidth={s.width ?? 0} strokeLinecap="round" strokeLinejoin="round" opacity={s.opacity ?? 1} transform={s.rotate ? `rotate(${s.rotate.join(' ')})` : undefined} />
+      ))}
+    </Svg>
+  );
+}
 
 /**
- * The picture of a meal until there are photos: a brand-gradient tile with the glyph of the kind of meal. Decoration,
- * hidden from screen readers (the meal's name is always next to it).
+ * The picture of a meal until there are photos: the plate of its dish (by name, else by the meal it is). Decoration, hidden
+ * from screen readers (the meal's name is always next to it).
  */
-export function FoodArt({ kind, size = 48 }: { kind: MealKind; size?: number }) {
-  const { colors, radius } = useTheme();
+export function FoodArt({ kind, name = '', size = 48 }: { kind: MealKind; name?: string; size?: number }) {
   return (
-    <View testID="food-art" accessible={false} importantForAccessibility="no-hide-descendants" aria-hidden style={{ width: size, height: size, borderRadius: size >= 96 ? radius.xl : radius.md, overflow: 'hidden', alignItems: 'center', justifyContent: 'center' }}>
-      <LinearGradient pointerEvents="none" colors={[...colors.gradient.brand]} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={{ position: 'absolute', top: 0, left: 0, right: 0, bottom: 0 }} />
-      <Icon name={ICONS[kind]} size={Math.round(size * 0.5)} color={colors.onAccent} />
+    <View testID="food-art" accessible={false} importantForAccessibility="no-hide-descendants" aria-hidden style={{ width: size, height: size }}>
+      <Plate dish={dishOf(name, kind)} size={size} />
     </View>
   );
 }

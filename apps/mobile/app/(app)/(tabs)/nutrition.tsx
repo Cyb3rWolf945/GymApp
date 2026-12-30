@@ -159,6 +159,7 @@ function Nutrition({ data }: { data: PlanData }) {
         {plan && usedStarterPlan(data.nutritionResult) ? <StarterPlanNote /> : null}
         {plan ? <Text tone="muted">{n.swapNote}</Text> : null}
         {plan ? <View style={{ alignItems: 'flex-start' }}><IconAction icon="cart-outline" label={n.shoppingList} onPress={() => router.push('/shopping')} /></View> : null}
+        {plan ? <Button label={en.food.scanFood} variant="teal" onPress={() => router.push('/scan-photo')} /> : null}
         {plan ? <Button label={en.food.logCta} variant="secondary" onPress={() => router.push('/food')} /> : null}
         {plan ? <FoodPreferences onChange={() => setPrefsVersion((v) => v + 1)} /> : null}
         {plan ? (
@@ -202,7 +203,7 @@ function Nutrition({ data }: { data: PlanData }) {
                     return (
                       <ListItem
                         key={`${m.name}-${j}`}
-                        leading={<FoodArt kind={mealKind(m.name)} />}
+                        leading={<FoodArt kind={mealKind(m.name)} name={r?.name ?? m.recipeSlug} />}
                         title={m.name}
                         subtitle={`${r?.name ?? m.recipeSlug} · ${n.kcalMeal(Math.round((r?.kcal ?? 0) * m.portions))}`}
                         onPress={() => router.push({ pathname: '/recipe/[slug]', params: { slug: baseSlug(m.recipeSlug), portions: String(m.portions), meal: m.name } })}

@@ -7,3 +7,4 @@ export * from './tracker.ts';
 export * from './scan.ts';
 export * from './scanFlow.ts';
 export * from './photoConfirm.ts';
+export * from './plate.ts';
