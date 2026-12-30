@@ -13,8 +13,12 @@ describe('navKind', () => {
     expect(navKind('/scan-photo', true)).toBe('none');
     expect(navKind('/scan-photo/', true)).toBe('none');
   });
+  it('has no header over the full-bleed summary hero', () => {
+    expect(navKind('/workout-summary', true)).toBe('none');
+    expect(navKind('/workout-summary/', true)).toBe('none');
+  });
   it('goes home from every other signed-in screen', () => {
-    for (const p of ['/workout', '/workout-summary', '/recipe/oats', '/exercise/squat', '/history/3', '/shopping', '/checkin', '/update-plan', '/weekly-changes', '/profile', '/profile/goal', '/memory', '/paywall', '/preview'])
+    for (const p of ['/workout', '/recipe/oats', '/exercise/squat', '/history/3', '/shopping', '/checkin', '/update-plan', '/weekly-changes', '/profile', '/profile/goal', '/memory', '/paywall', '/preview'])
       expect(navKind(p, true), p).toBe('home');
   });
   it('goes to the start page from the signed-out screens', () => {
