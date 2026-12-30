@@ -12,7 +12,7 @@ The body screen gets the playful look and the controls from the design: Now / Go
 
 ## Read first
 - `docs/BODY_MODEL.md` (the model; do not change its maths), `docs/DESIGN.md` §4 (3D body)
-- Pictures: `screens/each/Body.jpg` and `assets/body/*.svg` (front, back, side, female, goal outline), `assets/plates-body-sheet.png`
+- Pictures: `screens/each/Body.jpg`, `screens/each/BodyFig.jpg` and `assets/body/*.svg` (front, back, side, female, goal outline), `assets/plates-body-sheet.png`
 - Prototype: `prototype/Body.html`, `prototype/BodyFig.html`
 - `src/progress/Body3D.tsx`, `Body3D.web.tsx`, `BodyHero.tsx`, `heat.ts`, `body3dTypes.ts`, and the screen that shows them (`grep -rn "BodyHero" app`)
 
