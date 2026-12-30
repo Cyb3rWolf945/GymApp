@@ -51,12 +51,12 @@ test('the calorie target shows up once it can be worked out, and changes with th
   await expect(card.getByText(live.title)).toBeVisible();
 });
 
-test('"Building your plan…" has the pulsing orb above the steps', async ({ page }) => {
+test('"Building your plan…" shows the thinking coach above the steps', async ({ page }) => {
   await start(page);
   await page.goto('/');
   await button(page, en.tracking.reject).click();
   await button(page, en.landing.cta).click();
   await completeQuiz(page);
-  await expect(page.getByTestId('building-orb')).toHaveCount(1);
+  await expect(page.getByTestId(/^mascot-kett-(think|cheer)$/).first()).toBeAttached();
   await expect(page.getByText(en.plan.generating.title, { exact: true })).toBeVisible();
 });

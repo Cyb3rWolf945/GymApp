@@ -1,6 +1,7 @@
 import { expect, test } from '@playwright/test';
 import { en } from '../../mobile/src/copy/en';
 import { SIZES, type ProjectName } from '../support/projects';
+import { authCopy } from '../../mobile/src/auth/copy';
 import { button, completeQuiz, signUpWithPassword, start } from '../support/app';
 
 const t = en.plan.generating;
@@ -94,4 +95,22 @@ test('signing up in the modal keeps the answers and moves on; the funnel events 
   expect(events.find((e) => e.name === 'signin_method_chosen')?.props).toEqual({ method: 'password' });
   // No email or password in any analytics event.
   expect(JSON.stringify(events)).not.toMatch(/example\.test|e2e-password/);
+});
+
+test('"I already have an account" switches to Welcome back and log in, and back again', async ({ page }) => {
+  await toModal(page);
+  await button(page, t.haveAccount).click();
+  const login = page.getByRole('dialog', { name: t.welcomeBack });
+  await expect(login.getByText(t.welcomeBody, { exact: true })).toBeVisible();
+  await expect(button(page, authCopy.logIn)).toBeVisible();
+  await button(page, t.newHere).click();
+  await expect(page.getByRole('dialog', { name: t.accountTitle })).toBeVisible();
+  await expect(button(page, authCopy.createAccount)).toBeVisible();
+});
+
+test('while the plan is made, the coach talks and the results pop in', async ({ page }) => {
+  await toModal(page);
+  await expect(page.getByTestId('mascot-kett-cheer').first()).toBeAttached();
+  await expect(page.getByText(t.say.numbersIn, { exact: true })).toBeAttached();
+  await expect(page.getByText(/^About [\d,]+ kcal a day$/).first()).toBeAttached();
 });
