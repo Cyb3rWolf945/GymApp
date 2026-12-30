@@ -47,6 +47,9 @@ function cancelPendingTap() {
 function Rig({ state, command, onSlow, onSpinEnd, dom }: { onSpinEnd?: () => void; state: React.MutableRefObject<RotationState>; command: Body3DProps['command']; onSlow: () => void; dom: React.MutableRefObject<HTMLDivElement | null> }) {
   const { gl, camera } = useThree();
   const frames = useRef({ n: 0, t: 0, slow: false });
+  // The listeners below are attached once; they reach the latest callback through this.
+  const spinEnd = useRef(onSpinEnd);
+  spinEnd.current = onSpinEnd;
 
   useEffect(() => {
     const el = gl.domElement;
@@ -57,6 +60,8 @@ function Rig({ state, command, onSlow, onSpinEnd, dom }: { onSpinEnd?: () => voi
     const down = (e: PointerEvent) => {
       pointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
       s.interacted = true;
+      // A touch stops a spin, and the button has to know.
+      if (s.spin > 0) spinEnd.current?.();
       s.spin = 0;
       s.dragging = true;
       s.velocity = 0;
