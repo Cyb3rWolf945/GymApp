@@ -8,7 +8,7 @@ export type TransitionKind = 'tab' | 'push' | 'sheet' | 'none';
 const TAB_PATHS = new Set(['/', '/index', '/plan', '/nutrition', '/progress', '/settings']);
 const OWN_ENTRANCE = new Set(['/landing', '/generating', '/onboarding/generating']);
 /** Detail screens that rise like a sheet from the card that opened them. */
-const SHEET_PATHS = [/^\/recipe\/[^/]+$/, /^\/exercise\/[^/]+$/, /^\/history\/[^/]+$/];
+const SHEET_PATHS = [/^\/recipe\/[^/]+$/, /^\/exercise\/[^/]+$/, /^\/history\/[^/]+$/, /^\/quick-log$/];
 
 export function transitionFor(pathname: string): TransitionKind {
   const path = pathname.length > 1 ? pathname.replace(/\/+$/, '') : pathname;

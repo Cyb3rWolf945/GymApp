@@ -4,10 +4,11 @@ import { useRouter } from 'expo-router';
 import { type MealSlot, MEAL_SLOTS, isValidBarcode, logRow, slotForHour } from '@gymapp/shared';
 import { en } from '../../src/copy/en';
 import { type BarcodeProduct, addFoodLogs, lookupBarcodeRemote } from '../../src/food/api';
+import { useMealLogged } from '../../src/quicklog/mealLogged';
 import { BarcodeScanner } from '../../src/food/BarcodeScanner';
 import { FocusFade } from '../../src/motion';
 import { useTheme } from '../../src/theme';
-import { Button, Card, Chip, PageHeader, Screen, Text, TextField, useToast } from '../../src/ui';
+import { Button, Card, Chip, PageHeader, Screen, Text, TextField } from '../../src/ui';
 
 const f = en.food;
 type Phase = { kind: 'scan' } | { kind: 'looking' } | { kind: 'found'; code: string; product: BarcodeProduct } | { kind: 'problem'; message: string; canSearch: boolean };
@@ -16,7 +17,7 @@ type Phase = { kind: 'scan' } | { kind: 'looking' } | { kind: 'found'; code: str
 function ScanScreen() {
   const { spacing } = useTheme();
   const router = useRouter();
-  const toast = useToast();
+  const mealLogged = useMealLogged();
   const [phase, setPhase] = useState<Phase>({ kind: 'scan' });
   const [typed, setTyped] = useState('');
   const [gramsText, setGramsText] = useState('100');
@@ -44,10 +45,10 @@ function ScanScreen() {
     const row = logRow({ name: p.brand ? `${p.name} (${p.brand})` : p.name, grams, slot, source: 'barcode', per100: { kcal: p.kcal100, proteinG: p.proteinG100, carbsG: p.carbsG100, fatG: p.fatG100 }, foodRef: phase.code });
     if (!row) return setError(f.gramsError);
     setSaving(true);
-    const ok = await addFoodLogs([row]);
+    const ids = await addFoodLogs([row]);
     setSaving(false);
-    if (!ok) return setError(f.saveError);
-    toast.show(f.logged(row.name), 'success');
+    if (!ids) return setError(f.saveError);
+    mealLogged(f.logged(row.name), ids);
     router.replace('/food');
   };
 

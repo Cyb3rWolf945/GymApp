@@ -4,10 +4,11 @@ import { MIN_TAP_TARGET, SIDE_NAV_WIDTH } from '../../mobile/src/theme/tokens';
 import { signedInWithPlan } from '../support/app';
 import { ownViewports } from '../support/projects';
 
-const TABS = [en.home.tabs.today, en.home.tabs.plan, en.home.tabs.nutrition, en.home.tabs.progress, en.home.tabs.settings];
+// The tabs every width has. Settings is a tab only in the sidebar; on a phone it opens from Today.
+const TABS = [en.home.tabs.today, en.home.tabs.plan, en.home.tabs.nutrition, en.home.tabs.progress];
 
 /** Position and size of each of the five tabs on screen. */
-/** Number of distinct rows the tabs are in: 1 = a bottom bar, 5 = a side column. Waits for a resize to settle. */
+/** Number of distinct rows the tabs are in: 1 = a bottom bar, 4 = a side column. Waits for a resize to settle. */
 const rowsOf = async (page: Page) => new Set((await tabBoxes(page)).map((b) => Math.round(b.y))).size;
 
 async function tabBoxes(page: Page) {
@@ -43,7 +44,7 @@ test.describe('responsive navigation', () => {
       expect(Math.max(...boxes.map((b) => b.x)), `${width}px: tabs start at the left edge`).toBeLessThan(rail);
       expect(Math.max(...boxes.map((b) => b.x + b.width)), `${width}px: tabs fit inside the rail`).toBeLessThanOrEqual(rail + 1);
       expect(boxes.map((b) => b.y)).toEqual([...boxes.map((b) => b.y)].sort((a, b) => a - b));
-      expect(new Set(boxes.map((b) => Math.round(b.y))).size, `${width}px: stacked, not in one row`).toBe(5);
+      expect(new Set(boxes.map((b) => Math.round(b.y))).size, `${width}px: stacked, not in one row`).toBe(4);
       for (const b of boxes) expect(b.height, `${width}px ${b.name}`).toBeGreaterThanOrEqual(MIN_TAP_TARGET);
     }
   });
@@ -56,13 +57,13 @@ test.describe('responsive navigation', () => {
     page.on('load', () => reloads++);
 
     await page.setViewportSize({ width: 1100, height: 900 });
-    await expect.poll(() => rowsOf(page)).toBe(5); // now a column
+    await expect.poll(() => rowsOf(page)).toBe(4); // now a column
 
     // Exact edges: 599 is a bottom bar, 600 a side navigation.
     await page.setViewportSize({ width: 599, height: 900 });
     await expect.poll(() => rowsOf(page)).toBe(1);
     await page.setViewportSize({ width: 600, height: 900 });
-    await expect.poll(() => rowsOf(page)).toBe(5);
+    await expect.poll(() => rowsOf(page)).toBe(4);
 
     await page.setViewportSize({ width: 390, height: 844 });
     await expect.poll(() => rowsOf(page)).toBe(1);

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { MAX_TOASTS, escapeClosesSheet, sheetHeights, settleSheet, toggleSnap, TOAST_MS, dismissToast, remainingAfterPause, swipeDismisses, toastLifetime, toastPlacement, fractionOf, progressFraction, pushToast, selectLoadState, snapToStep, valueFromPosition, type ToastItem } from './logic';
+import { TOAST_KINDS, toastKind,  MAX_TOASTS, escapeClosesSheet, sheetHeights, settleSheet, toggleSnap, TOAST_MS, dismissToast, remainingAfterPause, swipeDismisses, toastLifetime, toastPlacement, fractionOf, progressFraction, pushToast, selectLoadState, snapToStep, valueFromPosition, type ToastItem } from './logic';
 
 describe('slider math', () => {
   it('snaps to the step and clamps', () => {
@@ -27,11 +27,18 @@ describe('progress and toasts', () => {
     expect(progressFraction(20, 12)).toBe(1);
     expect(progressFraction(1, 0)).toBe(0);
   });
-  it('keeps the newest toasts and dismisses by id', () => {
+  it('shows one toast at a time: a new one replaces the old, and it can be dismissed by id', () => {
     let list: ToastItem[] = [];
-    for (let i = 1; i <= MAX_TOASTS + 2; i++) list = pushToast(list, { id: i, message: `m${i}`, tone: 'info' });
-    expect(list.map((t) => t.id)).toEqual([3, 4, 5]);
-    expect(dismissToast(list, 4).map((t) => t.id)).toEqual([3, 5]);
+    for (let i = 1; i <= 3; i++) list = pushToast(list, { id: i, message: `m${i}`, tone: 'info' });
+    expect(MAX_TOASTS).toBe(1);
+    expect(list.map((t) => t.id)).toEqual([3]);
+    expect(dismissToast(list, 3)).toEqual([]);
+  });
+  it('has six kinds; the older tone names map onto them', () => {
+    expect(TOAST_KINDS).toEqual(['success', 'record', 'coach', 'missed', 'offline', 'error']);
+    expect([toastKind('info'), toastKind('warning'), toastKind('record')]).toEqual(['success', 'missed', 'record']);
+    expect(toastLifetime('record')).toBe(4000);
+    expect(toastLifetime('error')).toBeNull();
   });
 });
 

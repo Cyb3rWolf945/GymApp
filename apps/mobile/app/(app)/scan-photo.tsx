@@ -6,10 +6,11 @@ import {
 } from '@gymapp/shared';
 import { en } from '../../src/copy/en';
 import { type IngredientHit, addFoodLogs, scanPhotoRemote, searchIngredients } from '../../src/food/api';
+import { useMealLogged } from '../../src/quicklog/mealLogged';
 import { PhotoCapture } from '../../src/food/PhotoCapture';
 import { FocusFade } from '../../src/motion';
 import { useTheme } from '../../src/theme';
-import { Button, Card, Chip, ListItem, PageHeader, Screen, Text, TextField, useToast } from '../../src/ui';
+import { Button, Card, Chip, ListItem, PageHeader, Screen, Text, TextField } from '../../src/ui';
 
 const f = en.food;
 const p = f.photo;
@@ -51,7 +52,7 @@ function FoodSearch({ label, placeholder, onPick }: { label: string; placeholder
 function PhotoScreen() {
   const { spacing } = useTheme();
   const router = useRouter();
-  const toast = useToast();
+  const mealLogged = useMealLogged();
   const [phase, setPhase] = useState<Phase>({ kind: 'capture' });
   const [items, setItems] = useState<ConfirmItem[]>([]);
   const [slot, setSlot] = useState<MealSlot>(() => slotForHour(new Date().getHours()));
@@ -77,10 +78,10 @@ function PhotoScreen() {
   const save = async () => {
     if (!rows) return setError(p.needsFood);
     setSaving(true);
-    const ok = await addFoodLogs(rows);
+    const ids = await addFoodLogs(rows);
     setSaving(false);
-    if (!ok) return setError(f.saveError);
-    toast.show(p.loggedMeal(rows.length), 'success');
+    if (!ids) return setError(f.saveError);
+    mealLogged(p.loggedMeal(rows.length), ids);
     router.replace('/food');
   };
 

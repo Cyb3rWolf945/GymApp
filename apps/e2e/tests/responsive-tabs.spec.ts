@@ -7,7 +7,8 @@ import { palettes } from '../../mobile/src/theme/tokens';
 /** The light page colour as the browser reports it, from the tokens. */
 const lightBg = `rgb(${[1, 3, 5].map((i) => parseInt(palettes.light.background.slice(i, i + 2), 16)).join(', ')})`;
 
-const TABS = [en.home.tabs.today, en.home.tabs.plan, en.home.tabs.nutrition, en.home.tabs.progress, en.home.tabs.settings];
+// The tabs every width has. Settings is a tab only in the sidebar; on a phone it opens from Today.
+const TABS = [en.home.tabs.today, en.home.tabs.plan, en.home.tabs.nutrition, en.home.tabs.progress];
 const WIDTHS = [320, 390, 600, 768, 1024, 1366, 1920];
 
 const openTab = (page: Page, name: string) => page.getByRole('tab', { name, exact: true }).click();

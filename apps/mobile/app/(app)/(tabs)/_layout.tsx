@@ -1,9 +1,9 @@
-import { type ColorValue } from 'react-native';
+import { type ColorValue, View } from 'react-native';
 import { Tabs, usePathname } from 'expo-router';
 import type { TourPage } from '@gymapp/shared';
 import { PageTour } from '../../../src/tour/PageTour';
 import { PlanDataProvider } from '../../../src/home/usePlanData';
-import { TabBar } from '../../../src/nav/TabBar';
+import { LogButton, TabBar } from '../../../src/nav/TabBar';
 import { TAB_BAR_INSET } from '../../../src/nav/tabBarLogic';
 import { TabBarInsetContext } from '../../../src/nav/tabBarState';
 import { HAIRLINE, Icon, type IconName } from '../../../src/ui';
@@ -14,8 +14,8 @@ const t = en.home.tabs;
 
 /** Outline when idle, filled when active. */
 const ICONS: Record<string, [IconName, IconName]> = {
-  index: ['flash-outline', 'flash'],
-  plan: ['calendar-outline', 'calendar'],
+  index: ['home-outline', 'home'],
+  plan: ['barbell-outline', 'barbell'],
   nutrition: ['restaurant-outline', 'restaurant'],
   progress: ['stats-chart-outline', 'stats-chart'],
   settings: ['settings-outline', 'settings'],
@@ -24,7 +24,7 @@ const TAB_TOURS: Record<string, TourPage> = { '/': 'today', '/plan': 'plan', '/n
 const tabIcon = (name: keyof typeof ICONS) => ({ color, focused, size }: { color: ColorValue; focused: boolean; size: number }) => <Icon name={ICONS[name][focused ? 1 : 0]} size={size} color={color as string} />;
 
 /**
- * The same five tabs everywhere. On phones (`compact`) they are an iOS tab bar docked at the bottom, translucent and blurred, with a round action above it (`TabBar`). From 600 px wide
+ * The same five tabs everywhere. On phones (`compact`) they are an iOS tab bar docked at the bottom, with the Log button in the middle (`TabBar`). From 600 px wide
  * (tablets, desktop web) they become a left sidebar in the iOS sidebar style (a grouped surface, the selected row tinted) with the same labels, and the content fills the rest of the width.
  */
 export default function TabsLayout() {
@@ -62,6 +62,11 @@ export default function TabsLayout() {
         <Tabs.Screen name="progress" options={{ title: t.progress, tabBarIcon: tabIcon('progress') }} />
         <Tabs.Screen name="settings" options={{ title: t.settings, tabBarIcon: tabIcon('settings') }} />
       </Tabs>
+      {side ? (
+        <View style={{ position: 'absolute', left: 0, bottom: spacing.xl, width: SIDE_NAV_WIDTH[bp], alignItems: 'center' }}>
+          <LogButton />
+        </View>
+      ) : null}
       </TabBarInsetContext.Provider>
     </PlanDataProvider>
   );

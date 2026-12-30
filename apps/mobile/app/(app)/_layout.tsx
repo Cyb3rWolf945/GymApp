@@ -17,6 +17,7 @@ export default function AppLayout() {
         <Stack.Screen name="recipe/[slug]" options={{ animation: sheet }} />
         <Stack.Screen name="exercise/[slug]" options={{ animation: sheet }} />
         <Stack.Screen name="history/[id]" options={{ animation: sheet }} />
+        <Stack.Screen name="quick-log" options={{ animation: sheet }} />
       </Stack>
     </WorkoutProvider>
   );

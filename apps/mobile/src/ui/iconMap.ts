@@ -58,6 +58,7 @@ export const SF_SYMBOLS: Record<string, SFSymbol> = {
   'git-compare': 'arrow.triangle.swap',
   'happy': 'face.smiling',
   'help-circle-outline': 'questionmark.circle',
+  'person-circle-outline': 'person.crop.circle',
   home: 'house.fill',
   'home-outline': 'house',
   image: 'photo',

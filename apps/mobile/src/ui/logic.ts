@@ -1,4 +1,5 @@
 // Pure helpers behind the components, so they can be unit-tested without a renderer.
+import type { MascotKind } from '@gymapp/shared';
 
 export const clamp = (v: number, min: number, max: number) => Math.min(max, Math.max(min, v));
 
@@ -25,7 +26,11 @@ export function progressFraction(step: number, total: number): number {
   return total > 0 ? clamp(step / total, 0, 1) : 0;
 }
 
-export type ToastTone = 'info' | 'success' | 'error' | 'warning';
+/** The six looks of a toast (docs/DESIGN.md §4). `info` and `warning` are older names that map onto them. */
+export const TOAST_KINDS = ['success', 'record', 'coach', 'missed', 'offline', 'error'] as const;
+export type ToastKind = (typeof TOAST_KINDS)[number];
+export type ToastTone = ToastKind | 'info' | 'warning';
+export const toastKind = (tone: ToastTone): ToastKind => (tone === 'info' ? 'success' : tone === 'warning' ? 'missed' : tone);
 export interface ToastItem {
   id: number;
   /** The title: one short line. */
@@ -35,11 +40,16 @@ export interface ToastItem {
   detail?: string;
   /** A button on the toast ("Undo"). */
   action?: { label: string; onPress: () => void };
+  /** The coach on a `coach` toast (Kett when not given). */
+  mascot?: MascotKind;
+  /** An Ionicons name instead of the kind's own icon (a water drop). */
+  icon?: string;
 }
-export const MAX_TOASTS = 3;
+/** One toast at a time: a new one replaces the old. */
+export const MAX_TOASTS = 1;
 export const TOAST_MS = 4000;
 
-/** How long a toast stays: 4 s, and an error stays until it is closed (`null`). */
+/** How long a toast stays: 4 s, and an error stays until it is tapped (`null`). */
 export const toastLifetime = (tone: ToastTone): number | null => (tone === 'error' ? null : TOAST_MS);
 
 /** Phones and narrow windows show toasts at the top; from 600 px wide they sit at the bottom right. */

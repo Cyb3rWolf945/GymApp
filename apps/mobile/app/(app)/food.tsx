@@ -6,6 +6,7 @@ import {
 } from '@gymapp/shared';
 import { en } from '../../src/copy/en';
 import { type IngredientHit, addFoodLogs, deleteFoodLog, fetchFoodLogs, fetchRecentFoodLogs, searchIngredients } from '../../src/food/api';
+import { useMealLogged } from '../../src/quicklog/mealLogged';
 import { PlanDataProvider, usePlanData } from '../../src/home/usePlanData';
 import { FocusFade, animateListChange, useReducedMotion } from '../../src/motion';
 import { useTheme } from '../../src/theme';
@@ -133,7 +134,7 @@ function FoodTracker() {
 /** The sheet to add food by hand: pick a meal, search the catalogue (or take one eaten lately), say how many grams, log it. */
 function AddFoodSheet({ visible, recent, onClose, onSaved }: { visible: boolean; recent: FoodLog[]; onClose: () => void; onSaved: () => void }) {
   const { spacing } = useTheme();
-  const toast = useToast();
+  const mealLogged = useMealLogged();
   const [slot, setSlot] = useState<MealSlot>(() => slotForHour(new Date().getHours()));
   const [text, setText] = useState('');
   const [hits, setHits] = useState<IngredientHit[] | null>(null);
@@ -176,22 +177,20 @@ function AddFoodSheet({ visible, recent, onClose, onSaved }: { visible: boolean;
     const row = logRow({ name: picked.name, grams, slot, source: 'manual', per100: picked.per100, foodRef: picked.name });
     if (!row) return setError(f.gramsError);
     setSaving(true);
-    const ok = await addFoodLogs([row]);
+    const ids = await addFoodLogs([row]);
     setSaving(false);
-    if (!ok) return setError(f.saveError);
-    toast.show(f.logged(picked.name), 'success');
+    if (!ids) return setError(f.saveError);
+    mealLogged(f.logged(picked.name), ids, onSaved);
     close();
-    onSaved();
   };
 
   const logAgain = async (l: FoodLog) => {
     setSaving(true);
-    const ok = await addFoodLogs([{ meal_slot: slot, source: l.source, name: l.name, grams: l.grams, kcal: l.kcal, protein_g: l.protein_g, carbs_g: l.carbs_g, fat_g: l.fat_g, food_ref: l.food_ref }]);
+    const ids = await addFoodLogs([{ meal_slot: slot, source: l.source, name: l.name, grams: l.grams, kcal: l.kcal, protein_g: l.protein_g, carbs_g: l.carbs_g, fat_g: l.fat_g, food_ref: l.food_ref }]);
     setSaving(false);
-    if (!ok) return setError(f.saveError);
-    toast.show(f.logged(l.name), 'success');
+    if (!ids) return setError(f.saveError);
+    mealLogged(f.logged(l.name), ids, onSaved);
     close();
-    onSaved();
   };
 
   return (
