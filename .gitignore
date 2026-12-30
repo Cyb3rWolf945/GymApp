@@ -12,3 +12,6 @@ google-play-service-account.json
 *.p12
 *.keystore
 supabase/.temp/
+
+# Antigravity orchestrator notes (local only)
+.orchestrator/

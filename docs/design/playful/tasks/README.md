@@ -2,6 +2,9 @@
 
 Each task is one PR. Give the tasks to DeepSeek **one at a time, in the order below**, and merge each PR before starting a task that depends on it. Tasks in the same wave don't depend on each other.
 
+## Running it in Antigravity
+Setup: [`ANTIGRAVITY.md`](ANTIGRAVITY.md). Orchestrator prompt: [`ORCHESTRATOR_PROMPT.md`](ORCHESTRATOR_PROMPT.md). Pattern diagram: [`ORCHESTRATION.md`](ORCHESTRATION.md).
+
 ## Setup in VS Code (once)
 1. Clone the repo, open the folder in VS Code and run these commands:
    ```

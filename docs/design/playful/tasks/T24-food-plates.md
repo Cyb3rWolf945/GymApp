@@ -11,7 +11,7 @@
 Meals get drawn plates instead of gradient tiles, the scanner shows tags on the plate, and the Scan button fits the food colours.
 
 ## Read first
-- Pictures: `screens/each/Nutrition.jpg`, `Recipe.jpg`, `Scan.jpg`, `FoodPlate` drawings in `assets/plates/*.svg` and `assets/plates-body-sheet.png`
+- Pictures: `screens/each/Nutrition.jpg`, `Recipe.jpg`, `Scan.jpg`, `FoodPlate.jpg`, `FoodPlate` drawings in `assets/plates/*.svg` and `assets/plates-body-sheet.png`
 - Prototype: `prototype/FoodPlate.html` (the shapes and the seeded scatter), `prototype/Scan.html` (tags), `prototype/Nutrition.html`
 - `src/ui/FoodArt.tsx` (`FoodArt({ kind, size })`, `kind` is a `MealKind`: breakfast, lunch, dinner, snack, other), `app/(app)/(tabs)/nutrition.tsx`, `app/(app)/recipe/[slug].tsx`, `app/(app)/scan.tsx`, `packages/shared/src/plan/nutritionArt.ts`
 
