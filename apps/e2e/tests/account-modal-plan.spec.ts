@@ -2,7 +2,7 @@ import { expect, test, type Page } from '@playwright/test';
 import { en } from '../../mobile/src/copy/en';
 import { type Backend } from '../support/fake-backend';
 import { SIZES, type ProjectName } from '../support/projects';
-import { button, completeQuiz, shown, signUpWithPassword, signedInWithPlan, start } from '../support/app';
+import { button, completeQuiz, shown, signUpWithPassword, signedInWithPlan, start, planCta } from '../support/app';
 
 // E-62: step 2 of the account modal (choose a plan), right after the account exists.
 
@@ -35,16 +35,16 @@ test('step 1 shows "1 of 2" and the price line; signing up moves to step 2 in pl
 
   // Pro is pre-selected and marked "Most popular"; Annual is selected.
   await expect(page.getByRole('radio', { name: p.chosen('Pro', p.annual) })).toBeChecked();
-  await expect(shown(page, p.popular)).toBeVisible();
+  await expect(shown(page, p.pick(en.coach.mascots.kett.name))).toBeVisible();
   await expect(button(page, p.annual)).toHaveAttribute('aria-pressed', 'true');
-  await expect(button(page, p.ctaTrial(7))).toBeVisible();
-  await expect(page.getByText(/Then \$\d+\.\d\d\/year after the trial\. Cancel anytime\./).filter({ visible: true }).first()).toBeVisible();
+  await expect(planCta(page, 'Pro')).toBeVisible();
+  await expect(page.getByText(/Free for 7 days, then \$\d+\.\d\d\/year\./).filter({ visible: true }).first()).toBeVisible();
 
   // Picking Elite and then Monthly changes the announced choice and the button.
   await page.getByRole('radio', { name: p.chosen('Elite', p.annual) }).click();
   await expect(page.getByRole('radio', { name: p.chosen('Elite', p.annual) })).toBeChecked();
   await button(page, p.monthly).click();
-  await expect(button(page, p.subscribe)).toBeVisible();
+  await expect(planCta(page)).toBeVisible();
   await expect(page.getByRole('radio', { name: p.chosen('Elite', p.monthly) })).toBeChecked();
 
   const seen = events(backend).filter((e) => e.name === 'paywall_view');
@@ -59,10 +59,10 @@ test('selecting Basic: only Basic is selected, the line under the button follows
   await expect(page.getByRole('radio', { name: p.chosen('Basic', p.annual) })).toBeChecked();
   for (const other of ['Pro', 'Elite']) await expect(page.getByRole('radio', { name: p.chosen(other, p.annual) })).not.toBeChecked();
   await expect(shown(page, p.selected)).toHaveCount(1); // the word, not only the colour
-  await expect(shown(page, p.popular)).toBeVisible(); // "Most popular" stays on Pro as a label
-  await expect(page.getByText(/Then \$59\.99\/year after the trial/).filter({ visible: true }).first()).toBeVisible();
+  await expect(shown(page, p.pick(en.coach.mascots.kett.name))).toBeVisible(); // the coach's pick stays on Pro
+  await expect(page.getByText(/Free for 7 days, then \$59\.99\/year\./).filter({ visible: true }).first()).toBeVisible();
   const popup = context.waitForEvent('page');
-  await button(page, p.ctaTrial(7)).click();
+  await planCta(page).click();
   await (await popup).close();
   expect((backend.writesTo('/stripe-checkout')[0]?.body as { priceKey: string }).priceKey).toBe('basic_annual');
   expect(events(backend).find((e) => e.name === 'checkout_start')?.props).toMatchObject({ price_key: 'basic_annual', placement: 'account_modal' });
@@ -74,7 +74,7 @@ test('Start free trial opens Checkout for the selected tier; the picker remember
   await expect(planDialog(page)).toBeVisible();
 
   const popup = context.waitForEvent('page');
-  await button(page, p.ctaTrial(7)).click();
+  await planCta(page).click();
   const checkout = await popup;
   await expect(checkout.getByText('Stripe Checkout (test stub)')).toBeVisible();
   const call = backend.writesTo('/stripe-checkout')[0]?.body as { priceKey: string; returnTo?: string };
@@ -142,7 +142,7 @@ test('step 1 is a dialog of at most 420 px; step 2 is wider on desktop with the 
     expect(box.y + box.height, 'phone: sheet on the bottom edge').toBeGreaterThanOrEqual(height - 2);
     expect(box.height, 'phone: almost full height').toBeGreaterThan(height * 0.8);
     // The main button stays on screen (pinned), whatever the scroll position.
-    const cta = (await button(page, p.ctaTrial(7)).boundingBox())!;
+    const cta = (await planCta(page).boundingBox())!;
     expect(cta.y + cta.height).toBeLessThanOrEqual(height);
   } else if (project() === 'desktop') {
     expect(box.width).toBeLessThanOrEqual(960);

@@ -143,3 +143,6 @@ export async function openSettings(page: Page): Promise<void> {
   if (await tab.count()) await tab.click();
   else await fromToday.first().click();
 }
+
+/** The plan picker's one button, "Continue with <plan> · <price>". */
+export const planCta = (page: Page, plan = '(Basic|Pro|Elite)') => page.getByRole('button', { name: new RegExp(`^${en.paywall.cta(plan, '')}`) }).filter({ visible: true });

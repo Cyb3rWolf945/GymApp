@@ -1,6 +1,6 @@
 import { expect, test } from '@playwright/test';
 import { en } from '../../mobile/src/copy/en';
-import { button, completeQuiz, shown, signUpWithPassword, start } from '../support/app';
+import { button, completeQuiz, shown, signUpWithPassword, start, planCta } from '../support/app';
 
 test('landing → quiz → account → plan generated → preview → paywall → checkout → Home shows the plan', async ({ page, context }) => {
   const backend = await start(page);
@@ -37,12 +37,11 @@ test('landing → quiz → account → plan generated → preview → paywall �
   await expect(shown(page, 'Upper body')).toBeVisible();
   await button(page, en.plan.preview.cta).click();
   await expect(page).toHaveURL(/\/paywall/);
-  await expect(shown(page, en.paywall.popular)).toBeVisible();
-  await expect(shown(page, en.paywall.eliteHighlight('$5'))).toBeVisible();
+  await expect(shown(page, en.paywall.pick(en.coach.mascots.kett.name))).toBeVisible();
 
   // Checkout opens in a new tab (Stripe's hosted page; here a stub). The webhook then grants the entitlement.
   const popup = context.waitForEvent('page');
-  await button(page, en.paywall.ctaTrial(7)).click(); // one button, for the selected card (Pro, annual)
+  await planCta(page, 'Pro').click(); // one button, for the selected card (Pro, annual)
   const checkout = await popup;
   await expect(checkout.getByText('Stripe Checkout (test stub)')).toBeVisible();
   expect(backend.functionCalls).toContain('stripe-checkout');

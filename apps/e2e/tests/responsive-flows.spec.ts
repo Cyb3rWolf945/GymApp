@@ -90,7 +90,8 @@ test.describe('responsive flows', () => {
     await page.setViewportSize({ width: 390, height: 900 });
     await page.goto('/paywall');
     await expect(shown(page, names[0])).toBeVisible();
-    expect(await rows(), 'phone: stacked').toBe(3);
+    // Polled like the wider widths: the first measurement could run before the cards had their phone layout.
+    await expect.poll(rows, 'phone: stacked').toBe(3);
     for (const width of [768, 1440]) {
       await page.setViewportSize({ width, height: 900 });
       await expect.poll(rows, `${width}px: one row`).toBe(1);

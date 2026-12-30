@@ -1,6 +1,6 @@
 import { expect, test, type Page } from '@playwright/test';
 import { en } from '../../mobile/src/copy/en';
-import { button, signedInWithPlan, shown } from '../support/app';
+import { signedInWithPlan, shown, planCta } from '../support/app';
 
 const p = en.paywall;
 const checkouts = (b: Awaited<ReturnType<typeof signedInWithPlan>>) => b.writesTo('/stripe-checkout').map((w) => w.body as { priceKey: string; currency: string });
@@ -23,14 +23,17 @@ test.describe('a visitor in Europe', () => {
     await expect(currencyOption(page, p.currencies.usd)).toBeChecked();
     await expect(shown(page, p.perYear('$119.99'))).toBeVisible();
     await expect(page.getByText(/€\d/).filter({ visible: true })).toHaveCount(0);
+    // Elite's difference to Pro shows in its own currency when its card is open; then back to Pro.
+    await page.getByRole('radio', { name: p.chosen('Elite', p.annual) }).click();
     await expect(shown(page, p.eliteHighlight('$5'))).toBeVisible();
+    await page.getByRole('radio', { name: p.chosen('Pro', p.annual) }).click();
 
     // The choice is kept on the device.
     await page.reload();
     await expect(currencyOption(page, p.currencies.usd)).toBeChecked();
 
     const popup = context.waitForEvent('page');
-    await button(page, p.ctaTrial(7)).click();
+    await planCta(page).click();
     await (await popup).close();
     expect(checkouts(backend)).toEqual([expect.objectContaining({ priceKey: 'pro_annual', currency: 'usd' })]);
   });
@@ -55,7 +58,7 @@ test.describe('a customer who already pays in EUR', () => {
     await expect(shown(page, p.perYear('€119.99'))).toBeVisible();
 
     const popup = context.waitForEvent('page');
-    await button(page, p.ctaTrial(7)).click();
+    await planCta(page).click();
     await (await popup).close();
     expect(checkouts(backend)).toEqual([expect.objectContaining({ priceKey: 'pro_annual', currency: 'eur' })]);
   });

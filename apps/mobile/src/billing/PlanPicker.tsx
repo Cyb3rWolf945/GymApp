@@ -6,8 +6,11 @@ import {
 } from '@gymapp/shared';
 import { trackEvent } from '../analytics/track';
 import { useAuth } from '../auth/AuthProvider';
+import { useCoach } from '../coach/useCoach';
 import { en } from '../copy/en';
 import { type PaywallData, fetchPaywall, saveCurrency, startCheckout } from '../plan/api';
+import { CoachAdvice } from './CoachAdvice';
+import { useRecommendation } from './useRecommendation';
 import { deviceCurrency, readStoredCurrency, storeCurrency } from './deviceCurrency';
 import { FadeSlideIn, durationFor, easing, useHaptics, usePressSpring, useReducedMotion } from '../motion';
 import { mixColors, useBreakpoint, useTheme } from '../theme';
@@ -20,7 +23,7 @@ export { DEFAULT_SELECTION, type PlanSelection };
 interface Options {
   /** Where the plans are shown, for analytics and for where Stripe sends a cancelled checkout back to. */
   placement: 'paywall' | 'account_modal';
-  /** The starting choice (restored after Stripe sends someone back). */
+  /** The choice restored after Stripe sends someone back. Without it the coach's suggestion is preselected. */
   initial?: PlanSelection;
   /** Called with the choice just before leaving for Stripe, so the caller can remember it. */
   onCheckoutStart?: (selection: PlanSelection) => void;
@@ -33,7 +36,7 @@ interface Options {
  * page and step 2 of the account modal. Returns the scrolling `body` and a `footer` (the pinned button and small
  * print in `select` mode; nothing in `buttons` mode).
  */
-export function usePlanPicker({ placement, initial = DEFAULT_SELECTION, onCheckoutStart, secondary }: Options): { body: ReactNode; footer: ReactNode } {
+export function usePlanPicker({ placement, initial, onCheckoutStart, secondary }: Options): { body: ReactNode; footer: ReactNode } {
   const { user } = useAuth();
   const { spacing } = useTheme();
   // Three narrow cards side by side on tablets: a smaller price keeps "/year" on one line.
@@ -41,7 +44,15 @@ export function usePlanPicker({ placement, initial = DEFAULT_SELECTION, onChecko
   const [data, setData] = useState<PaywallData | null>(null);
   const [failed, setFailed] = useState(false);
   const [attempt, setAttempt] = useState(0);
-  const [selection, setSelection] = useState<PlanSelection>(initial);
+  const [selection, setSelection] = useState<PlanSelection>(initial ?? DEFAULT_SELECTION);
+  const recommendation = useRecommendation();
+  const coach = useCoach();
+  // The suggestion is preselected once it is known, unless the choice was restored or already made by hand.
+  const touched = useRef(Boolean(initial));
+  const suggested = recommendation?.tier;
+  useEffect(() => {
+    if (suggested && !touched.current) setSelection((s) => selectTier(s, suggested));
+  }, [suggested]);
   // The currency: the account's billing currency (locked) > this device's choice > the profile's > the region's default.
   const [chosenCurrency, setChosenCurrency] = useState<Currency | null>(readStoredCurrency);
   const [busy, setBusy] = useState<string | null>(null);
@@ -113,6 +124,7 @@ export function usePlanPicker({ placement, initial = DEFAULT_SELECTION, onChecko
 
   const chosen = price(selection.tier, interval);
   const choose = (tier: PaidTier) => {
+    touched.current = true;
     if (tier === selection.tier) return;
     haptic();
     setSelection((s) => selectTier(s, tier));
@@ -123,12 +135,14 @@ export function usePlanPicker({ placement, initial = DEFAULT_SELECTION, onChecko
     if (next.tier === selection.tier) return;
     e.preventDefault();
     haptic();
+    touched.current = true;
     setSelection(next);
     cards.current[next.tier]?.focus?.();
   };
 
   const body = (
     <>
+      {recommendation ? <CoachAdvice recommendation={recommendation} selected={selection.tier} /> : null}
       {available.length > 1 && !locked ? (
         <SegmentedControl label={t.currencyLabel} options={available.map((c) => ({ value: c, label: t.currencies[c] }))} value={currency} onChange={switchCurrency} />
       ) : null}
@@ -153,20 +167,26 @@ export function usePlanPicker({ placement, initial = DEFAULT_SELECTION, onChecko
                   cards.current[tier] = node;
                 }}
               >
-                <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}>
+                <View style={{ flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'space-between', alignItems: 'center', gap: spacing.xs }}>
                   <Text variant="heading">{t.plans[tier].name}</Text>
-                  {/* A label, not a selection: it stays on Pro whatever is selected. */}
-                  {tier === 'pro' ? <Text variant="small" tone="accent">{t.popular}</Text> : null}
+                  {/* A label, not a selection: it stays on the suggested plan whatever is selected. */}
+                  {recommendation?.tier === tier ? <PickBadge name={en.coach.mascots[coach.kind].name} /> : null}
                 </View>
+                <Text variant="footnote" tone="muted">{t.plans[tier].line}</Text>
                 <FadeSlideIn key={`price-${interval}`}>
                   <Text variant={priceVariant}>{interval === 'month' ? t.perMonth(money(p.cents)) : t.perYear(money(p.cents))}</Text>
                   <Text tone="muted">{t.perDay(perDayMoney(p.cents, interval, currency))}{savings > 0 ? ` · ${t.savings(savings)}` : ''}</Text>
                 </FadeSlideIn>
-                {tier === 'elite' ? <Text tone="accent">{t.eliteHighlight(money(Math.max(0, (price('elite', 'month')?.cents ?? 0) - (price('pro', 'month')?.cents ?? 0))).replace(/[.,]00$/, ''))}</Text> : null}
-                {t.plans[tier].features.map((f) => (
-                  <Text key={f}>{`• ${f}`}</Text>
-                ))}
-                {interval === 'year' ? <FadeSlideIn key="trial"><Text variant="small" tone="muted">{t.trial(TRIAL_DAYS)}</Text></FadeSlideIn> : null}
+                {/* Only the selected card opens up. */}
+                {isSelected(selection, tier) ? (
+                  <FadeSlideIn key="features" style={{ gap: spacing.xs }}>
+                    {tier === 'elite' ? <Text tone="accent">{t.eliteHighlight(money(Math.max(0, (price('elite', 'month')?.cents ?? 0) - (price('pro', 'month')?.cents ?? 0))).replace(/[.,]00$/, ''))}</Text> : null}
+                    {t.plans[tier].features.map((f) => (
+                      <Text key={f}>{`• ${f}`}</Text>
+                    ))}
+                    {interval === 'year' ? <Text variant="small" tone="muted">{t.trial(TRIAL_DAYS)}</Text> : null}
+                  </FadeSlideIn>
+                ) : null}
               </PlanCard>
             );
           })}
@@ -183,14 +203,18 @@ export function usePlanPicker({ placement, initial = DEFAULT_SELECTION, onChecko
       {error ? <Text tone="danger" accessibilityRole="alert">{error}</Text> : null}
       {web ? (
         <FadeSlideIn key={`cta-${selection.tier}-${interval}`}>
-          <Button label={interval === 'year' ? t.ctaTrial(TRIAL_DAYS) : t.subscribe} loading={busy === selection.tier} disabled={!chosen} onPress={() => void subscribe(selection.tier)} />
+          <Button label={t.cta(t.plans[selection.tier].name, chosen ? (interval === 'month' ? t.perMonth(money(chosen.cents)) : t.perYear(money(chosen.cents))) : '')} loading={busy === selection.tier} disabled={!chosen} onPress={() => void subscribe(selection.tier)} />
         </FadeSlideIn>
       ) : null}
       {secondary}
       {web && chosen ? (
         <View style={{ gap: spacing.xs }}>
           <FadeSlideIn key={`fine-${selection.tier}-${interval}`}>
-            <Text variant="small" tone="muted">{interval === 'year' ? t.afterTrial(money(chosen.cents)) : t.cancelAnytime}</Text>
+            {/* One paragraph, so the pinned footer leaves the cards room on a phone. */}
+            <Text variant="footnote" tone="muted">
+              {interval === 'year' ? <Text variant="footnote" tone="muted">{`${t.afterTrial(TRIAL_DAYS, money(chosen.cents))} `}</Text> : null}
+              <Text variant="footnote" tone="muted">{t.stripe}</Text>
+            </Text>
           </FadeSlideIn>
           <View style={{ flexDirection: 'row', gap: spacing.md }}>
             <Pressable accessibilityRole="link" onPress={() => openLegal('terms')}><Text variant="small" tone="accent">{t.terms}</Text></Pressable>
@@ -201,6 +225,16 @@ export function usePlanPicker({ placement, initial = DEFAULT_SELECTION, onChecko
     </>
   );
   return { body, footer };
+}
+
+/** The mark on the suggested card. */
+function PickBadge({ name }: { name: string }) {
+  const { colors, radius, spacing } = useTheme();
+  return (
+    <View style={{ paddingHorizontal: spacing.sm, paddingVertical: 2, borderRadius: radius.sm, backgroundColor: colors.violetTint }}>
+      <Text variant="footnote" style={{ color: colors.violetText }}>{en.paywall.pick(name)}</Text>
+    </View>
+  );
 }
 
 /** Monthly / Annual with a highlight that slides from one to the other (instant with reduced motion). */
@@ -225,7 +259,7 @@ function IntervalToggle({ interval, onChange }: { interval: PlanInterval; onChan
       onPress={() => onChange(value)}
       style={{ flex: 1, minHeight: minTapTarget - 8, alignItems: 'center', justifyContent: 'center' }}
     >
-      <Text variant="bodyStrong" tone={interval === value ? undefined : 'muted'} style={interval === value ? { color: colors.onAccent } : undefined}>{label}</Text>
+      <Text variant="bodyStrong" tone={interval === value ? undefined : 'muted'} style={interval === value ? { color: colors.onViolet } : undefined}>{label}</Text>
     </Pressable>
   );
   return (
@@ -233,7 +267,7 @@ function IntervalToggle({ interval, onChange }: { interval: PlanInterval; onChan
       onLayout={(e) => setWidth(e.nativeEvent.layout.width)}
       style={{ flexDirection: 'row', padding: 4, borderRadius: radius.pill, backgroundColor: colors.surfaceAlt, gap: spacing.xs / 2 }}
     >
-      <Animated.View pointerEvents="none" style={{ position: 'absolute', top: 4, left: 4, bottom: 4, width: half, borderRadius: radius.pill, backgroundColor: colors.accent, transform: [{ translateX }] }} />
+      <Animated.View pointerEvents="none" style={{ position: 'absolute', top: 4, left: 4, bottom: 4, width: half, borderRadius: radius.pill, backgroundColor: colors.violet, transform: [{ translateX }] }} />
       {option('month', t.monthly)}
       {option('year', t.annual)}
     </View>

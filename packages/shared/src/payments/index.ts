@@ -9,3 +9,4 @@ export * from './planSelection.ts';
 export * from './currency.ts';
 export * from './subscription.ts';
 export * from './stripeCatalog.ts';
+export * from './recommendPlan.ts';
