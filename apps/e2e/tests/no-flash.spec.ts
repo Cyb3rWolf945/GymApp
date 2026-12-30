@@ -105,7 +105,7 @@ for (const { scheme, motion, size } of COMBOS) {
 
       await button(page, o.steps.welcome.cta).click();
       expectNoFlash(await sample(page, decoder), scheme, 'onboarding → first step');
-      await expect(page).toHaveURL(/\/onboarding\/goal/);
+      await expect(page).toHaveURL(/\/onboarding\/coachStyle/); // the coach pick is the first step
 
       await page.goto('/sign-in?mode=login', { waitUntil: 'commit' });
       expectNoFlash(await sample(page, decoder), scheme, 'reload on sign-in');
