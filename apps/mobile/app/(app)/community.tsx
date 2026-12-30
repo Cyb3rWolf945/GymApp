@@ -11,7 +11,7 @@ import { en } from '../../src/copy/en';
 import { fetchFinishedSessions, fetchSets } from '../../src/progress/api';
 import { useTheme } from '../../src/theme';
 import { useWorkout } from '../../src/workout/WorkoutProvider';
-import { Button, Card, EmptyState, Mascot, PageHeader, Screen, ScreenSkeleton, SegmentedControl, Text, useToast } from '../../src/ui';
+import { Button, Card, Chip, EmptyState, Mascot, PageHeader, Screen, ScreenSkeleton, Text, useToast } from '../../src/ui';
 import { TOAST_MS } from '../../src/ui/logic';
 
 const c = en.community;
@@ -129,7 +129,12 @@ export default function Community() {
     <Screen onRefresh={() => load(tab)}>
       <PageHeader title={c.title} />
       <Button label={c.shareCta} onPress={() => setSharing(true)} />
-      <SegmentedControl label={c.tabsLabel} value={tab} onChange={setTab} options={FEED_TABS.map((k) => ({ value: k, label: c.tabs[k] }))} />
+      {/* Chips that wrap: a four-part segmented control cuts "Comebacks" short on a phone. */}
+      <View accessibilityLabel={c.tabsLabel} style={{ flexDirection: 'row', flexWrap: 'wrap', gap: spacing.sm }}>
+        {FEED_TABS.map((k) => (
+          <Chip key={k} label={c.tabs[k]} selected={tab === k} onPress={() => setTab(k)} />
+        ))}
+      </View>
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: spacing.md, padding: spacing.sm, borderRadius: radius.lg, backgroundColor: colors.violetTint }}>
         <Mascot kind={coach.kind} size={52} bob={false} decorative />
         <Text variant="small" style={{ flex: 1, color: colors.violetText }}>{c.intro[tab]}</Text>
