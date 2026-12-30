@@ -29,10 +29,12 @@ export function BodyPreview({ sex, heightCm, weightKg }: { sex?: string; heightC
             <Body3D
               scores={NO_SCORES}
               heat={colors.heat}
-              muscleBase={mixColors(colors.surfaceAlt, colors.text, 0.3)}
-              figure={mixColors(colors.surfaceAlt, colors.text, 0.5)}
+              muscleBase={colors.bodyMuscle}
+              figure={colors.bodyFigure}
+              lines={colors.bodyLines}
+              outlineColor={colors.limeShadow}
               background={colors.violetTint}
-              highlight={colors.text}
+              highlight={colors.card}
               glow={mixColors(colors.violetTint, colors.violet, 0.2)}
               shape={shape}
               selected={null}

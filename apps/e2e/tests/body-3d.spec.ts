@@ -194,3 +194,53 @@ test('Compare toggle switches the colours between now and four weeks ago; Share 
   await hero(page).getByRole('button', { name: h.share, exact: true }).click();
   expect((await download).suggestedFilename()).toBe('fuelift-progress.png');
 });
+
+test('the week heat segment changes the legend and lists this week\'s muscles first', async ({ page }) => {
+  await progress(page, { flat: true, motion: true });
+  await expect(hero(page).getByTestId('development-legend')).toBeVisible();
+  await hero(page).getByRole('radio', { name: h.heat.both, exact: true }).click();
+  await expect(hero(page).getByTestId('week-legend')).toContainText(h.workedLot);
+  await expect(hero(page).getByTestId('week-legend')).toContainText(h.workedSome);
+  await expect(hero(page).getByTestId('development-legend')).toHaveCount(0);
+  await hero(page).getByRole('radio', { name: h.heat.off, exact: true }).click();
+  await expect(hero(page).getByTestId('development-legend')).toBeVisible();
+});
+
+/** The 3D body once it has mounted (the list shows for a moment before it), or null where this browser cannot draw it. */
+async function body3d(page: Page) {
+  const canvas = page.getByTestId('body-3d');
+  const there = await canvas.waitFor({ timeout: 15_000 }).then(() => true, () => false);
+  return there ? canvas : null;
+}
+
+test('Goal draws the outline; the turn and spin buttons turn the body', async ({ page }) => {
+  await progress(page, { motion: true });
+  const canvas = (await body3d(page))!;
+  test.skip(!canvas, 'this browser cannot draw the 3D body');
+  await expect(canvas).toHaveAttribute('data-goal', 'false');
+  await hero(page).getByRole('radio', { name: h.goal, exact: true }).click();
+  await expect(canvas).toHaveAttribute('data-goal', 'true');
+  const angle = async () => Number(await canvas.getAttribute('data-angle', { timeout: 5_000 }));
+  await hero(page).getByRole('button', { name: h.turnRight, exact: true }).click();
+  const after = await angle();
+  await expect.poll(angle, { timeout: 8_000 }).toBeGreaterThan(after);
+  await hero(page).getByRole('button', { name: h.spin, exact: true }).click();
+  await expect(hero(page).getByRole('button', { name: h.stopSpin, exact: true })).toBeVisible();
+  await expect(hero(page).getByRole('button', { name: h.spin, exact: true })).toBeVisible({ timeout: 30_000 });
+});
+
+test('touching the body during a spin stops it, and the button says so', async ({ page }) => {
+  await progress(page, { motion: true });
+  const canvas = (await body3d(page))!;
+  test.skip(!canvas, 'this browser cannot draw the 3D body');
+  const spin = hero(page).getByRole('button', { name: h.spin, exact: true });
+  await spin.click();
+  await expect(hero(page).getByRole('button', { name: h.stopSpin, exact: true })).toBeVisible();
+  const box = (await canvas.boundingBox())!;
+  // A press on the empty background beside the figure.
+  await page.mouse.move(box.x + 10, box.y + box.height / 2);
+  await page.mouse.down();
+  await page.mouse.up();
+  // A full spin takes over two seconds: the label must be back well before that.
+  await expect(spin).toBeVisible({ timeout: 1_000 });
+});

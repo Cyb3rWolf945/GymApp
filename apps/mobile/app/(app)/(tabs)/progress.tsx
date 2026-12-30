@@ -167,7 +167,7 @@ function ProgressTab() {
 
         {rows !== null && !failed ? (
           <Reveal first={first} index={0}>
-            <BodyHero development={development} before={developmentBefore} selected={selected} onSelect={selectMuscle} weightKg={weights[weights.length - 1]?.kg ?? null} />
+            <BodyHero muscleSets={sets.muscleSets} development={development} before={developmentBefore} selected={selected} onSelect={selectMuscle} weightKg={weights[weights.length - 1]?.kg ?? null} />
           </Reveal>
         ) : null}
 
