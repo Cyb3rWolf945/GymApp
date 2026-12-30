@@ -14,19 +14,19 @@ export function CoachAdvice({ recommendation, selected }: { recommendation: Plan
   const { mood, line } = advice(recommendation, selected);
   const chips = basedOn(recommendation.reasons);
   return (
-    <View style={{ gap: spacing.md }}>
-      <View testID="coach-advice" style={{ flexDirection: 'row', alignItems: 'center', gap: spacing.sm, padding: spacing.md, borderRadius: radius.xl, backgroundColor: colors.violet, marginBottom: DEPTH.card, ...solidShadow(colors.violetDeep, DEPTH.card) }}>
+    <View style={{ gap: spacing.sm }}>
+      <View testID="coach-advice" style={{ flexDirection: 'row', alignItems: 'flex-end', gap: spacing.xs, paddingTop: spacing.md, paddingRight: spacing.sm, paddingLeft: spacing.xs, borderRadius: radius.xl, backgroundColor: colors.violet, marginBottom: DEPTH.card, overflow: 'hidden', ...solidShadow(colors.violetDeep, DEPTH.card) }}>
         <Mascot kind={coach.kind} mood={mood} size={76} dark />
-        <View accessibilityLiveRegion="polite" style={{ flex: 1 }}>
+        <View accessibilityLiveRegion="polite" style={{ flex: 1, paddingBottom: spacing.md }}>
           <Text variant="footnote" style={{ color: colors.onViolet, textTransform: 'uppercase' }}>{en.paywall.advice.title(name)}</Text>
           <Text variant="bodyStrong" style={{ color: colors.onViolet }}>{line}</Text>
         </View>
       </View>
       {chips.length ? (
-        <View style={{ flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: spacing.sm }}>
-          <Text variant="footnote" tone="muted">{en.paywall.advice.basedOn}</Text>
+        <View style={{ flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: spacing.xs }}>
+          <Text variant="footnote" tone="muted" style={{ paddingVertical: spacing.xs }}>{en.paywall.advice.basedOn}</Text>
           {chips.map((c) => (
-            <View key={c} style={{ paddingHorizontal: spacing.sm, paddingVertical: spacing.xs, borderRadius: radius.sm, backgroundColor: colors.card, ...solidShadow(colors.cardShadow, DEPTH.small) }}>
+            <View key={c} style={{ paddingHorizontal: spacing.sm, paddingVertical: spacing.xs, borderRadius: radius.sm, backgroundColor: colors.card, borderWidth: 2, borderColor: colors.divider }}>
               <Text variant="footnote" tone="accent2">{c}</Text>
             </View>
           ))}

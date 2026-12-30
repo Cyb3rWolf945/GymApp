@@ -18,12 +18,18 @@ export default function Paywall() {
   const picker = usePlanPicker({
     placement: 'paywall',
     ...(initial ? { initial } : {}),
-    secondary: <Button label={en.common.continue} variant="secondary" onPress={() => router.replace('/')} />,
+    secondary: (
+      <Button
+        label={en.common.continue}
+        variant="ghost"
+        size="small"
+        onPress={() => router.replace('/')}
+      />
+    ),
   });
   return (
-    <Screen variant="dashboard" style={{ gap: spacing.lg }} footer={picker.footer}>
-      <Text variant="display">{t.title}</Text>
-      <Text tone="muted">{t.body}</Text>
+    <Screen variant="dashboard" style={{ gap: spacing.md }} footer={picker.footer}>
+      <Text style={{ fontSize: 28, lineHeight: 34, fontWeight: '900' }}>{t.title}</Text>
       {picker.body}
       <PlanComparison />
     </Screen>

@@ -1,5 +1,5 @@
-import { type ReactNode, useEffect, useMemo, useRef, useState } from 'react';
-import { Animated, Linking, Platform, Pressable, View } from 'react-native';
+import { type ComponentProps, type ReactNode, useEffect, useMemo, useRef, useState } from 'react';
+import { ActivityIndicator, Animated, Linking, Platform, Pressable, type StyleProp, View, type ViewStyle } from 'react-native';
 import {
   DEFAULT_SELECTION, FOUNDING_COUPON, PAID_TIERS, type PaidTier, type PlanInterval, type PlanSelection, TRIAL_DAYS, annualSavingsPercent, formatMoney, isSelected,
   moveSelection, perDayMoney, pickCurrency, CURRENCIES, resolvePrices, selectInterval, selectTier, type Currency,
@@ -12,9 +12,10 @@ import { type PaywallData, fetchPaywall, saveCurrency, startCheckout } from '../
 import { CoachAdvice } from './CoachAdvice';
 import { useRecommendation } from './useRecommendation';
 import { deviceCurrency, readStoredCurrency, storeCurrency } from './deviceCurrency';
-import { FadeSlideIn, durationFor, easing, useHaptics, usePressSpring, useReducedMotion } from '../motion';
-import { mixColors, useBreakpoint, useTheme } from '../theme';
-import { Button, EmptyState, Icon, ResponsiveGrid, ScreenSkeleton, SegmentedControl, Text } from '../ui';
+import { FadeSlideIn, durationFor, easing, useChunkyPress, useHaptics, usePressSpring, useReducedMotion } from '../motion';
+import { DEPTH, mixColors, solidShadow, useBreakpoint, useTheme } from '../theme';
+import { EmptyState, Icon, Mascot, ScreenSkeleton, SegmentedControl, Text } from '../ui';
+type MascotKind = ComponentProps<typeof Mascot>['kind'];
 
 const t = en.paywall;
 
@@ -38,9 +39,11 @@ interface Options {
  */
 export function usePlanPicker({ placement, initial, onCheckoutStart, secondary }: Options): { body: ReactNode; footer: ReactNode } {
   const { user } = useAuth();
-  const { spacing } = useTheme();
+  const { colors, spacing } = useTheme();
   // Three narrow cards side by side on tablets: a smaller price keeps "/year" on one line.
-  const priceVariant = useBreakpoint() === 'medium' ? 'heading' : 'display';
+  const bp = useBreakpoint();
+  const compact = bp === 'compact';
+  const priceVariant = bp === 'medium' ? 'heading' : 'display';
   const [data, setData] = useState<PaywallData | null>(null);
   const [failed, setFailed] = useState(false);
   const [attempt, setAttempt] = useState(0);
@@ -59,6 +62,11 @@ export function usePlanPicker({ placement, initial, onCheckoutStart, secondary }
   const [error, setError] = useState<string | null>(null);
   const web = Platform.OS === 'web';
   const { interval } = selection;
+  const tierArt: Record<PaidTier, { tint: string; deep: string; icon: 'barbell-outline' | 'sparkles' | 'trophy-outline' }> = {
+    basic: { tint: colors.skyTint, deep: colors.skyStrong, icon: 'barbell-outline' },
+    pro: { tint: colors.violetTint, deep: colors.violetDeep, icon: 'sparkles' },
+    elite: { tint: colors.sunTint, deep: colors.onSun, icon: 'trophy-outline' },
+  };
   const cards = useRef<Partial<Record<PaidTier, { focus?: () => void } | null>>>({});
   const haptic = useHaptics();
 
@@ -143,14 +151,28 @@ export function usePlanPicker({ placement, initial, onCheckoutStart, secondary }
   const body = (
     <>
       {recommendation ? <CoachAdvice recommendation={recommendation} selected={selection.tier} /> : null}
-      {available.length > 1 && !locked ? (
-        <SegmentedControl label={t.currencyLabel} options={available.map((c) => ({ value: c, label: t.currencies[c] }))} value={currency} onChange={switchCurrency} />
-      ) : null}
-      {locked ? <Text variant="small" tone="muted" accessibilityLiveRegion="polite">{t.currencyLocked(currency.toUpperCase())}</Text> : null}
-      <IntervalToggle interval={interval} onChange={(i) => setSelection((s) => selectInterval(s, i))} />
+      {/* Currency and interval sit side by side in one compact row, so the cards stay above the fold. */}
+      <View style={{ flexDirection: 'row', alignItems: 'center', gap: spacing.sm, flexWrap: 'wrap' }}>
+        {available.length > 1 && !locked ? (
+          <View style={{ flex: 1, minWidth: 140 }}>
+            <SegmentedControl label={t.currencyLabel} options={available.map((c) => ({ value: c, label: t.currencies[c] }))} value={currency} onChange={switchCurrency} />
+          </View>
+        ) : locked ? (
+          <View style={{ flex: 1, minWidth: 140 }}>
+            <Text variant="small" tone="muted" accessibilityLiveRegion="polite">{t.currencyLocked(currency.toUpperCase())}</Text>
+          </View>
+        ) : null}
+        <View style={{ flex: 1, minWidth: 140 }}>
+          <IntervalToggle interval={interval} onChange={(i) => setSelection((s) => selectInterval(s, i))} />
+        </View>
+      </View>
       {/* The cards are one single-choice group. Tiers side by side from `medium`, stacked on phones. */}
-      <View accessibilityRole="radiogroup" accessibilityLabel={t.title}>
-        <ResponsiveGrid gap={spacing.lg} columns={{ medium: 3, expanded: 3 }}>
+      <View
+        accessibilityRole="radiogroup"
+        accessibilityLabel={t.title}
+        style={{ flexDirection: compact ? 'column' : 'row', alignItems: compact ? 'stretch' : 'flex-start', gap: 10 }}
+      >
+        {/* gap 10 between cards; stacked on phones, 3 columns from `medium` up */}
           {PAID_TIERS.map((tier) => {
             const p = price(tier, interval);
             const monthly = price(tier, 'month');
@@ -160,37 +182,56 @@ export function usePlanPicker({ placement, initial, onCheckoutStart, secondary }
               <PlanCard
                 key={tier}
                 selected={isSelected(selection, tier)}
+                recommended={recommendation?.tier === tier}
+                pick={recommendation?.tier === tier ? { name: en.coach.mascots[coach.kind].name, kind: coach.kind } : undefined}
                 label={t.chosen(t.plans[tier].name, interval === 'month' ? t.monthly : t.annual)}
                 onSelect={() => choose(tier)}
                 onKey={web ? onKey : undefined}
                 cardRef={(node) => {
                   cards.current[tier] = node;
                 }}
+                style={compact ? undefined : { flex: 1 }}
               >
-                <View style={{ flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'space-between', alignItems: 'center', gap: spacing.xs }}>
-                  <Text variant="heading">{t.plans[tier].name}</Text>
-                  {/* A label, not a selection: it stays on the suggested plan whatever is selected. */}
-                  {recommendation?.tier === tier ? <PickBadge name={en.coach.mascots[coach.kind].name} /> : null}
+                {/* Only the selected card shows the word "Selected", so colour is never the only signal. */}
+                <View style={[compact ? { flexDirection: 'row', alignItems: 'center', gap: spacing.md } : { gap: spacing.xs }]}>
+                  <View style={[compact ? { flexDirection: 'row', alignItems: 'center', gap: spacing.md, flex: 1 } : { flexDirection: 'row', alignItems: 'center', gap: spacing.sm }]}>
+                    <View style={{ width: 44, height: 44, borderRadius: 14, alignItems: 'center', justifyContent: 'center', backgroundColor: isSelected(selection, tier) ? tierArt[tier].deep : tierArt[tier].tint }}>
+                      <Icon name={tierArt[tier].icon} size={22} color={isSelected(selection, tier) ? colors.onViolet : tierArt[tier].deep} />
+                    </View>
+                    <View style={{ flex: 1 }}>
+                      <View style={{ flexDirection: 'row', alignItems: 'center', flexWrap: 'wrap', gap: spacing.xs }}>
+                        <Text variant="heading">{t.plans[tier].name}</Text>
+                        {isSelected(selection, tier) ? <Text variant="small" tone="accent">{t.selected}</Text> : null}
+                      </View>
+                      <Text variant="footnote" tone="muted">{t.plans[tier].line}</Text>
+                    </View>
+                  </View>
+                  <FadeSlideIn key={`price-${interval}`} style={compact ? { alignItems: 'flex-end' } : { gap: 2 }}>
+                    <Text variant={compact ? 'bodyStrong' : priceVariant} style={compact ? { fontSize: 19, fontWeight: '900' } : undefined}>
+                      {interval === 'month' ? t.perMonth(money(p.cents)) : t.perYear(money(p.cents))}
+                    </Text>
+                    <Text variant={compact ? 'footnote' : 'body'} tone="muted">
+                      {t.perDay(perDayMoney(p.cents, interval, currency))}{savings > 0 ? ` · ${t.savings(savings)}` : ''}
+                    </Text>
+                  </FadeSlideIn>
                 </View>
-                <Text variant="footnote" tone="muted">{t.plans[tier].line}</Text>
-                <FadeSlideIn key={`price-${interval}`}>
-                  <Text variant={priceVariant}>{interval === 'month' ? t.perMonth(money(p.cents)) : t.perYear(money(p.cents))}</Text>
-                  <Text tone="muted">{t.perDay(perDayMoney(p.cents, interval, currency))}{savings > 0 ? ` · ${t.savings(savings)}` : ''}</Text>
-                </FadeSlideIn>
-                {/* Only the selected card opens up. */}
+                {/* Only the selected card opens up, with a compact two-column checklist. */}
                 {isSelected(selection, tier) ? (
-                  <FadeSlideIn key="features" style={{ gap: spacing.xs }}>
+                  <FadeSlideIn key="features" style={{ gap: spacing.xs, paddingTop: spacing.xs, borderTopWidth: 2, borderTopColor: colors.divider }}>
                     {tier === 'elite' ? <Text tone="accent">{t.eliteHighlight(money(Math.max(0, (price('elite', 'month')?.cents ?? 0) - (price('pro', 'month')?.cents ?? 0))).replace(/[.,]00$/, ''))}</Text> : null}
-                    {t.plans[tier].features.map((f) => (
-                      <Text key={f}>{`• ${f}`}</Text>
-                    ))}
+                    <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: spacing.xs }}>
+                      {t.plans[tier].features.map((f) => (
+                        <View key={f} style={{ width: '48%' }}>
+                          <Text variant="small">{`• ${f}`}</Text>
+                        </View>
+                      ))}
+                    </View>
                     {interval === 'year' ? <Text variant="small" tone="muted">{t.trial(TRIAL_DAYS)}</Text> : null}
                   </FadeSlideIn>
                 ) : null}
               </PlanCard>
             );
           })}
-        </ResponsiveGrid>
       </View>
       {!web ? <Text tone="muted">{t.webOnly}</Text> : null}
     </>
@@ -198,15 +239,15 @@ export function usePlanPicker({ placement, initial, onCheckoutStart, secondary }
 
   const openLegal = (doc: 'terms' | 'privacy') => void Linking.openURL(`${window.location.origin}/legal/${doc}`);
   // One primary button for the selected plan; its label and the price line under it cross-fade when the plan or interval changes.
+  const ctaLabel = t.cta(t.plans[selection.tier].name, chosen ? (interval === 'month' ? t.perMonth(money(chosen.cents)) : t.perYear(money(chosen.cents))) : '');
   const footer = (
     <>
       {error ? <Text tone="danger" accessibilityRole="alert">{error}</Text> : null}
       {web ? (
         <FadeSlideIn key={`cta-${selection.tier}-${interval}`}>
-          <Button label={t.cta(t.plans[selection.tier].name, chosen ? (interval === 'month' ? t.perMonth(money(chosen.cents)) : t.perYear(money(chosen.cents))) : '')} loading={busy === selection.tier} disabled={!chosen} onPress={() => void subscribe(selection.tier)} />
+          <PrimaryCta label={ctaLabel} loading={busy === selection.tier} disabled={!chosen} onPress={() => void subscribe(selection.tier)} />
         </FadeSlideIn>
       ) : null}
-      {secondary}
       {web && chosen ? (
         <View style={{ gap: spacing.xs }}>
           <FadeSlideIn key={`fine-${selection.tier}-${interval}`}>
@@ -216,10 +257,17 @@ export function usePlanPicker({ placement, initial, onCheckoutStart, secondary }
               <Text variant="footnote" tone="muted">{t.stripe}</Text>
             </Text>
           </FadeSlideIn>
-          <View style={{ flexDirection: 'row', gap: spacing.md }}>
-            <Pressable accessibilityRole="link" onPress={() => openLegal('terms')}><Text variant="small" tone="accent">{t.terms}</Text></Pressable>
-            <Pressable accessibilityRole="link" onPress={() => openLegal('privacy')}><Text variant="small" tone="accent">{t.privacy}</Text></Pressable>
-          </View>
+        </View>
+      ) : null}
+      {secondary || web ? (
+        <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'center', flexWrap: 'wrap', gap: spacing.md }}>
+          {secondary}
+          {web && chosen ? (
+            <>
+              <Pressable accessibilityRole="link" onPress={() => openLegal('terms')}><Text variant="small" tone="accent">{t.terms}</Text></Pressable>
+              <Pressable accessibilityRole="link" onPress={() => openLegal('privacy')}><Text variant="small" tone="accent">{t.privacy}</Text></Pressable>
+            </>
+          ) : null}
         </View>
       ) : null}
     </>
@@ -227,13 +275,53 @@ export function usePlanPicker({ placement, initial, onCheckoutStart, secondary }
   return { body, footer };
 }
 
-/** The mark on the suggested card. */
-function PickBadge({ name }: { name: string }) {
-  const { colors, radius, spacing } = useTheme();
+/** The mark on the suggested card: a lime pill floating at the top-right edge, with the coach's little face. */
+function PickBadge({ name, kind }: { name: string; kind: MascotKind }) {
+  const { colors, spacing } = useTheme();
   return (
-    <View style={{ paddingHorizontal: spacing.sm, paddingVertical: 2, borderRadius: radius.sm, backgroundColor: colors.violetTint }}>
-      <Text variant="footnote" style={{ color: colors.violetText }}>{en.paywall.pick(name)}</Text>
+    <View
+      pointerEvents="none"
+      style={[
+        { position: 'absolute', top: -11, right: 16, zIndex: 2, flexDirection: 'row', alignItems: 'center', gap: 5, paddingVertical: 3, paddingLeft: 4, paddingRight: spacing.sm, borderRadius: 12, backgroundColor: colors.lime },
+        solidShadow(colors.limeShadow, 3),
+      ]}
+    >
+      <Mascot kind={kind} mood="happy" size={18} />
+      <Text variant="footnote" style={{ color: colors.onAccent, fontWeight: '900' }}>{en.paywall.pick(name)}</Text>
     </View>
+  );
+}
+
+/** The one lime button under the plans: tall, rounded and chunky like the mockup. */
+function PrimaryCta({ label, loading, disabled, onPress }: { label: string; loading: boolean; disabled: boolean; onPress: () => void }) {
+  const { colors, minTapTarget } = useTheme();
+  const press = useChunkyPress(6);
+  const inactive = disabled || loading;
+  return (
+    <Pressable
+      accessibilityRole="button"
+      accessibilityLabel={label}
+      accessibilityState={{ disabled: inactive, busy: loading }}
+      disabled={inactive}
+      onPress={onPress}
+      onPressIn={press.onPressIn}
+      onPressOut={press.onPressOut}
+      style={{ minHeight: Math.max(60, minTapTarget), marginBottom: 6, opacity: inactive ? 0.5 : 1 }}
+    >
+      <Animated.View
+        style={[
+          { flex: 1, height: 60, borderRadius: 20, backgroundColor: colors.lime, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 16 },
+          solidShadow(colors.limeShadow, inactive ? 6 : press.shadow),
+          { transform: [{ translateY: press.translateY }] },
+        ]}
+      >
+        {loading ? (
+          <ActivityIndicator color={colors.onAccent} />
+        ) : (
+          <Text variant="bodyStrong" style={{ color: colors.onAccent, fontWeight: '900', fontSize: 18 }}>{label}</Text>
+        )}
+      </Animated.View>
+    </Pressable>
   );
 }
 
@@ -280,15 +368,18 @@ function IntervalToggle({ interval, onChange }: { interval: PlanInterval; onChan
  * Selecting animates the colours and pops the check in. Web: unselected cards lighten their border and lift on hover, and
  * show a focus ring for the keyboard. Pressed: a slight shrink. Reduced motion: instant colours, no pop, no shrink.
  */
-function PlanCard({ selected, label, onSelect, onKey, cardRef, children }: {
+function PlanCard({ selected, recommended, pick, label, onSelect, onKey, cardRef, style, children }: {
   selected: boolean;
+  recommended: boolean;
+  pick?: { name: string; kind: MascotKind };
   label: string;
   onSelect: () => void;
   onKey?: (e: { key: string; preventDefault: () => void }) => void;
   cardRef: (node: { focus?: () => void } | null) => void;
+  style?: StyleProp<ViewStyle>;
   children: ReactNode;
 }) {
-  const { colors, radius, spacing, elevation, minTapTarget } = useTheme();
+  const { colors, elevation, minTapTarget } = useTheme();
   const reduced = useReducedMotion();
   const press = usePressSpring(0.98);
   const [hovered, setHovered] = useState(false);
@@ -298,11 +389,10 @@ function PlanCard({ selected, label, onSelect, onKey, cardRef, children }: {
     if (reduced) on.setValue(selected ? 1 : 0);
     else Animated.timing(on, { toValue: selected ? 1 : 0, duration: durationFor('base', false) - 50, easing: easing('standard'), useNativeDriver: false }).start();
   }, [selected, reduced, on]);
-  const idle = hovered && !selected ? mixColors(colors.border, colors.accentBorder, 0.5) : colors.border;
-  const borderColor = on.interpolate({ inputRange: [0, 1], outputRange: [idle, colors.accentBorder] });
-  const backgroundColor = on.interpolate({ inputRange: [0, 1], outputRange: [colors.surface, colors.accentSubtle] });
-  // The check pops in on the new card (a short overshoot) and fades out on the old one.
-  const checkScale = on.interpolate({ inputRange: [0, 0.7, 1], outputRange: [0.5, 1.15, 1] });
+  const idle = hovered && !selected ? mixColors(colors.divider, colors.accentBorder, 0.5) : colors.divider;
+  const unselectedBorder = recommended ? colors.lime : idle;
+  const borderColor = on.interpolate({ inputRange: [0, 1], outputRange: [unselectedBorder, colors.accentBorder] });
+  const backgroundColor = on.interpolate({ inputRange: [0, 1], outputRange: [colors.card, colors.card] });
   const webProps = Platform.OS === 'web'
     ? ({
         onKeyDown: onKey,
@@ -323,26 +413,20 @@ function PlanCard({ selected, label, onSelect, onKey, cardRef, children }: {
       onPressOut={press.onPressOut}
       onHoverIn={() => setHovered(true)}
       onHoverOut={() => setHovered(false)}
-      style={{ minHeight: minTapTarget, borderRadius: radius.lg }}
+      style={[{ minHeight: minTapTarget, borderRadius: 24 }, style]}
       {...webProps}
     >
       <Animated.View style={{ transform: [{ scale: press.scale }] }}>
         <Animated.View
           style={[
-            { gap: spacing.sm, padding: spacing.lg, borderRadius: radius.lg, borderWidth: 2, borderColor, backgroundColor },
+            { gap: 10, padding: 14, borderRadius: 24, borderWidth: 3, borderColor, backgroundColor, marginBottom: selected ? DEPTH.card : DEPTH.small },
+            selected ? solidShadow(colors.accentBorder, DEPTH.card) : solidShadow(recommended ? colors.lime : colors.cardShadow, DEPTH.small),
             // Hover lifts an unselected card a little; a selected card does not change on hover.
             hovered && !selected ? elevation.mid : undefined,
             focused ? { outlineStyle: 'solid', outlineWidth: 3, outlineColor: colors.focusRing, outlineOffset: 2 } as object : undefined,
           ]}
         >
-          <View style={{ flexDirection: 'row', alignItems: 'center', gap: spacing.xs, minHeight: 24 }}>
-            <Animated.View style={{ opacity: on, transform: [{ scale: checkScale }] }}>
-              <Icon name="checkmark-circle" tone="accent" size={22} />
-            </Animated.View>
-            <Animated.View style={{ opacity: on }}>
-              <Text variant="small" tone="accent">{selected ? t.selected : ' '}</Text>
-            </Animated.View>
-          </View>
+          {pick ? <PickBadge name={pick.name} kind={pick.kind} /> : null}
           {children}
         </Animated.View>
       </Animated.View>

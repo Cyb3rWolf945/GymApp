@@ -1443,7 +1443,7 @@ export const en = {
     todayButton: 'Chat with your coach',
   },
   paywall: {
-    title: 'Unlock your full plan',
+    title: 'Pick your plan',
     body: 'Unlock your full meal plan and weekly adjustments.',
     cta: (plan: string, price: string) => `Continue with ${plan} · ${price}`,
     afterTrial: (days: number, price: string) => `Free for ${days} days, then ${price}/year.`,
