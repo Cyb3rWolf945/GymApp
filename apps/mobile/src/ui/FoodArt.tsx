@@ -1,11 +1,13 @@
 import { View } from 'react-native';
 import Svg, { Path } from 'react-native-svg';
 import { type Dish, dishOf, type MealKind, plateShapes } from '@gymapp/shared';
+import { useTheme } from '../theme';
 
-/** A flat top-down plate. */
+/** A flat top-down plate. In the dark theme it is dimmed, so a big white plate never glares (or reads as a flash). */
 export function Plate({ dish, size }: { dish: Dish; size: number }) {
+  const { scheme } = useTheme();
   return (
-    <Svg width={size} height={size} viewBox="0 0 200 200" aria-hidden>
+    <Svg width={size} height={size} viewBox="0 0 200 200" opacity={scheme === 'dark' ? 0.85 : 1} aria-hidden>
       {plateShapes(dish).map((s, i) => (
         <Path key={i} d={s.d} fill={s.fill} stroke={s.stroke ?? 'none'} strokeWidth={s.width ?? 0} strokeLinecap="round" strokeLinejoin="round" opacity={s.opacity ?? 1} transform={s.rotate ? `rotate(${s.rotate.join(' ')})` : undefined} />
       ))}
