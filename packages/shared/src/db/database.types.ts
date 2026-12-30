@@ -149,6 +149,63 @@ export type Database = {
         };
         Update: Partial<Database['public']['Tables']['body_metrics']['Insert']>;
       };
+      community_posts: {
+        Row: {
+          id: string;
+          user_id: string;
+          kind: string;
+          title: string;
+          detail: string;
+          text: string;
+          goal: string | null;
+          place: string | null;
+          coach_kind: string | null;
+          created_at: string;
+          hidden: boolean;
+        };
+        Insert: {
+          id?: string;
+          user_id: string;
+          kind: string;
+          title: string;
+          detail?: string;
+          text?: string;
+          goal?: string | null;
+          place?: string | null;
+          coach_kind?: string | null;
+          created_at?: string;
+          hidden?: boolean;
+        };
+        Update: Partial<Database['public']['Tables']['community_posts']['Insert']>;
+      };
+      community_reactions: {
+        Row: {
+          post_id: string;
+          user_id: string;
+          kind: string;
+          created_at: string;
+        };
+        Insert: {
+          post_id: string;
+          user_id?: string;
+          kind: string;
+          created_at?: string;
+        };
+        Update: Partial<Database['public']['Tables']['community_reactions']['Insert']>;
+      };
+      community_reports: {
+        Row: {
+          post_id: string;
+          user_id: string;
+          created_at: string;
+        };
+        Insert: {
+          post_id: string;
+          user_id?: string;
+          created_at?: string;
+        };
+        Update: Partial<Database['public']['Tables']['community_reports']['Insert']>;
+      };
       consent_records: {
         Row: {
           id: string;
