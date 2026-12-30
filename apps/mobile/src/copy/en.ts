@@ -83,6 +83,28 @@ export const en = {
         disclaimer: 'Accept the health disclaimer to continue.',
       },
     },
+    bodyPreview: 'Your 3D body',
+    // The coach's second line once a step is answered (docs/design/playful/prototype/Onb*.html).
+    reactions: {
+      goal: { cut: 'Lean and strong. Got it.', bulk: 'Muscle time. I like it.', recomp: 'Both at once. Patience pays.' },
+      basics: 'Only for the maths. Nobody else sees it.',
+      target: 'A clear target. Nice.',
+      experience: { beginner: 'Great place to start.', intermediate: 'Good base. Let’s build on it.', advanced: 'Strong. I’ll keep you challenged.' },
+      days: (n: number) => `${n} days. We’ll make them count.`,
+      place: { full: 'A full gym? Let’s use it all.', basic: 'Basic gym works great.', none: 'Bodyweight only? No problem.' },
+      home: (have: string) => `Home with ${have}. I’ll build around that.`,
+      and: (first: string, second: string) => `${first} and ${second}`,
+      more: (some: string) => `${some} and more`,
+      homeEmpty: 'Tap what you own.',
+      injuries: 'Noted. I’ll go easy there.',
+      activity: 'Thanks. That changes your calories.',
+      diet: 'Good food coming up.',
+      allergies: 'Those stay off your plate.',
+      budget: 'Easy on the wallet and the clock.',
+      consents: 'All set. Let’s build it.',
+    },
+    welcomeHi: ['Hi, I’m Kett!', 'Tap again!', 'I’ll be your coach.', 'Ready when you are.'],
+    welcomeSay: 'Say hi to Kett',
     steps: {
       welcome: { title: "Let's build your plan.", body: 'A few quick questions. It takes about 3 minutes.', cta: 'Get started' },
       goal: {
@@ -124,8 +146,15 @@ export const en = {
       },
       equipment: {
         title: 'Where do you train?',
-        location: { gym: 'Gym', home: 'Home', outdoors: 'Outdoors' },
-        equipmentTitle: 'What can you use?',
+        places: {
+          full: { label: 'Full gym', hint: 'Machines, racks, cables' },
+          basic: { label: 'Basic gym', hint: 'Free weights, few machines' },
+          home: { label: 'At home', hint: 'Pick your equipment' },
+          none: { label: 'No equipment', hint: 'Just your body' },
+        },
+        equipmentTitle: 'What do you have at home?',
+        count: 'exercises I can pick from',
+        countHint: { full: 'Matched to what your gym has.', basic: 'Matched to what your gym has.', home: 'Add more kit and I get more options.', none: 'Every one done with your bodyweight.' },
         equipment: {
           full_gym: 'Full gym', basic_gym: 'Basic gym', dumbbells: 'Dumbbells', barbell: 'Barbell',
           kettlebell: 'Kettlebell', bands: 'Bands', bodyweight: 'Bodyweight only',
@@ -171,8 +200,8 @@ export const en = {
         skip: 'Skip this',
       },
       coachStyle: {
-        title: 'How should your coach sound?',
-        body: 'Optional. You can change it any time in Settings.',
+        title: 'Who should coach you?',
+        body: 'Pick a mood. You can change it any time.',
         skip: 'Skip this',
       },
       consents: {

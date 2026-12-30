@@ -1,6 +1,6 @@
 import { expect, test, type Page } from '@playwright/test';
 import { en } from '../../mobile/src/copy/en';
-import { button, chip, start } from '../support/app';
+import { button, chip, start, placeCard } from '../support/app';
 
 const o = en.onboarding.steps;
 const m = en.onboarding.fieldErrors;
@@ -53,11 +53,11 @@ test('Equipment: two things missing → two messages, each goes on its own', asy
   await expect(alert(page, m.equipment.missing)).toBeVisible();
   await expect(page.getByRole('alert')).toHaveCount(2);
 
-  await chip(page, o.equipment.location.gym).click();
+  await placeCard(page, 'home').click();
   await expect(alert(page, m.location.missing)).toHaveCount(0);
   await expect(alert(page, m.equipment.missing)).toBeVisible(); // the other one stays
 
-  await chip(page, o.equipment.equipment.full_gym).click();
+  await chip(page, o.equipment.equipment.dumbbells).click();
   await expect(page.getByRole('alert')).toHaveCount(0);
 });
 

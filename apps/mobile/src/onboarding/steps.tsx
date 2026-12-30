@@ -1,15 +1,19 @@
-import { useEffect, type ReactNode } from 'react';
-import { View } from 'react-native';
+import { useEffect, useState, type ReactNode } from 'react';
+import { Pressable, View } from 'react-native';
 import { useRouter } from 'expo-router';
 import {
-  ACTIVITY_LEVELS, ALLERGENS, BUDGETS, COOKING_MINUTES, CONTRAINDICATIONS, CUT_PACES, DIETS, DISLIKE_OPTIONS, EQUIPMENT,
-  COACH_STYLES, EXERCISE_LEVELS, FREE_TEXT_MAX, GOALS, LOCATIONS, MEALS_PER_DAY, Limits, SESSION_MINUTES, SEXES, UNIT_SYSTEMS, WEEKDAYS,
-  type CoachStyle, type PartialAnswers, type StepId, cmToFtIn, cmToIn, inToCm, kgToLb, lbToKg,
+  ACTIVITY_LEVELS, ALLERGENS, BUDGETS, COOKING_MINUTES, CONTRAINDICATIONS, CUT_PACES, DIETS, DISLIKE_OPTIONS,
+  EXERCISE_LEVELS, FREE_TEXT_MAX, GOALS, MEALS_PER_DAY, Limits, SESSION_MINUTES, SEXES, UNIT_SYSTEMS, WEEKDAYS,
+  type PartialAnswers, type StepId, cmToFtIn, cmToIn, exerciseCount, inToCm, kgToLb, lbToKg, parseCoachStyle,
 } from '@gymapp/shared';
+import { CoachPicker } from '../coach/CoachPicker';
 import { en } from '../copy/en';
-import { useTheme } from '../theme';
-import { Button, Card, ChipGroup, Chip, ChoiceCardGroup, WheelField, Text, TextField, type IconName } from '../ui';
+import { useFeedback } from '../motion';
+import { DEPTH, solidShadow, useTheme } from '../theme';
+import { Button, Card, ChipGroup, Chip, ChoiceCardGroup, Mascot, WheelField, Text, TextField, type IconName } from '../ui';
+import { BodyPreview } from './BodyPreview';
 import { Field } from './FieldErrors';
+import { HOME_ITEMS, PLACES, type Place, placeAnswers, placeOf } from './place';
 
 const c = en.onboarding.steps;
 type Opt<T extends string | number> = { value: T; label: string };
@@ -17,7 +21,6 @@ const opts = <T extends string>(values: readonly T[], labels: Record<T, string>)
 const GOAL_ICONS: Record<(typeof GOALS)[number], IconName> = { cut: 'flame', bulk: 'barbell', recomp: 'sync' };
 const LEVEL_ICONS: Record<(typeof EXERCISE_LEVELS)[number], IconName> = { beginner: 'leaf', intermediate: 'trending-up', advanced: 'rocket' };
 const ACTIVITY_ICONS: Record<(typeof ACTIVITY_LEVELS)[number], IconName> = { sedentary: 'bed', light: 'walk', moderate: 'bicycle', active: 'fitness', very_active: 'flash' };
-const LOCATION_ICONS: Record<(typeof LOCATIONS)[number], IconName> = { gym: 'business', home: 'home', outdoors: 'sunny' };
 const round1 = (n: number) => Math.round(n * 10) / 10;
 
 export interface StepProps {
@@ -44,8 +47,31 @@ function useDefaults(patch: PartialAnswers, missing: boolean, update: StepProps[
   }, [missing]);
 }
 
+/** The mascot says hello; tapping it cycles its lines. */
 function Welcome({ onContinue }: StepProps) {
-  return <Button label={c.welcome.cta} onPress={onContinue} />;
+  const { colors, radius, spacing } = useTheme();
+  const feedback = useFeedback();
+  const [taps, setTaps] = useState(0);
+  const lines = en.onboarding.welcomeHi;
+  return (
+    <View style={{ gap: spacing.lg }}>
+      <Pressable
+        accessibilityRole="button"
+        accessibilityLabel={en.onboarding.welcomeSay}
+        onPress={() => {
+          feedback('choice');
+          setTaps((n) => n + 1);
+        }}
+        style={{ alignItems: 'center', gap: spacing.sm }}
+      >
+        <View style={{ paddingHorizontal: spacing.lg, paddingVertical: spacing.sm, borderRadius: radius.lg, backgroundColor: colors.card, ...solidShadow(colors.violetDeep, DEPTH.button) }}>
+          <Text variant="bodyStrong" accessibilityLiveRegion="polite" style={{ color: colors.violetText }}>{lines[taps % lines.length]}</Text>
+        </View>
+        <Mascot kind="kett" mood={taps % 2 ? 'cheer' : 'happy'} size={180} decorative />
+      </Pressable>
+      <Button label={c.welcome.cta} onPress={onContinue} />
+    </View>
+  );
 }
 
 function Goal({ answers, update }: StepProps) {
@@ -76,6 +102,7 @@ function Basics({ answers, update }: StepProps) {
           <ChipGroup options={opts(SEXES, c.basics.sex)} value={answers.sex ? [answers.sex] : []} onChange={(v) => update({ sex: v[0] })} />
         </Field>
       </Section>
+      <BodyPreview sex={answers.sex} heightCm={heightCm} weightKg={weightKg} />
       <Field name="age">
         <WheelField label={c.basics.age} value={answers.age ?? 30} min={Limits.age.min} max={Limits.age.max} onChange={(age) => update({ age })} />
       </Field>
@@ -166,17 +193,41 @@ function Availability({ answers, update }: StepProps) {
   );
 }
 
+const PLACE_ICONS: Record<Place, IconName> = { full: 'barbell', basic: 'business', home: 'home', none: 'body' };
+
+/** Full gym, basic gym, at home (with what you own) or nothing: saved in the location and equipment answers. */
 function Equipment({ answers, update }: StepProps) {
+  const { colors, radius, spacing } = useTheme();
+  const place = placeOf(answers.location, answers.equipment);
+  const labels = c.equipment.places;
+  const have = answers.equipment ?? [];
   return (
     <>
       <Field name="location">
-        <ChoiceCardGroup options={opts(LOCATIONS, c.equipment.location)} icons={LOCATION_ICONS} value={answers.location ? [answers.location] : []} onChange={(v) => update({ location: v[0] })} />
+        <ChoiceCardGroup
+          options={PLACES.map((p) => ({ value: p, label: `${labels[p].label}. ${labels[p].hint}` }))}
+          icons={PLACE_ICONS}
+          value={place ? [place] : []}
+          onChange={(v) => v[0] && update(placeAnswers(v[0], answers.equipment))}
+        />
       </Field>
       <Field name="equipment">
-        <Section title={c.equipment.equipmentTitle}>
-          <ChipGroup multiple options={opts(EQUIPMENT, c.equipment.equipment)} value={answers.equipment ?? []} onChange={(equipment) => update({ equipment })} />
-        </Section>
+        {place === 'home' ? (
+          <Card style={{ gap: spacing.md }}>
+            <Text variant="bodyStrong">{c.equipment.equipmentTitle}</Text>
+            <ChipGroup multiple options={opts(HOME_ITEMS, c.equipment.equipment)} value={have as (typeof HOME_ITEMS)[number][]} onChange={(equipment) => update({ equipment })} />
+          </Card>
+        ) : null}
       </Field>
+      {place ? (
+        <View testID="exercise-count" accessibilityLiveRegion="polite" style={{ flexDirection: 'row', alignItems: 'center', gap: spacing.md, padding: spacing.md, borderRadius: radius.lg, backgroundColor: colors.violetDeep }}>
+          <Text variant="title1" style={{ color: colors.onViolet }}>{String(exerciseCount(have))}</Text>
+          <View style={{ flex: 1 }}>
+            <Text variant="bodyStrong" style={{ color: colors.onViolet }}>{c.equipment.count}</Text>
+            <Text variant="footnote" style={{ color: colors.onViolet }}>{c.equipment.countHint[place]}</Text>
+          </View>
+        </View>
+      ) : null}
     </>
   );
 }
@@ -260,20 +311,9 @@ function Budget({ answers, update }: StepProps) {
   );
 }
 
-/** Three styles, each with a one-line example. */
+/** The mascot picker: the pick is the coach style, and the coach you see from here on. */
 function CoachStyleStep({ answers, update }: StepProps) {
-  return (
-    <Section>
-      <ChipGroup
-        options={COACH_STYLES.map((v) => ({ value: v, label: en.coach.styles[v].label }))}
-        value={answers.coachStyle ? [answers.coachStyle] : []}
-        onChange={(v) => update({ coachStyle: (v[0] as CoachStyle | undefined) ?? undefined })}
-      />
-      {COACH_STYLES.map((v) => (
-        <Text key={v} tone="muted">{`${en.coach.styles[v].label}: ${en.coach.styles[v].example}`}</Text>
-      ))}
-    </Section>
-  );
+  return <CoachPicker style={parseCoachStyle(answers.coachStyle)} onPick={(coachStyle) => update({ coachStyle })} />;
 }
 
 const CONSENT_KEYS = ['terms', 'privacy', 'healthData', 'disclaimer'] as const;

@@ -14,12 +14,12 @@ const full: PartialAnswers = {
 };
 
 describe('steps', () => {
-  it('has the 14 screens in order (the 13 of the spec, plus the optional coach style before consents)', () => {
+  it('has the 14 screens in order (the 13 of the spec, the optional coach pick right after welcome)', () => {
     expect(ONBOARDING_STEPS.map((s) => s.screen)).toEqual([1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14]);
     expect(ONBOARDING_STEPS.map((s) => s.id)).toEqual([...STEP_IDS]);
   });
   it('marks target, injuries, budget and coach style as skippable (and only those)', () => {
-    expect(ONBOARDING_STEPS.filter((s) => s.skippable).map((s) => s.id)).toEqual(['target', 'injuries', 'budget', 'coachStyle']);
+    expect(ONBOARDING_STEPS.filter((s) => s.skippable).map((s) => s.id)).toEqual(['coachStyle', 'target', 'injuries', 'budget']);
   });
   it('shows the target screen only for weight goals', () => {
     expect(visibleSteps({ goalType: 'cut' }).map((s) => s.id)).toContain('target');

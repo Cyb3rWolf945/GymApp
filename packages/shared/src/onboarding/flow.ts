@@ -16,26 +16,26 @@ export interface StepDef {
 }
 
 export const STEP_IDS = [
-  'welcome', 'goal', 'basics', 'target', 'experience', 'availability', 'equipment',
-  'injuries', 'activity', 'diet', 'allergies', 'budget', 'coachStyle', 'consents',
+  'welcome', 'coachStyle', 'goal', 'basics', 'target', 'experience', 'availability', 'equipment',
+  'injuries', 'activity', 'diet', 'allergies', 'budget', 'consents',
 ] as const;
 export type StepId = (typeof STEP_IDS)[number];
 
 export const ONBOARDING_STEPS: readonly StepDef[] = [
   { id: 'welcome', screen: 1, schema: WelcomeSchema, skippable: false },
-  { id: 'goal', screen: 2, schema: GoalSchema, skippable: false },
-  { id: 'basics', screen: 3, schema: BasicsSchema, skippable: false },
+  { id: 'coachStyle', screen: 2, schema: CoachStyleSchema, skippable: true },
+  { id: 'goal', screen: 3, schema: GoalSchema, skippable: false },
+  { id: 'basics', screen: 4, schema: BasicsSchema, skippable: false },
   // Only for weight goals.
-  { id: 'target', screen: 4, schema: TargetSchema, skippable: true, visible: (a) => a.goalType === 'cut' || a.goalType === 'bulk' },
-  { id: 'experience', screen: 5, schema: ExperienceSchema, skippable: false },
-  { id: 'availability', screen: 6, schema: AvailabilitySchema, skippable: false },
-  { id: 'equipment', screen: 7, schema: EquipmentSchema, skippable: false },
-  { id: 'injuries', screen: 8, schema: InjuriesSchema, skippable: true },
-  { id: 'activity', screen: 9, schema: ActivitySchema, skippable: false },
-  { id: 'diet', screen: 10, schema: DietSchema, skippable: false },
-  { id: 'allergies', screen: 11, schema: AllergiesSchema, skippable: false },
-  { id: 'budget', screen: 12, schema: BudgetSchema, skippable: true },
-  { id: 'coachStyle', screen: 13, schema: CoachStyleSchema, skippable: true },
+  { id: 'target', screen: 5, schema: TargetSchema, skippable: true, visible: (a) => a.goalType === 'cut' || a.goalType === 'bulk' },
+  { id: 'experience', screen: 6, schema: ExperienceSchema, skippable: false },
+  { id: 'availability', screen: 7, schema: AvailabilitySchema, skippable: false },
+  { id: 'equipment', screen: 8, schema: EquipmentSchema, skippable: false },
+  { id: 'injuries', screen: 9, schema: InjuriesSchema, skippable: true },
+  { id: 'activity', screen: 10, schema: ActivitySchema, skippable: false },
+  { id: 'diet', screen: 11, schema: DietSchema, skippable: false },
+  { id: 'allergies', screen: 12, schema: AllergiesSchema, skippable: false },
+  { id: 'budget', screen: 13, schema: BudgetSchema, skippable: true },
   { id: 'consents', screen: 14, schema: ConsentsSchema, skippable: false },
 ];
 
