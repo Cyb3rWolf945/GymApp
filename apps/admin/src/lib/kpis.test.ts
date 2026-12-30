@@ -133,9 +133,9 @@ describe('AI health', () => {
 });
 
 describe('funnel', () => {
-  it('lists all 13 onboarding screens with the share that stayed from the previous screen', () => {
+  it('lists all 14 onboarding screens with the share that stayed from the previous screen', () => {
     const d = screenDropOff([{ screen: 1, visitors: 100 }, { screen: 2, visitors: 80 }, { screen: 2, visitors: 0 }, { screen: 3, visitors: 40 }]);
-    expect(d).toHaveLength(13);
+    expect(d).toHaveLength(14);
     expect(d[0]).toEqual({ screen: 1, visitors: 100, stayed: null });
     expect(d[1]).toEqual({ screen: 2, visitors: 80, stayed: 0.8 });
     expect(d[2]).toEqual({ screen: 3, visitors: 40, stayed: 0.5 });

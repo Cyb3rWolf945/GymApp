@@ -1,6 +1,6 @@
 import { expect, test, type Page } from '@playwright/test';
 import { en } from '../../mobile/src/copy/en';
-import { button, chip, completeQuiz, start } from '../support/app';
+import { button, chip, completeQuiz, start, placeCard } from '../support/app';
 
 const o = en.onboarding.steps;
 const live = en.onboarding.livePreview;
@@ -17,8 +17,7 @@ async function atActivity(page: Page) {
   await button(page, en.common.continue).click();
   await chip(page, o.availability.weekdays.mon).click();
   await button(page, en.common.continue).click();
-  await chip(page, o.equipment.location.gym).click();
-  await chip(page, o.equipment.equipment.full_gym).click();
+  await placeCard(page, 'full').click();
   await button(page, en.common.continue).click();
   await button(page, o.injuries.skip).click();
   await expect(chip(page, o.activity.options.light)).toBeVisible();

@@ -1,6 +1,6 @@
 import { expect, test } from '@playwright/test';
 import { en } from '../../mobile/src/copy/en';
-import { button, chip, shown, signedInWithPlan } from '../support/app';
+import { button, chip, shown, signedInWithPlan, placeCard } from '../support/app';
 
 const p = en.home.profile;
 const o = en.onboarding.steps;
@@ -19,9 +19,9 @@ test('changing equipment marks the plan outdated; "Update my plan" is the only t
 
   await openRow(page, p.rows.equipment);
   await expect(page).toHaveURL(/\/profile\/equipment/);
-  // It is the onboarding step, pre-filled with what is saved: Gym and Full gym are selected.
-  await expect(chip(page, o.equipment.equipment.full_gym)).toBeChecked();
-  await chip(page, o.equipment.equipment.full_gym).click();
+  // It is the onboarding step, pre-filled with what is saved: Full gym is selected.
+  await expect(placeCard(page, 'full')).toBeChecked();
+  await placeCard(page, 'home').click();
   await chip(page, o.equipment.equipment.dumbbells).click();
   await button(page, p.save).click();
 
@@ -76,7 +76,7 @@ test('leaving an edit screen without saving changes nothing', async ({ page }) =
   const backend = await signedInWithPlan(page);
 
   await openRow(page, p.rows.equipment);
-  await chip(page, o.equipment.equipment.dumbbells).click();
+  await placeCard(page, 'basic').click();
   await button(page, en.common.back).click();
 
   await expect(page).toHaveURL(/\/profile$/);

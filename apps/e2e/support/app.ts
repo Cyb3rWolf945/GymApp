@@ -30,6 +30,7 @@ export { button, chip, shown };
 /** The quiz (13 screens) with a synthetic profile. Ends on "Building your plan…" with the account modal open. */
 export async function completeQuiz(page: Page, { waitForModal = true } = {}): Promise<void> {
   await button(page, o.welcome.cta).click();
+  await button(page, o.coachStyle.skip).click(); // coach: Kett, friendly, by default
 
   await chip(page, o.goal.options.recomp).click();
   await button(page, en.common.continue).click();
@@ -44,8 +45,7 @@ export async function completeQuiz(page: Page, { waitForModal = true } = {}): Pr
   await chip(page, o.availability.weekdays.thu).click();
   await button(page, en.common.continue).click();
 
-  await chip(page, o.equipment.location.gym).click();
-  await chip(page, o.equipment.equipment.full_gym).click();
+  await placeCard(page, 'full').click();
   await button(page, en.common.continue).click();
 
   await button(page, o.injuries.skip).click();
@@ -60,7 +60,6 @@ export async function completeQuiz(page: Page, { waitForModal = true } = {}): Pr
   await button(page, en.common.continue).click(); // allergies: none
 
   await button(page, o.budget.skip).click();
-  await button(page, o.coachStyle.skip).click(); // coach style: Calm by default
 
   for (const k of ['terms', 'privacy', 'healthData', 'disclaimer'] as const) await chip(page, o.consents[k]).click();
   await button(page, o.consents.cta).click();
@@ -146,3 +145,7 @@ export async function openSettings(page: Page): Promise<void> {
 
 /** The plan picker's one button, "Continue with <plan> · <price>". */
 export const planCta = (page: Page, plan = '(Basic|Pro|Elite)') => page.getByRole('button', { name: new RegExp(`^${en.paywall.cta(plan, '')}`) }).filter({ visible: true });
+
+/** A "Where you train" card: Full gym, Basic gym, At home or No equipment. */
+export const placeCard = (page: Page, place: 'full' | 'basic' | 'home' | 'none') =>
+  page.getByRole('checkbox', { name: new RegExp(`^${en.onboarding.steps.equipment.places[place].label}\\.`) });

@@ -28,8 +28,7 @@ test('onboarding showpiece', async ({ page }) => {
   await button(page, en.common.continue).click();
   await chip(page, o.availability.weekdays.mon).click();
   await button(page, en.common.continue).click();
-  await chip(page, o.equipment.location.gym).click();
-  await chip(page, o.equipment.equipment.full_gym).click();
+  await page.getByRole('checkbox', { name: new RegExp(`^${o.equipment.places.full.label}`) }).click();
   await button(page, en.common.continue).click();
   await button(page, o.injuries.skip).click();
   await chip(page, o.activity.options.moderate).click();

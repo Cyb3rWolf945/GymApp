@@ -1,10 +1,11 @@
 import { useEffect, useMemo, useRef } from 'react';
 import { Animated, type ScrollView, View } from 'react-native';
 import { Redirect, useLocalSearchParams, useRouter } from 'expo-router';
-import { type StepId, getStep, isStepId, nextStepId, prevStepId, progressOf, validateStep } from '@gymapp/shared';
+import { type StepId, coachMascot, getStep, isStepId, nextStepId, prevStepId, progressOf, validateStep } from '@gymapp/shared';
 import { trackOnboarding } from '../../src/analytics/track';
 import { useAuth } from '../../src/auth/AuthProvider';
 import { en } from '../../src/copy/en';
+import { CoachBubble } from '../../src/onboarding/CoachBubble';
 import { FieldErrorsProvider, useStepErrors } from '../../src/onboarding/FieldErrors';
 import { FadeSlideIn, createTapLock, staggerDelay, stepDirection, useConfirmPulse, useReducedMotion, useShake } from '../../src/motion';
 import { LivePreview } from '../../src/onboarding/LivePreview';
@@ -97,7 +98,7 @@ export default function OnboardingStep() {
           session ? null : <Button label={t.haveAccount} variant="ghost" onPress={() => router.replace('/sign-in?mode=login')} />
         ) : (
           <>
-            <Button label={text.cta ?? en.common.continue} onPress={onContinue} />
+            <Button label={id === 'coachStyle' ? en.coach.pick(en.coach.mascots[coachMascot(answers.coachStyle)].name) : (text.cta ?? en.common.continue)} onPress={onContinue} />
             <View style={{ flexDirection: 'row', gap: spacing.sm }}>
               {prev ? <View style={{ flex: 1 }}><Button label={en.common.back} variant="ghost" onPress={() => onBack(prev)} /></View> : null}
               {def.skippable ? <View style={{ flex: 1 }}><Button label={text.skip ?? en.common.skip} variant="ghost" onPress={onSkip} /></View> : null}
@@ -106,12 +107,17 @@ export default function OnboardingStep() {
         )
       }
     >
-      {/* Title, text and options come in one after another (a short stagger), sliding the way you are going. */}
+      {/* The question and the options come in one after another (a short stagger), sliding the way you are going. */}
       <FadeSlideIn direction={direction}>
-        <View style={{ gap: spacing.sm }}>
-          <Text variant="display" style={{ textAlign: 'center' }}>{text.title}</Text>
-          {text.body ? <Text tone="muted" style={{ textAlign: 'center' }}>{text.body}</Text> : null}
-        </View>
+        {/* Welcome and the coach pick have their own large mascot; every question has the coach asking it. */}
+        {id === 'welcome' || id === 'coachStyle' ? (
+          <View style={{ gap: spacing.sm }}>
+            <Text variant="display" style={{ textAlign: 'center' }}>{text.title}</Text>
+            {text.body ? <Text tone="muted" style={{ textAlign: 'center' }}>{text.body}</Text> : null}
+          </View>
+        ) : (
+          <CoachBubble step={id} answers={answers} title={text.title} body={text.body} />
+        )}
       </FadeSlideIn>
       <FadeSlideIn direction={direction} delay={staggerDelay(1, reduced)}>
         <Animated.View style={[shake.style, confirm.style]}>

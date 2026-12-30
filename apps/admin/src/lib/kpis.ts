@@ -199,9 +199,9 @@ export function generationSummary(days: readonly GenerationDay[]) {
 
 // ---------- Funnel
 
-export const ONBOARDING_SCREENS = Array.from({ length: 13 }, (_, i) => i + 1);
+export const ONBOARDING_SCREENS = Array.from({ length: 14 }, (_, i) => i + 1);
 
-/** Visitors per onboarding screen 1-13 with the share that stayed from the previous screen (drop-off = 1 - stayed). */
+/** Visitors per onboarding screen 1-14 with the share that stayed from the previous screen (drop-off = 1 - stayed). */
 export function screenDropOff(rows: readonly { screen: number; visitors: number }[]): { screen: number; visitors: number; stayed: number | null }[] {
   const totals = new Map<number, number>();
   for (const r of rows) totals.set(r.screen, (totals.get(r.screen) ?? 0) + r.visitors);
