@@ -20,10 +20,12 @@ interface Props {
   onProfile: () => void;
   /** Settings has no tab on a phone, so it opens from here; wider windows have it in the sidebar. */
   onSettings?: () => void;
+  /** Opens the coach chat (Elite). Shown only when the chat feature is switched on. */
+  onChat?: () => void;
 }
 
 /** The violet top of Today: avatar, date and name, streak and the week. */
-export function TodayHeader({ name, now, streak, chips, dates, dayLabels, onProfile, onSettings }: Props) {
+export function TodayHeader({ name, now, streak, chips, dates, dayLabels, onProfile, onSettings, onChat }: Props) {
   const { colors, radius, spacing } = useTheme();
   const bp = useBreakpoint();
   const t = en.home.header;
@@ -52,6 +54,11 @@ export function TodayHeader({ name, now, streak, chips, dates, dayLabels, onProf
           <Text variant="caption" style={{ color: white }}>{`${WEEKDAY_LABELS[chips.find((c) => c.today)?.day ?? 'mon']}, ${now.getDate()} ${MONTHS[now.getMonth()]}`}</Text>
           <Text variant="title" accessibilityRole="header" aria-level={1} numberOfLines={1} style={{ color: white }}>{first ? t.hello(first) : t.helloFallback}</Text>
         </View>
+        {onChat ? (
+          <Pressable accessibilityRole="button" accessibilityLabel={en.chat.todayButton} onPress={onChat} style={[round, { backgroundColor: colors.headButton }]}>
+            <Icon name="chatbubble-ellipses-outline" size={20} color={white} />
+          </Pressable>
+        ) : null}
         {onSettings ? (
           <Pressable accessibilityRole="button" accessibilityLabel={en.home.tabs.settings} onPress={onSettings} style={[round, { backgroundColor: colors.headButton }]}>
             <Icon name="settings-outline" size={20} color={white} />

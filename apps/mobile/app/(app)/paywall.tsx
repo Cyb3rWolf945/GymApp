@@ -1,4 +1,5 @@
-import { useRouter } from 'expo-router';
+import { useLocalSearchParams, useRouter } from 'expo-router';
+import { type PaidTier, PAID_TIERS } from '@gymapp/shared';
 import { PlanComparison } from '../../src/billing/PlanComparison';
 import { usePlanPicker } from '../../src/billing/PlanPicker';
 import { en } from '../../src/copy/en';
@@ -11,7 +12,14 @@ const t = en.paywall;
 export default function Paywall() {
   const router = useRouter();
   const { spacing } = useTheme();
-  const picker = usePlanPicker({ placement: 'paywall', secondary: <Button label={en.common.continue} variant="secondary" onPress={() => router.replace('/')} /> });
+  // Deep links from an Elite-only screen (coach chat): `?tier=elite` preselects that card, keeping the default interval.
+  const { tier } = useLocalSearchParams<{ tier?: string }>();
+  const initial = PAID_TIERS.includes(tier as PaidTier) ? { tier: tier as PaidTier, interval: 'month' as const } : undefined;
+  const picker = usePlanPicker({
+    placement: 'paywall',
+    ...(initial ? { initial } : {}),
+    secondary: <Button label={en.common.continue} variant="secondary" onPress={() => router.replace('/')} />,
+  });
   return (
     <Screen variant="dashboard" style={{ gap: spacing.lg }} footer={picker.footer}>
       <Text variant="display">{t.title}</Text>
