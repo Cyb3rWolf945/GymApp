@@ -52,7 +52,13 @@ async function sample(page: Page, decoder: Page): Promise<Share[]> {
   const frames: Share[] = [];
   const started = Date.now();
   while (Date.now() - started < WINDOW_MS) {
-    frames.push(await shareOf(decoder, await page.screenshot({ type: 'jpeg', quality: 60 })));
+    // Chromium refuses a capture while a navigation has no frame to show yet ("Unable to capture screenshot"): there is nothing
+    // on screen to judge, so take the next one. Any other error fails, and `expectNoFlash` still needs at least three frames.
+    const shot = await page.screenshot({ type: 'jpeg', quality: 60 }).catch((e: Error) => {
+      if (e.message.includes('Unable to capture screenshot')) return null;
+      throw e;
+    });
+    if (shot) frames.push(await shareOf(decoder, shot));
     await page.waitForTimeout(EVERY_MS);
   }
   return frames;
