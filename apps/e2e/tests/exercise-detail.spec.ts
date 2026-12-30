@@ -74,6 +74,7 @@ test('it opens from Today, from Personal records, and from the workout without l
 
   // Today.
   await page.goto('/');
+  await button(page, en.home.showExercises).click();
   await page.getByRole('button', { name: /Barbell bench press/ }).filter({ visible: true }).first().click();
   await expect(page).toHaveURL(/\/exercise\/barbell-bench-press/);
 
