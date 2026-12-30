@@ -109,6 +109,14 @@ export interface Palette {
   spotlight: string;
   onSpotlight: string;
   spotlightMuted: string;
+  /** The camera stage of the photo scanner: always dark, in both themes. */
+  cameraStage: string;
+  cameraStagePlate: string;
+  cameraStageInk: string;
+  cameraStageShade: string;
+  cameraStageDotGlow: string;
+  /** Label text on `coralTint` (the kcal tile): readable in both themes. */
+  onCoralTint: string;
   /** Missed-day states. */
   missed: { border: string; tile: string; title: string; stripe: string };
   // ---- iOS-style roles (#334). Named like iOS system colours so screens can be written the iOS way. They point at the same
@@ -224,6 +232,12 @@ export const palettes: Record<Scheme, Palette> = {
     spotlight: '#1D1A33',
     onSpotlight: '#FFFFFF',
     spotlightMuted: '#CFC9EA',
+    cameraStage: '#1D1A33',
+    cameraStagePlate: '#2A2650',
+    cameraStageInk: '#FFFFFF',
+    cameraStageShade: '#000000',
+    cameraStageDotGlow: 'rgba(198,244,50,0.35)',
+    onCoralTint: '#8A2E12',
     missed: { border: '#FFC9BD', tile: '#FFE1DC', title: '#9A1F14', stripe: '#FF9C80' },
     groupedBackground: '#F5F3FF',
     secondaryGroupedBackground: '#FFFFFF',
@@ -322,6 +336,12 @@ export const palettes: Record<Scheme, Palette> = {
     spotlight: '#2C2850',
     onSpotlight: '#F3F1FF',
     spotlightMuted: '#B9B4D6',
+    cameraStage: '#1D1A33',
+    cameraStagePlate: '#2A2650',
+    cameraStageInk: '#FFFFFF',
+    cameraStageShade: '#000000',
+    cameraStageDotGlow: 'rgba(198,244,50,0.35)',
+    onCoralTint: '#FFB3A1',
     missed: { border: '#7A2E24', tile: '#3A2028', title: '#FFB3A1', stripe: '#FF9C80' },
     groupedBackground: '#141226',
     secondaryGroupedBackground: '#221F3A',
