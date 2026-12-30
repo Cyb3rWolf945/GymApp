@@ -29,7 +29,7 @@ import { WorkoutHero } from '../../../src/home/WorkoutHero';
 import { PlanGate } from '../../../src/home/PlanGate';
 import { type PlanData, usePlanData } from '../../../src/home/usePlanData';
 import { startInput } from '../../../src/nav/todayWorkout';
-import { DEPTH, solidShadow, useBreakpoint, useTheme } from '../../../src/theme';
+import { solidShadow, useBreakpoint, useTheme } from '../../../src/theme';
 import { useWorkout } from '../../../src/workout/WorkoutProvider';
 import { Button, Card, Icon, ListItem, Mascot, Screen, Text, useToast } from '../../../src/ui';
 import { FadeSlideIn, PopIn, Reveal, useFirstVisit } from '../../../src/motion';
@@ -273,23 +273,42 @@ function Today({ data }: { data: PlanData }) {
         ) : null}
         </Reveal>
         <TodayRings rings={rings} />
-        <WeeklyCheckinCard workoutDays={plannedDays} preferredDays={data.preferredDays} />
+        {/* The community strip sits right under the rings, above the check-in, so the win is above the fold like the mockup. */}
         <Pressable
           onPress={() => router.push('/community')}
           accessibilityRole="button"
           accessibilityLabel={`${en.home.communityStrip.title}. ${en.home.communityStrip.body}`}
           style={[
-            { flexDirection: 'row', alignItems: 'center', gap: 10, padding: 12, borderRadius: radius.lg, backgroundColor: colors.tealTint },
-            solidShadow(colors.tealShadow, DEPTH.small),
+            { flexDirection: 'row', alignItems: 'center', gap: 10, paddingHorizontal: 12, paddingVertical: 10, borderRadius: 20, backgroundColor: colors.teal },
+            solidShadow(colors.tealDeep, 4),
           ]}
         >
-          <Mascot kind="kett" mood="cheer" size={44} decorative />
-          <View style={{ flex: 1, gap: 2 }}>
-            <Text variant="bodyStrong" style={{ color: colors.onTealTint }}>{en.home.communityStrip.title}</Text>
-            <Text variant="caption" style={{ color: colors.onTealTint }}>{en.home.communityStrip.body}</Text>
+          <View style={{ flexDirection: 'row', alignItems: 'center' }} aria-hidden>
+            {(['M', 'L', 'J'] as const).map((initial, i) => (
+              <View
+                key={initial}
+                style={{
+                  width: 28,
+                  height: 28,
+                  marginLeft: i === 0 ? 0 : -9,
+                  borderRadius: 14,
+                  alignItems: 'center',
+                  justifyContent: 'center',
+                  // The middle circle is `violetDeep` (not `ink`, which turns light in dark mode) so white stays ≥4.5:1 in both themes.
+                  backgroundColor: [colors.coralStrong, colors.violetDeep, colors.skyStrong][i],
+                  borderWidth: 2,
+                  borderColor: colors.teal,
+                }}
+              >
+                {/* White reads on coral, ink and sky in both themes (onAccent2 is dark in dark mode). */}
+                <Text variant="caption" style={{ color: colors.onViolet }}>{initial}</Text>
+              </View>
+            ))}
           </View>
-          <Text variant="small" style={{ color: colors.onTealTint }}>{en.home.communityStrip.cta} ›</Text>
+          <Text variant="bodyStrong" style={{ flex: 1, color: colors.onTeal }}>{en.home.communityStrip.body}</Text>
+          <Icon name="chevron-forward" size={18} color={colors.onTeal} />
         </Pressable>
+        <WeeklyCheckinCard workoutDays={plannedDays} preferredDays={data.preferredDays} />
         </View>
 
         {meals && progress ? (

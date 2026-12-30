@@ -2,7 +2,7 @@ import { Pressable, View } from 'react-native';
 import Svg, { Circle, Path } from 'react-native-svg';
 import { type WeekChip, WEEKDAY_LABELS, type Weekday } from '@gymapp/shared';
 import { en } from '../copy/en';
-import { SCREEN_PADDING, useBreakpoint, useTheme } from '../theme';
+import { fonts, SCREEN_PADDING, useBreakpoint, useTheme } from '../theme';
 import { Icon, Text } from '../ui';
 
 const DOT = 40;
@@ -36,7 +36,8 @@ export function TodayHeader({ name, now, streak, chips, dates, dayLabels, onProf
   const w = en.home.week;
   const first = name?.trim().split(/\s+/)[0];
   const white = colors.onViolet;
-  const round = { width: 44, height: 44, borderRadius: 22, alignItems: 'center', justifyContent: 'center' } as const;
+  // Compact round buttons: 36 px visible plus `hitSlop` keeps a ≥44 px tap target and leaves room for the greeting.
+  const round = { width: 36, height: 36, borderRadius: 18, alignItems: 'center', justifyContent: 'center' } as const;
   // On a phone the block reaches the screen's edges; wider windows keep it as a rounded card in the column.
   const bleed = bp === 'compact' ? { marginHorizontal: -SCREEN_PADDING[bp], marginTop: -SCREEN_PADDING[bp], borderBottomLeftRadius: 32, borderBottomRightRadius: 32 } : { borderRadius: radius.xl };
   return (
@@ -47,40 +48,40 @@ export function TodayHeader({ name, now, streak, chips, dates, dayLabels, onProf
           <Circle cx={110} cy={110} r={58} fill={colors.head} />
         </Svg>
       </View>
-      <View style={{ flexDirection: 'row', alignItems: 'center', gap: spacing.sm }}>
-        <Pressable accessibilityRole="button" accessibilityLabel={t.profile} onPress={onProfile} style={[round, { backgroundColor: colors.sun, borderWidth: 3, borderColor: white, overflow: 'hidden' }]}>
-          <Svg width={34} height={34} viewBox="0 0 34 34" aria-hidden>
+      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
+        <Pressable accessibilityRole="button" accessibilityLabel={t.profile} hitSlop={6} onPress={onProfile} style={[round, { backgroundColor: colors.sun, borderWidth: 3, borderColor: white, overflow: 'hidden' }]}>
+          <Svg width={30} height={30} viewBox="0 0 34 34" aria-hidden>
             <Circle cx={17} cy={12} r={7} fill={colors.onAccent} />
             <Path d="M4 34c0-8 6-12 13-12s13 4 13 12z" fill={colors.violet} />
           </Svg>
         </Pressable>
-        <View style={{ flex: 1 }}>
-          <Text variant="caption" style={{ color: white }}>{`${WEEKDAY_LABELS[chips.find((c) => c.today)?.day ?? 'mon']}, ${now.getDate()} ${MONTHS[now.getMonth()]}`}</Text>
-          <Text variant="title" accessibilityRole="header" aria-level={1} numberOfLines={1} style={{ color: white }}>{first ? t.hello(first) : t.helloFallback}</Text>
+        <View style={{ flex: 1, minWidth: 0 }}>
+          <Text variant="caption" numberOfLines={1} style={{ color: white }}>{`${WEEKDAY_LABELS[chips.find((c) => c.today)?.day ?? 'mon']}, ${now.getDate()} ${MONTHS[now.getMonth()]}`}</Text>
+          <Text accessibilityRole="header" aria-level={1} numberOfLines={1} style={{ fontFamily: fonts.title, fontSize: 22, lineHeight: 26, color: white }}>{first ? t.hello(first) : t.helloFallback}</Text>
         </View>
         {onChat ? (
-          <Pressable accessibilityRole="button" accessibilityLabel={en.chat.todayButton} onPress={onChat} style={[round, { backgroundColor: colors.headButton }]}>
-            <Icon name="chatbubble-ellipses-outline" size={20} color={white} />
+          <Pressable accessibilityRole="button" accessibilityLabel={en.chat.todayButton} hitSlop={6} onPress={onChat} style={[round, { backgroundColor: colors.headButton }]}>
+            <Icon name="chatbubble-ellipses-outline" size={18} color={white} />
           </Pressable>
         ) : null}
         {onNotifications ? (
-          <Pressable accessibilityRole="button" accessibilityLabel={en.home.notifications.title} onPress={onNotifications} style={[round, { backgroundColor: colors.headButton }]}>
-            <Icon name="notifications-outline" size={20} color={white} />
+          <Pressable accessibilityRole="button" accessibilityLabel={en.home.notifications.title} hitSlop={6} onPress={onNotifications} style={[round, { backgroundColor: colors.headButton }]}>
+            <Icon name="notifications-outline" size={18} color={white} />
             {hasUnread ? (
               <View
                 aria-hidden
-                style={{ position: 'absolute', top: 9, right: 10, width: 10, height: 10, borderRadius: 5, backgroundColor: colors.coral, borderWidth: 2, borderColor: colors.headButton }}
+                style={{ position: 'absolute', top: 6, right: 7, width: 10, height: 10, borderRadius: 5, backgroundColor: colors.coral, borderWidth: 2, borderColor: colors.headButton }}
               />
             ) : null}
           </Pressable>
         ) : null}
         {onSettings ? (
-          <Pressable accessibilityRole="button" accessibilityLabel={en.home.tabs.settings} onPress={onSettings} style={[round, { backgroundColor: colors.headButton }]}>
-            <Icon name="settings-outline" size={20} color={white} />
+          <Pressable accessibilityRole="button" accessibilityLabel={en.home.tabs.settings} hitSlop={6} onPress={onSettings} style={[round, { backgroundColor: colors.headButton }]}>
+            <Icon name="settings-outline" size={18} color={white} />
           </Pressable>
         ) : null}
-        <View accessible accessibilityRole="text" accessibilityLabel={t.streak(streak)} style={{ flexDirection: 'row', alignItems: 'center', gap: spacing.xs, height: 40, paddingHorizontal: spacing.md, borderRadius: 20, backgroundColor: colors.card }}>
-          <Icon name="flame" size={18} color={streak > 0 ? colors.coralDeep : colors.muted} />
+        <View accessible accessibilityRole="text" accessibilityLabel={t.streak(streak)} style={{ flexDirection: 'row', alignItems: 'center', gap: spacing.xs, height: 36, paddingHorizontal: 10, borderRadius: 18, backgroundColor: colors.card }}>
+          <Icon name="flame" size={16} color={streak > 0 ? colors.coralDeep : colors.muted} />
           <Text variant="bodyStrong" aria-hidden>{String(streak)}</Text>
         </View>
       </View>
