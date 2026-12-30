@@ -20,10 +20,14 @@ interface Props {
   onProfile: () => void;
   /** Settings has no tab on a phone, so it opens from here; wider windows have it in the sidebar. */
   onSettings?: () => void;
+  /** Opens the notifications inbox; renders the bell on the right when given. */
+  onNotifications?: () => void;
+  /** Shows the coral dot on the bell when there is at least one unread notification. */
+  hasUnread?: boolean;
 }
 
 /** The violet top of Today: avatar, date and name, streak and the week. */
-export function TodayHeader({ name, now, streak, chips, dates, dayLabels, onProfile, onSettings }: Props) {
+export function TodayHeader({ name, now, streak, chips, dates, dayLabels, onProfile, onSettings, onNotifications, hasUnread = false }: Props) {
   const { colors, radius, spacing } = useTheme();
   const bp = useBreakpoint();
   const t = en.home.header;
@@ -52,6 +56,17 @@ export function TodayHeader({ name, now, streak, chips, dates, dayLabels, onProf
           <Text variant="caption" style={{ color: white }}>{`${WEEKDAY_LABELS[chips.find((c) => c.today)?.day ?? 'mon']}, ${now.getDate()} ${MONTHS[now.getMonth()]}`}</Text>
           <Text variant="title" accessibilityRole="header" aria-level={1} numberOfLines={1} style={{ color: white }}>{first ? t.hello(first) : t.helloFallback}</Text>
         </View>
+        {onNotifications ? (
+          <Pressable accessibilityRole="button" accessibilityLabel={en.home.notifications.title} onPress={onNotifications} style={[round, { backgroundColor: colors.headButton }]}>
+            <Icon name="notifications-outline" size={20} color={white} />
+            {hasUnread ? (
+              <View
+                aria-hidden
+                style={{ position: 'absolute', top: 9, right: 10, width: 10, height: 10, borderRadius: 5, backgroundColor: colors.coral, borderWidth: 2, borderColor: colors.headButton }}
+              />
+            ) : null}
+          </Pressable>
+        ) : null}
         {onSettings ? (
           <Pressable accessibilityRole="button" accessibilityLabel={en.home.tabs.settings} onPress={onSettings} style={[round, { backgroundColor: colors.headButton }]}>
             <Icon name="settings-outline" size={20} color={white} />

@@ -20,6 +20,7 @@ import { shortDayName } from '../../../src/home/dayName';
 import { TodayHeader } from '../../../src/home/TodayHeader';
 import { type TodayRing, TodayRings } from '../../../src/home/TodayRings';
 import { fetchWaterToday } from '../../../src/quicklog/api';
+import { hasUnreadNotifications } from '../../../src/notifications/api';
 import { WATER_GOAL_ML, litres } from '../../../src/quicklog/logic';
 import { fetchFinishedSessions } from '../../../src/progress/api';
 import { cancelQueuedSwap } from '../../../src/plan/mealSwapQueue';
@@ -56,6 +57,7 @@ function Today({ data }: { data: PlanData }) {
   const [eaten, setEaten] = useState<number[]>([]);
   const [sessions, setSessions] = useState<string[]>([]);
   const [waterMl, setWaterMl] = useState<number | null>(null);
+  const [hasUnread, setHasUnread] = useState(false);
   const [showExercises, setShowExercises] = useState(false);
   const weekStart = weekStartKey(now);
   const [weekPlan, setWeekPlan] = useState<WeekPlan>(() => parseWeekPlan(data.weekPlan, weekStart));
@@ -67,7 +69,9 @@ function Today({ data }: { data: PlanData }) {
   useFocusEffect(
     useCallback(() => {
       void fetchWaterToday().then(setWaterMl).catch(() => undefined);
-    }, []),
+      if (user) void hasUnreadNotifications().then(setHasUnread).catch(() => undefined);
+      else setHasUnread(false);
+    }, [user]),
   );
   useEffect(() => {
     void loadEaten(day).then(setEaten);
@@ -208,6 +212,8 @@ function Today({ data }: { data: PlanData }) {
         dates={dates}
         dayLabels={dayLabels}
         onProfile={() => router.push('/profile')}
+        onNotifications={() => router.push('/notifications')}
+        hasUnread={hasUnread}
         // Settings has no tab on a phone: it opens from here. Wider windows list it in the sidebar.
         onSettings={compact ? () => router.push('/settings') : undefined}
       />
