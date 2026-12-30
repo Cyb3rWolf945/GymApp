@@ -2,11 +2,13 @@ import { trackEvent } from '../../src/analytics/track';
 import { useEffect, useMemo, useState } from 'react';
 import { View } from 'react-native';
 import { Redirect, useRouter } from 'expo-router';
-import { firstBarbellCompound, formatRest, nextPosition, platesPerSide, prefillSet, setLine, toUnit, warmupSets, canLogSet } from '@gymapp/shared';
+import { coachReaction, firstBarbellCompound, formatRest, isRecordSet, nextPosition, platesPerSide, prefillSet, setLine, toUnit, warmupSets, canLogSet } from '@gymapp/shared';
+import { useCoach } from '../../src/coach/useCoach';
 import { en } from '../../src/copy/en';
 import { useBreakpoint, useTheme } from '../../src/theme';
 import { BottomSheet, Button, Card, ChipGroup, Screen, Stepper, Text } from '../../src/ui';
 import { PageTour } from '../../src/tour/PageTour';
+import { CoachCard } from '../../src/workout/CoachCard';
 import { RestRing } from '../../src/workout/RestRing';
 import { usePlateConfig } from '../../src/workout/plateSettings';
 import { SetRow } from '../../src/workout/SetRow';
@@ -19,7 +21,10 @@ const RPE_OPTIONS = ['6', '7', '8', '9', '10'].map((v) => ({ value: v, label: v 
 export default function WorkoutScreen() {
   const { active, hydrated, logSet, undoLast, finish } = useWorkout();
   const router = useRouter();
-  const { spacing } = useTheme();
+  const { colors, spacing } = useTheme();
+  const coach = useCoach();
+  // The set just logged: the coach talks about it until the numbers for the next one are changed.
+  const [justLogged, setJustLogged] = useState<{ slug: string; weightKg: number; reps: number; next: number; record: boolean } | null>(null);
   const wide = useBreakpoint() === 'expanded';
   const { config: plateCfg } = usePlateConfig();
   const [platesOpen, setPlatesOpen] = useState(false);
@@ -75,19 +80,49 @@ export default function WorkoutScreen() {
     router.replace('/workout-summary');
   };
 
+  const logWork = (set: { slug: string; weightKg: number; reps: number; rpe?: number }) => {
+    if (!pos || !exercise) return;
+    const done = [...active.logged.filter((l) => l.slug === set.slug && !l.warmup), set];
+    setJustLogged({ ...set, next: pos.set + 2, record: isRecordSet(done, active.previousBest[set.slug]) });
+    logSet(set);
+  };
+  // After the last set of an exercise the screen is already on the next one: the coach still talks about the finished one.
+  const finished = justLogged && exercise && justLogged.slug !== exercise.slug ? active.planned.find((p) => p.slug === justLogged.slug) : undefined;
+  const about = finished ?? exercise;
+  const reaction =
+    about && pos
+      ? coachReaction({
+          target: about,
+          set: justLogged && justLogged.slug === about.slug ? justLogged.next : pos.set + 1,
+          last: active.lastWorkout[about.slug],
+          kg: weight,
+          reps,
+          logged: justLogged && justLogged.slug === about.slug ? justLogged : null,
+          record: justLogged?.record,
+          say: en.coach.reactions[coach.style],
+        })
+      : null;
+  const exerciseNo = exercise ? active.planned.findIndex((p) => p.slug === exercise.slug) : active.planned.length - 1;
+
   return (
     <Screen variant={wide ? 'dashboard' : 'reading'}>
         <PageTour page="workout" />
-        <Text variant="small" tone="muted">{active.dayName}</Text>
+        <View style={{ gap: spacing.xs }}>
+          <Text variant="small" tone="muted">{t.progress(active.dayName, exerciseNo + 1, active.planned.length)}</Text>
+          <View aria-hidden style={{ flexDirection: 'row', gap: spacing.xs }}>
+            {active.planned.map((p, i) => (
+              <View key={p.slug} style={{ flex: 1, height: 8, borderRadius: 4, backgroundColor: i < exerciseNo || !exercise ? colors.lime : i === exerciseNo ? colors.violet : colors.track }} />
+            ))}
+          </View>
+        </View>
 
         {/* On wide screens: the set and rest-timer panel on the left, the logged sets on the right. */}
         <View style={{ flexDirection: wide ? 'row' : 'column', alignItems: 'flex-start', gap: spacing.xl }}>
         <View style={{ flex: wide ? 1 : undefined, width: wide ? undefined : '100%', gap: spacing.xl }}>
         {exercise && pos ? (
           <>
-            <Text variant="display">{exercise.name}</Text>
-            {/* Opens the exercise page on top of the workout: the set in progress and the rest timer stay as they are. */}
-            <Button label={t.info} variant="ghost" onPress={() => router.push({ pathname: '/exercise/[slug]', params: { slug: exercise.slug } })} />
+            {/* "Exercise info" opens on top of the workout: the set in progress and the rest timer stay as they are. */}
+            {reaction ? <CoachCard kind={coach.kind} slug={exercise.slug} name={exercise.name} mood={reaction.mood} line={reaction.line} onInfo={() => router.push({ pathname: '/exercise/[slug]', params: { slug: exercise.slug } })} /> : null}
             <Text variant="bodyStrong" accessibilityLiveRegion="polite">
               {setLine(pos.set + 1, exercise.sets, weight, reps)}
               {resting ? ` · ${t.rest(formatRest(restLeft))}` : ''}
@@ -115,9 +150,9 @@ export default function WorkoutScreen() {
             ) : null}
 
             <Card style={{ gap: spacing.lg }}>
-              <Stepper wheel label={t.weight} value={weight} step={2.5} format={(v) => `${v} kg`} onChange={setWeight} />
+              <Stepper wheel label={t.weight} value={weight} step={2.5} format={(v) => `${v} kg`} onChange={(v) => { setJustLogged(null); setWeight(v); }} />
               {weight > 0 ? <Button label={t.plates.open(toUnit(weight, plateCfg.unit), plateCfg.unit)} variant="ghost" onPress={() => setPlatesOpen(true)} /> : null}
-              <Stepper wheel label={t.reps} value={reps} step={1} min={1} max={100} onChange={setReps} />
+              <Stepper wheel label={t.reps} value={reps} step={1} min={1} max={100} onChange={(v) => { setJustLogged(null); setReps(v); }} />
               <View style={{ gap: spacing.sm }}>
                 <Text variant="small" tone="muted">{t.effort}</Text>
                 <ChipGroup options={RPE_OPTIONS} value={rpe} onChange={setRpe} />
@@ -125,9 +160,9 @@ export default function WorkoutScreen() {
             </Card>
 
             <Button
-              label={t.logSet}
+              label={t.logSetLine(pos.set + 1, weight, reps)}
               disabled={!canLogSet(weight, exercise.bodyweight)}
-              onPress={() => logSet({ slug: exercise.slug, weightKg: weight, reps, rpe: rpe[0] ? Number(rpe[0]) : undefined })}
+              onPress={() => logWork({ slug: exercise.slug, weightKg: weight, reps, rpe: rpe[0] ? Number(rpe[0]) : undefined })}
             />
             {!canLogSet(weight, exercise.bodyweight) ? <Text variant="small" tone="muted">{t.setWeightHint}</Text> : null}
             {resting ? <Button label={t.skipRest} variant="secondary" onPress={() => setRestSkipped(true)} /> : null}
@@ -154,7 +189,7 @@ export default function WorkoutScreen() {
                 warmup={s.warmup}
               />
             ))}
-            <Button label={t.undo} variant="ghost" onPress={undoLast} />
+            <Button label={t.undo} variant="ghost" onPress={() => { setJustLogged(null); undoLast(); }} />
           </Card>
           </View>
         ) : null}

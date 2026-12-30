@@ -1,6 +1,6 @@
 import { expect, test } from '@playwright/test';
 import { en } from '../../mobile/src/copy/en';
-import { button, shown, signedInWithPlan } from '../support/app';
+import { button, shown, signedInWithPlan, logSetButton } from '../support/app';
 
 test('workout logging: start, log sets, finish, see the summary', async ({ page }) => {
   const backend = await signedInWithPlan(page);
@@ -11,7 +11,7 @@ test('workout logging: start, log sets, finish, see the summary', async ({ page 
 
   for (let i = 0; i < 2; i++) {
     if (i === 0) await button(page, 'Increase Weight').click(); // a set needs a weight first
-    await button(page, en.workout.logSet).click();
+    await logSetButton(page).click();
     // After a set the rest timer shows; skip it to log the next one.
     const skip = button(page, en.workout.skipRest);
     if (await skip.isVisible().catch(() => false)) await skip.click();

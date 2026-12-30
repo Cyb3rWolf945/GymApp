@@ -1,6 +1,6 @@
 import { expect, test } from '@playwright/test';
 import { en } from '../../mobile/src/copy/en';
-import { button, shown, signedInWithPlan } from '../support/app';
+import { button, shown, signedInWithPlan, logSetButton } from '../support/app';
 
 test('Today leads with a hero card for the workout, and Start still starts it', async ({ page }) => {
   await signedInWithPlan(page);
@@ -22,7 +22,7 @@ test('after a set, the rest timer is a ring with the time left; skipping removes
   await expect(shown(page, 'Barbell bench press', false)).toBeVisible();
   await expect(page.getByTestId('rest-ring')).toHaveCount(0); // nothing to rest from yet
   await button(page, 'Increase Weight').click(); // a set needs a weight first
-  await button(page, en.workout.logSet).click();
+  await logSetButton(page).click();
   const ring = page.getByTestId('rest-ring');
   await expect(ring).toBeVisible();
   await expect(ring).toContainText(/^\d+:\d{2}$/);
@@ -35,7 +35,7 @@ test('the log button is disabled with a hint until a weight is set', async ({ pa
   await signedInWithPlan(page);
   await button(page, en.home.startWorkout).click();
   await expect(page).toHaveURL(/\/workout/);
-  const log = button(page, en.workout.logSet);
+  const log = logSetButton(page);
   await expect(log).toBeDisabled();
   await expect(shown(page, en.workout.setWeightHint)).toBeVisible();
   await button(page, 'Increase Weight').click();

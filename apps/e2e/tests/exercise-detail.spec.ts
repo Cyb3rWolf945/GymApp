@@ -1,6 +1,6 @@
 import { expect, test } from '@playwright/test';
 import { en } from '../../mobile/src/copy/en';
-import { FIXED_NOW, button, shown, signedInWithPlan } from '../support/app';
+import { FIXED_NOW, button, shown, signedInWithPlan, logSetButton } from '../support/app';
 
 const x = en.exercise;
 
@@ -89,7 +89,7 @@ test('it opens from Today, from Personal records, and from the workout without l
   await button(page, en.home.startWorkout).click();
   await expect(page).toHaveURL(/\/workout/);
   await button(page, 'Increase Weight').click(); // a set needs a weight before it can be logged
-  await button(page, en.workout.logSet).click();
+  await logSetButton(page).click();
   const skip = button(page, en.workout.skipRest);
   if (await skip.isVisible().catch(() => false)) await skip.click();
   const line = page.getByText(/^Set 2 of 3/).filter({ visible: true }).first();
