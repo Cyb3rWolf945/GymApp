@@ -1,9 +1,10 @@
 import { useEffect, useMemo, useState } from 'react';
 import { useRouter } from 'expo-router';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { View } from 'react-native';
+import { Pressable, View } from 'react-native';
+import Svg, { Circle } from 'react-native-svg';
 import {
-  NutritionPlanSchema, type DayTypeFilter, filterWeekdaysByDayType, baseSlug, mealKind, WEEKDAYS, WEEKDAY_LABELS, WorkoutPlanSchema, type MealOption, nutritionDayTotals, trainingWeekdays, usedStarterPlan } from '@gymapp/shared';
+  NutritionPlanSchema, type DayTypeFilter, filterWeekdaysByDayType, baseSlug, mealKind, WEEKDAYS, WEEKDAY_LABELS, WorkoutPlanSchema, type MealOption, nutritionDayTotals, trainingWeekdays, usedStarterPlan, weekdayOf } from '@gymapp/shared';
 import { useAuth } from '../../../src/auth/AuthProvider';
 import { FocusFade } from '../../../src/motion';
 import { en } from '../../../src/copy/en';
@@ -16,7 +17,8 @@ import { type OptionSources, newRowId, refreshRecipeLibrary, slotOptions, useOpt
 import { trackEvent } from '../../../src/analytics/track';
 import { StarterPlanNote } from '../../../src/plan/StarterPlanNote';
 import { useTheme } from '../../../src/theme';
-import { BottomSheet, Button, Card, EmptyState, FoodArt, IconAction, InlineSkeleton, ListItem, MacroKey, MacroRing, ResponsiveGrid, Icon, PageHeader, Screen, ScreenSkeleton, SegmentedControl, Text, TextField, useToast } from '../../../src/ui';
+import { BottomSheet, Button, Card, EmptyState, FoodArt, InlineSkeleton, ListItem, MacroKey, MacroRing, ResponsiveGrid, Icon, Screen, ScreenSkeleton, SegmentedControl, Text, TextField, useToast } from '../../../src/ui';
+import { solidShadow } from '../../../src/theme';
 
 const t = en.home;
 const n = en.nutrition;
@@ -33,6 +35,7 @@ interface Target {
 
 function Nutrition({ data }: { data: PlanData }) {
   const { colors, radius, spacing } = useTheme();
+  const slotTints: Record<string, string> = { breakfast: colors.sunTint, snack: colors.coralTint, lunch: colors.skyTint, dinner: colors.violetTint, other: colors.tealTint };
   const { user } = useAuth();
   const { reload } = usePlanData();
   const router = useRouter();
@@ -54,6 +57,7 @@ function Nutrition({ data }: { data: PlanData }) {
     void fetchAccess('nutrition').then(setEntitled, () => setEntitled(false));
   }, [user]);
 
+  const [eaten, setEaten] = useState<Record<string, boolean>>({});
   const [target, setTarget] = useState<Target | null>(null);
   const [editing, setEditing] = useState<IngredientTarget | null>(null);
   const [options, setOptions] = useState<MealOption[] | null>(null);
@@ -131,6 +135,29 @@ function Nutrition({ data }: { data: PlanData }) {
     toast.show(n.portionsDone(next), 'success');
     if (outcome === 'saved') reload();
   };
+  const todayWeekday = weekdayOf(new Date());
+  const todayDi = dayFor(todayWeekday);
+  const todayDay = plan?.days[todayDi];
+  const todayTotals = todayDay ? nutritionDayTotals(todayDay, bySlug) : null;
+  const todayTargets = todayDay ? (data.targets?.[todayDay.dayType] ?? null) : null;
+  const eatenKcal = todayDay
+    ? todayDay.meals.reduce((sum, m, j) => (eaten[`${todayWeekday}-${todayDi}-${j}`] ? sum + (bySlug.get(m.recipeSlug)?.kcal ?? 0) * m.portions : sum), 0)
+    : 0;
+  const leftKcal = Math.max(0, Math.round((todayTargets?.kcal ?? todayTotals?.kcal ?? 0) - Math.round(eatenKcal)));
+  const eatenProtein = todayDay
+    ? todayDay.meals.reduce((sum, m, j) => (eaten[`${todayWeekday}-${todayDi}-${j}`] ? sum + (bySlug.get(m.recipeSlug)?.protein_g ?? 0) * m.portions : sum), 0)
+    : 0;
+  const eatenCarbs = todayDay
+    ? todayDay.meals.reduce((sum, m, j) => (eaten[`${todayWeekday}-${todayDi}-${j}`] ? sum + (bySlug.get(m.recipeSlug)?.carbs_g ?? 0) * m.portions : sum), 0)
+    : 0;
+  const eatenFat = todayDay
+    ? todayDay.meals.reduce((sum, m, j) => (eaten[`${todayWeekday}-${todayDi}-${j}`] ? sum + (bySlug.get(m.recipeSlug)?.fat_g ?? 0) * m.portions : sum), 0)
+    : 0;
+  const toggleEaten = (key: string, slot: string) => {
+    const next = !eaten[key];
+    setEaten((prev) => ({ ...prev, [key]: next }));
+    if (next) toast.show(n.eatenDone(slot), 'success');
+  };
   const openSwap = async (tg: Target) => {
     setTarget(tg);
     setOptions(null);
@@ -155,12 +182,121 @@ function Nutrition({ data }: { data: PlanData }) {
 
   return (
     <Screen variant="dashboard" onRefresh={reload}>
-        <PageHeader title={t.nutritionTitle}  />
+        <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: spacing.md }}>
+          <Text accessibilityRole="header" aria-level={1} style={{ fontSize: 30, lineHeight: 36, fontFamily: 'Nunito_900Black', color: colors.ink }}>{t.nutritionTitle}</Text>
+          {plan ? (
+            <Pressable
+              accessibilityRole="button"
+              accessibilityLabel={en.food.scanFood}
+              onPress={() => router.push('/scan-photo')}
+              style={[{
+                height: 46, paddingHorizontal: 16, borderRadius: 16, backgroundColor: colors.tealTint,
+                flexDirection: 'row', alignItems: 'center', gap: 8,
+              }, solidShadow(colors.tealShadow, 4)]}
+            >
+              <Icon name="scan" size={18} color={colors.success} />
+              <Text style={{ fontSize: 15, fontFamily: 'Nunito_900Black', color: colors.onTealTint }}>{en.food.scanFood}</Text>
+            </Pressable>
+          ) : null}
+        </View>
+        {plan && todayDay && todayTotals ? (
+          <View style={[{
+            backgroundColor: colors.teal, borderRadius: 28, padding: 18, gap: 14, overflow: 'hidden',
+          }, solidShadow(colors.tealDeep, 6)]}>
+            <View style={{ position: 'absolute', right: -40, top: -50, width: 160, height: 160 }} accessible={false} pointerEvents="none">
+              <Svg width={160} height={160} viewBox="0 0 160 160" aria-hidden>
+                <Circle cx={80} cy={80} r={76} fill={colors.tealTint} opacity={0.35} />
+              </Svg>
+            </View>
+            <View style={{ flexDirection: 'row', alignItems: 'flex-end', justifyContent: 'space-between', gap: spacing.sm }}>
+              <View style={{ flexDirection: 'column' }}>
+                <Text style={{ fontSize: 13, fontFamily: 'Nunito_800ExtraBold', color: colors.onTeal }}>{n.heroLeft}</Text>
+                <Text style={{ fontSize: 44, lineHeight: 44, fontFamily: 'Nunito_900Black', color: colors.onTeal }}>{leftKcal.toLocaleString('en-US')}</Text>
+                <Text style={{ fontSize: 13, fontFamily: 'Nunito_800ExtraBold', color: colors.onTeal }}>kcal of {Math.round(todayTargets?.kcal ?? todayTotals.kcal).toLocaleString('en-US')}</Text>
+              </View>
+              <View style={{ paddingHorizontal: 12, paddingVertical: 6, borderRadius: 12, backgroundColor: colors.card }}>
+                <Text style={{ fontSize: 13, fontFamily: 'Nunito_900Black', color: colors.tealDeep }}>{t.dayType[todayDay.dayType]}</Text>
+              </View>
+            </View>
+            <View style={{ flexDirection: 'row', gap: 10 }}>
+              {([
+                { name: n.macros.protein, val: `${Math.round(eatenProtein)} g`, eaten: eatenProtein, target: todayTargets?.proteinG ?? todayTotals.proteinG, color: colors.violet },
+                { name: n.macros.carbs, val: `${Math.round(eatenCarbs)} g`, eaten: eatenCarbs, target: todayTargets?.carbsG ?? todayTotals.carbsG, color: colors.sun },
+                { name: n.macros.fat, val: `${Math.round(eatenFat)} g`, eaten: eatenFat, target: todayTargets?.fatG ?? todayTotals.fatG, color: colors.coral },
+              ]).map((m) => (
+                <View key={m.name} style={{ flex: 1, backgroundColor: colors.card, borderRadius: 16, padding: 10, gap: 6 }}>
+                  <Text style={{ fontSize: 12, fontFamily: 'Nunito_800ExtraBold', color: colors.muted }}>{m.name}</Text>
+                  <Text style={{ fontSize: 16, fontFamily: 'Nunito_900Black', color: colors.ink }}>{m.val}</Text>
+                  <View style={{ height: 8, borderRadius: 4, backgroundColor: colors.track, overflow: 'hidden' }}>
+                    <View style={{ height: 8, borderRadius: 4, width: `${Math.min(100, Math.round((m.eaten / Math.max(1, m.target)) * 100))}%`, backgroundColor: m.color }} />
+                  </View>
+                </View>
+              ))}
+            </View>
+          </View>
+        ) : null}
+        {plan && todayDay ? (
+          <>
+            <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'baseline' }}>
+              <Text accessibilityRole="header" aria-level={2} style={{ fontSize: 19, fontFamily: 'Nunito_900Black', color: colors.ink }}>{n.yourMeals}</Text>
+              <Pressable accessibilityRole="button" accessibilityLabel={n.shoppingList} onPress={() => router.push('/shopping')} hitSlop={8}>
+                <Text style={{ fontSize: 14, fontFamily: 'Nunito_800ExtraBold', color: colors.tint }}>{n.shoppingLink}</Text>
+              </Pressable>
+            </View>
+            <View style={{ gap: 10 }}>
+              {todayDay.meals.map((m, j) => {
+                const r = bySlug.get(m.recipeSlug);
+                const kind = mealKind(m.name);
+                const key = `${todayWeekday}-${todayDi}-${j}`;
+                const isEaten = !!eaten[key];
+                const slotName = m.name.split('·')[0].trim();
+                return (
+                  <View key={`${m.name}-${j}`} style={[{ flexDirection: 'row', alignItems: 'center', gap: 10, backgroundColor: colors.card, borderRadius: 22, padding: 10 }, solidShadow(colors.cardShadow, 5)]}>
+                    <View style={{ width: 50, height: 50, borderRadius: 16, backgroundColor: slotTints[kind], alignItems: 'center', justifyContent: 'center' }}>
+                      <FoodArt kind={kind} name={r?.name ?? m.recipeSlug} size={46} />
+                    </View>
+                    <Pressable
+                      accessibilityRole="button"
+                      accessibilityLabel={r?.name ?? m.recipeSlug}
+                      onPress={() => router.push({ pathname: '/recipe/[slug]', params: { slug: baseSlug(m.recipeSlug), portions: String(m.portions), meal: m.name } })}
+                      style={{ flex: 1, minWidth: 0, gap: 2 }}
+                    >
+                      <Text style={{ fontSize: 12, fontFamily: 'Nunito_800ExtraBold', color: colors.muted }}>{m.name}</Text>
+                      <Text numberOfLines={1} style={{ fontSize: 15, fontFamily: 'Nunito_900Black', color: isEaten ? colors.muted : colors.ink, textDecorationLine: isEaten ? 'line-through' : 'none' }}>{r?.name ?? m.recipeSlug}</Text>
+                      <Text style={{ fontSize: 12, fontFamily: 'Nunito_700Bold', color: colors.muted }}>{Math.round((r?.kcal ?? 0) * m.portions)} kcal · {Math.round((r?.protein_g ?? 0) * m.portions)} g protein</Text>
+                    </Pressable>
+                    <Pressable
+                      accessibilityRole="button"
+                      accessibilityLabel={n.swapMeal}
+                      onPress={() => void openSwap({ dayIndex: todayDi, mealIndex: j, slug: m.recipeSlug, name: r?.name ?? m.recipeSlug, slot: m.name, portions: m.portions })}
+                      style={[{
+                        width: 44, height: 44, borderRadius: 14, backgroundColor: colors.violetTint, alignItems: 'center', justifyContent: 'center',
+                      }, solidShadow(colors.violetShadow, 4)]}
+                    >
+                      <Icon name="swap-horizontal-outline" size={20} color={colors.violetText} />
+                    </Pressable>
+                    <Pressable
+                      accessibilityRole="button"
+                      accessibilityLabel={isEaten ? n.eatenLabel(r?.name ?? m.recipeSlug) : n.markEaten(r?.name ?? m.recipeSlug)}
+                      onPress={() => toggleEaten(key, slotName)}
+                      style={[{
+                        width: 48, height: 48, borderRadius: 16, alignItems: 'center', justifyContent: 'center',
+                        backgroundColor: isEaten ? colors.lime : colors.card,
+                        borderWidth: isEaten ? 0 : 2.5,
+                        borderColor: colors.border,
+                      }, solidShadow(isEaten ? colors.limeShadow : colors.cardShadow, 4)]}
+                    >
+                      <Icon name="checkmark" size={22} color={isEaten ? colors.onAccent : colors.muted} />
+                    </Pressable>
+                  </View>
+                );
+              })}
+            </View>
+          </>
+        ) : null}
         {plan && usedStarterPlan(data.nutritionResult) ? <StarterPlanNote /> : null}
         {plan ? <Text tone="muted">{n.swapNote}</Text> : null}
-        {plan ? <View style={{ alignItems: 'flex-start' }}><IconAction icon="cart-outline" label={n.shoppingList} onPress={() => router.push('/shopping')} /></View> : null}
-        {plan ? <Button label={en.food.scanFood} variant="teal" onPress={() => router.push('/scan-photo')} /> : null}
-        {plan ? <Button label={en.food.logCta} variant="secondary" onPress={() => router.push('/food')} /> : null}
+        {plan ? <View style={{ alignItems: 'flex-start' }}><Button label={en.food.logCta} variant="secondary" onPress={() => router.push('/food')} /></View> : null}
         {plan ? <FoodPreferences onChange={() => setPrefsVersion((v) => v + 1)} /> : null}
         {plan ? (
           <SegmentedControl
