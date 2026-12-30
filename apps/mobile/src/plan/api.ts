@@ -243,6 +243,7 @@ export interface RecipeDetail {
   slug: string;
   name: string;
   instructions: string | null;
+  prep_minutes?: number | null;
   servings: number;
   kcal: number | null;
   protein_g: number | null;
@@ -255,7 +256,7 @@ export interface RecipeDetail {
 export async function fetchRecipeDetail(slug: string): Promise<RecipeDetail | null> {
   const { data, error } = await supabase
     .from('recipes')
-    .select('slug,name,instructions,servings,kcal,protein_g,carbs_g,fat_g,recipe_ingredients(grams,ingredients(name,allergens))')
+    .select('slug,name,instructions,prep_minutes,servings,kcal,protein_g,carbs_g,fat_g,recipe_ingredients(grams,ingredients(name,allergens))')
     .eq('slug', slug)
     .maybeSingle();
   if (error) throw error;
