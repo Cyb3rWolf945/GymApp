@@ -25,7 +25,7 @@ beforeAll(async () => {
 afterAll(() => db.close());
 
 const userTables = ['workout_plans','workout_days','planned_exercises','workout_sessions','set_logs',
-  'nutrition_plans','meals','shopping_list_items','body_metrics','profiles','entitlements','generation_jobs','memory_facts','plan_swaps','exercise_edits','meal_swaps','meal_ingredient_edits','food_preferences','meal_drafts','food_logs','water_logs','consent_records','push_tokens','weekly_checkins','community_reactions','community_reports','coach_messages'];
+  'nutrition_plans','meals','shopping_list_items','body_metrics','profiles','entitlements','generation_jobs','memory_facts','plan_swaps','exercise_edits','meal_swaps','meal_ingredient_edits','food_preferences','meal_drafts','food_logs','water_logs','consent_records','push_tokens','weekly_checkins','community_reactions','community_reports','notifications','coach_messages'];
 // Read by everyone signed in (community.test.ts covers who sees what).
 const sharedTables = ['community_posts'];
 const adminTables = ['ai_call_logs','guardrail_events','analytics_events','admins','admin_audit_log',
