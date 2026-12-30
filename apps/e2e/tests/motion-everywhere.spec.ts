@@ -22,8 +22,8 @@ test('with animations on: sign in, Today, Plan, Progress and the plan preview al
   await expect(shown(page, en.home.title)).toBeVisible();
   await expect(shown(page, en.home.startWorkout)).toBeVisible();
   await expect(shown(page, en.home.mealsTitle)).toBeVisible();
-  // The numbers count up and land on their final value.
-  await expect(shown(page, en.plan.preview.kcal)).toBeVisible();
+  // The day's rings arrive with their numbers.
+  await expect(page.getByRole('button', { name: /kcal eaten$/ }).filter({ visible: true }).first()).toBeVisible();
 
   // Plan: the day cards reveal.
   await tab(page, en.home.tabs.plan).click();

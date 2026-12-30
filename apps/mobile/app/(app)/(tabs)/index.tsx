@@ -94,7 +94,6 @@ function Today({ data }: { data: PlanData }) {
   const scheduleOn = useCallback((d: Date) => (d >= dates[0] ? week : schedule), [dates, week, schedule]);
   const streak = useMemo(() => streakDays(sessions, scheduleOn, now), [sessions, scheduleOn, now]);
   const dayLabels = Object.fromEntries(week.map((d, i) => [d, shortDayName(dayNames[i] ?? '')]));
-  // A workout done on a day it was not planned for still gets a mark, without a name.
   const missed = latestMissed(chips);
   const missedIndex = missed ? week.indexOf(missed) : -1;
   const moveDay = moveTarget(week, doneDays, now);
@@ -211,7 +210,6 @@ function Today({ data }: { data: PlanData }) {
       <PastDueBanner />
       <PlanOutdatedCard />
       <WeeklyChangesCard />
-      <WeeklyCheckinCard workoutDays={plannedDays} preferredDays={data.preferredDays} />
       {/* Workout and meals side by side from `medium` up, stacked on phones. */}
       <View style={{ flexDirection: wide ? 'row' : 'column', alignItems: 'flex-start', gap: spacing.xl }}>
         <View style={{ flex: wide ? 1 : undefined, width: wide ? undefined : '100%', gap: spacing.md }}>
@@ -262,6 +260,7 @@ function Today({ data }: { data: PlanData }) {
         ) : null}
         </Reveal>
         <TodayRings rings={rings} />
+        <WeeklyCheckinCard workoutDays={plannedDays} preferredDays={data.preferredDays} />
         </View>
 
         {meals && progress ? (
