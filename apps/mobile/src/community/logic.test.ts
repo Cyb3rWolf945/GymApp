@@ -119,11 +119,11 @@ describe('toggleReaction', () => {
 });
 
 describe('heroTokensForKind', () => {
-  it('maps each kind to its tinted hero card', () => {
-    expect(heroTokensForKind('record').bg).toBe('sunTint');
-    expect(heroTokensForKind('first').bg).toBe('tealTint');
-    expect(heroTokensForKind('comeback').bg).toBe('coralTint');
-    expect(heroTokensForKind('milestone').bg).toBe('violetTint');
+  it('maps each kind to its saturated hero card', () => {
+    expect(heroTokensForKind('record').bg).toBe('violet');
+    expect(heroTokensForKind('first').bg).toBe('teal');
+    expect(heroTokensForKind('comeback').bg).toBe('sun');
+    expect(heroTokensForKind('milestone').bg).toBe('coral');
   });
 });
 

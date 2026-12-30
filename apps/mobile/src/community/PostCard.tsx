@@ -2,7 +2,7 @@ import { useMemo, useRef, useState } from 'react';
 import { Animated, Pressable, View } from 'react-native';
 import { useHaptics, useReducedMotion } from '../motion';
 import { en } from '../copy/en';
-import { DEPTH, motion, solidShadow, useTheme } from '../theme';
+import { DEPTH, fonts, motion, solidShadow, useTheme } from '../theme';
 import { Card } from '../ui/Card';
 import { ContextMenuSheet } from '../ui/ContextMenu';
 import { Icon } from '../ui/Icon';
@@ -29,7 +29,7 @@ interface Props {
 const REACTION_ORDER: readonly ReactionKind[] = REACTION_KINDS;
 
 export function PostCard({ post, onReact, onReport }: Props) {
-  const { colors, radius, spacing, minTapTarget } = useTheme();
+  const { colors, radius, minTapTarget } = useTheme();
   const reduced = useReducedMotion();
   const haptics = useHaptics();
   const [menuVisible, setMenuVisible] = useState(false);
@@ -89,7 +89,7 @@ export function PostCard({ post, onReact, onReport }: Props) {
     <>
       <Pressable onLongPress={() => setMenuVisible(true)} accessibilityLabel={`${post.author} ${post.title}`} delayLongPress={350}>
         <Card style={{ padding: 0, overflow: 'hidden', gap: 0 }}>
-          <View style={{ flexDirection: 'row', alignItems: 'center', gap: spacing.sm, paddingHorizontal: spacing.md, paddingTop: spacing.sm }}>
+          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10, paddingHorizontal: 14, paddingTop: 12 }}>
             <View
               accessible={false}
               style={{
@@ -108,7 +108,7 @@ export function PostCard({ post, onReact, onReport }: Props) {
               {meta ? <Text variant="caption" tone="muted">{meta}</Text> : null}
             </View>
             {goalText ? (
-              <View style={{ paddingHorizontal: spacing.sm, paddingVertical: 4, borderRadius: radius.sm, backgroundColor: colors.violetTint }}>
+              <View style={{ paddingHorizontal: 9, paddingVertical: 4, borderRadius: 10, backgroundColor: colors.violetTint }}>
                 <Text variant="caption" style={{ color: colors.violetText }}>{goalText}</Text>
               </View>
             ) : null}
@@ -124,37 +124,37 @@ export function PostCard({ post, onReact, onReport }: Props) {
 
           <View
             style={{
-              marginHorizontal: spacing.md,
-              marginTop: spacing.sm,
+              marginHorizontal: 14,
+              marginTop: 10,
               flexDirection: 'row',
               alignItems: 'center',
-              gap: spacing.md,
-              paddingVertical: spacing.md,
-              paddingLeft: spacing.sm,
-              paddingRight: spacing.md,
-              borderRadius: radius.lg,
+              gap: 12,
+              paddingVertical: 12,
+              paddingLeft: 8,
+              paddingRight: 14,
+              borderRadius: 20,
               backgroundColor: bgColor,
             }}
           >
             <Mascot kind={post.coachKind} mood="cheer" size={64} decorative />
             <View style={{ flex: 1, gap: 2 }}>
-              <Text variant="caption" style={{ color: kickerColor, textTransform: 'uppercase', letterSpacing: 0.5 }}>
+              <Text variant="caption" style={{ color: kickerColor, textTransform: 'uppercase', letterSpacing: 0.5, opacity: 0.85 }}>
                 {en.community.kinds[post.kind]}
               </Text>
-              <Text variant="title" style={{ color: textColor }}>{post.title}</Text>
+              <Text variant="title" style={{ color: textColor, fontSize: 22, lineHeight: 24 }}>{post.title}</Text>
               {post.detail ? (
-                <Text variant="small" style={{ color: textColor, opacity: 0.85 }}>{post.detail}</Text>
+                <Text variant="small" style={{ color: textColor, opacity: 0.9 }}>{post.detail}</Text>
               ) : null}
             </View>
           </View>
 
           {post.text ? (
-            <Text variant="small" style={{ paddingHorizontal: spacing.md, paddingTop: spacing.sm, color: colors.label }}>
+            <Text variant="small" style={{ paddingHorizontal: 14, paddingTop: 10, color: colors.label }}>
               {post.text}
             </Text>
           ) : null}
 
-          <View style={{ flexDirection: 'row', gap: spacing.sm, paddingHorizontal: spacing.md, paddingVertical: spacing.sm }}>
+          <View style={{ flexDirection: 'row', gap: 8, paddingHorizontal: 14, paddingTop: 10, paddingBottom: 12 }}>
             {REACTION_ORDER.map((kind) => {
               const active = post.myReactions.includes(kind);
               const count = post.counts[kind];
@@ -162,14 +162,14 @@ export function PostCard({ post, onReact, onReport }: Props) {
               const palette =
                 kind === 'me_too'
                   ? active
-                    ? { bg: colors.violetDeep, fg: colors.onViolet, shadow: colors.violetShadow }
+                    ? { bg: colors.violetDeep, fg: colors.onViolet, shadow: colors.ink }
                     : { bg: colors.violetTint, fg: colors.violetText, shadow: colors.violetShadow }
                   : kind === 'inspired'
                     ? active
-                      ? { bg: colors.sun, fg: colors.onSun, shadow: colors.sunShadow }
+                      ? { bg: colors.sun, fg: colors.onSun, shadow: colors.ink }
                       : { bg: colors.sunTint, fg: colors.onSun, shadow: colors.sunShadow }
                     : active
-                      ? { bg: colors.tealDeep, fg: colors.onViolet, shadow: colors.tealShadow }
+                      ? { bg: colors.tealDeep, fg: colors.onViolet, shadow: colors.ink }
                       : { bg: colors.tealTint, fg: colors.onTealTint, shadow: colors.tealShadow };
               return (
                 <Animated.View key={kind} style={{ flex: 1, transform: [{ scale: pops[kind] }] }}>
@@ -181,18 +181,18 @@ export function PostCard({ post, onReact, onReport }: Props) {
                     accessibilityLabel={`${label} ${count}`}
                     style={[
                       {
-                        minHeight: minTapTarget - 4,
+                        minHeight: 40,
                         borderRadius: radius.sm,
                         alignItems: 'center',
                         justifyContent: 'center',
-                        paddingHorizontal: spacing.xs,
+                        paddingHorizontal: 8,
                         backgroundColor: palette.bg,
                       },
                       solidShadow(palette.shadow, DEPTH.small),
                     ]}
                   >
-                    <Text variant="caption" numberOfLines={1} style={{ color: palette.fg }}>
-                      {label} {count}
+                    <Text numberOfLines={1} style={{ color: palette.fg, fontFamily: fonts.title, fontSize: 13, lineHeight: 17, fontWeight: '900' }}>
+                      {label} <Text style={{ color: palette.fg, fontFamily: fonts.title, fontSize: 13, lineHeight: 17, fontWeight: '900', opacity: 0.75 }}>{count}</Text>
                     </Text>
                   </Pressable>
                 </Animated.View>

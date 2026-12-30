@@ -1,5 +1,5 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { Pressable, View } from 'react-native';
+import { useCallback, useEffect, useRef, useState } from 'react';
+import { Pressable, ScrollView, View } from 'react-native';
 import { useLocalSearchParams } from 'expo-router';
 import { en } from '../../src/copy/en';
 import { useCoach } from '../../src/coach/useCoach';
@@ -7,23 +7,23 @@ import { createCommunityPost, fetchCommunityFeed, fetchLatestWin, reportPost, se
 import { PostCard } from '../../src/community/PostCard';
 import { ShareWinSheet } from '../../src/community/ShareWinSheet';
 import { type CommunityPost, type FeedTab, FEED_TABS, toggleReaction, type ReactionKind, type ShareWin } from '../../src/community/logic';
-import { DEPTH, solidShadow, useTheme } from '../../src/theme';
+import { DEPTH, fonts, solidShadow, useTheme } from '../../src/theme';
 import { Button } from '../../src/ui/Button';
 import { Icon } from '../../src/ui/Icon';
 import { Mascot } from '../../src/ui/Mascot';
-import { PageHeader } from '../../src/ui/PageHeader';
 import { Screen } from '../../src/ui/Screen';
-import { SegmentedControl } from '../../src/ui/SegmentedControl';
 import { ScreenSkeleton } from '../../src/ui/Skeleton';
 import { Text } from '../../src/ui/Text';
 import { useToast } from '../../src/ui/Toast';
 import { selectLoadState } from '../../src/ui/logic';
+import { useScreenTitle } from '../../src/ui/screenTitle';
 
 export default function Community() {
-  const { colors, radius, spacing } = useTheme();
+  const { colors, radius, spacing, minTapTarget } = useTheme();
   const toast = useToast();
   const { kind: coachKind } = useCoach();
   const params = useLocalSearchParams<{ share?: string }>();
+  useScreenTitle(en.community.title);
 
   const [tab, setTab] = useState<FeedTab>('like_you');
   const [posts, setPosts] = useState<CommunityPost[]>([]);
@@ -130,37 +130,81 @@ export default function Community() {
     [load, tab, toast],
   );
 
-  const tabOptions = useMemo(
-    () => FEED_TABS.map((v) => ({ value: v, label: en.community.tabs[v] })),
-    [],
-  );
-
   const yourWinTitle = latestWin?.title ?? en.community.yourWinFallback;
 
   return (
-    <Screen onRefresh={onRefresh}>
-      <PageHeader title={en.community.title} />
+    <Screen onRefresh={onRefresh} style={{ paddingHorizontal: 20, paddingTop: spacing.sm, gap: spacing.md }}>
+      <View style={{ flexDirection: 'row', alignItems: 'center', gap: spacing.sm }}>
+        <Text variant="display" accessibilityRole="header" aria-level={1} style={{ flex: 1, fontSize: 30, lineHeight: 36 }}>{en.community.title}</Text>
+        <Pressable
+          onPress={() => {
+            setPostError('');
+            setSheetOpen(true);
+          }}
+          accessibilityRole="button"
+          accessibilityLabel={en.community.shareCta}
+          style={[
+            {
+              height: 44,
+              paddingHorizontal: 14,
+              borderRadius: radius.sm,
+              minHeight: minTapTarget,
+              alignItems: 'center',
+              justifyContent: 'center',
+              backgroundColor: colors.lime,
+            },
+            solidShadow(colors.limeShadow, DEPTH.button),
+          ]}
+        >
+          <Text style={{ color: colors.onAccent, fontFamily: fonts.title, fontSize: 14, lineHeight: 18, fontWeight: '900' }}>{en.community.shareCta}</Text>
+        </Pressable>
+      </View>
 
-      <Button
-        label={en.community.shareCta}
-        variant="primary"
-        size="medium"
-        onPress={() => {
-          setPostError('');
-          setSheetOpen(true);
-        }}
-      />
-
-      <SegmentedControl options={tabOptions} value={tab} onChange={setTab} label={en.community.tabsLabel} scrollable />
+      <ScrollView
+        horizontal
+        showsHorizontalScrollIndicator={false}
+        accessibilityRole="tablist"
+        accessibilityLabel={en.community.tabsLabel}
+        contentContainerStyle={{ flexDirection: 'row', gap: 8 }}
+      >
+        {FEED_TABS.map((value) => {
+          const selected = value === tab;
+          return (
+            <Pressable
+              key={value}
+              accessibilityRole="tab"
+              accessibilityLabel={en.community.tabs[value]}
+              accessibilityState={{ selected }}
+              aria-selected={selected}
+              onPress={() => setTab(value)}
+              style={[
+                {
+                  height: 40,
+                  paddingHorizontal: 14,
+                  borderRadius: radius.sm,
+                  alignItems: 'center',
+                  justifyContent: 'center',
+                  backgroundColor: selected ? colors.ink : colors.card,
+                },
+                solidShadow(selected ? colors.shadow.color : colors.cardShadow, DEPTH.small),
+              ]}
+            >
+              <Text numberOfLines={1} style={{ color: selected ? colors.onSpotlight : colors.label, fontFamily: fonts.title, fontSize: 13, lineHeight: 17, fontWeight: '900' }}>
+                {en.community.tabs[value]}
+              </Text>
+            </Pressable>
+          );
+        })}
+      </ScrollView>
 
       <View
         style={{
           flexDirection: 'row',
           alignItems: 'center',
-          gap: spacing.sm,
-          paddingVertical: spacing.xs,
-          paddingRight: spacing.md,
-          paddingLeft: spacing.xs,
+          gap: 10,
+          paddingVertical: 8,
+          paddingRight: 12,
+          paddingLeft: 4,
           borderRadius: radius.lg,
           backgroundColor: colors.violetTint,
         }}
@@ -207,8 +251,8 @@ export default function Community() {
 
       <View
         style={[
-          { flexDirection: 'row', alignItems: 'center', gap: spacing.sm, padding: spacing.md, borderRadius: radius.lg, backgroundColor: colors.spotlight },
-          solidShadow(colors.ink, DEPTH.small),
+          { flexDirection: 'row', alignItems: 'center', gap: spacing.md, padding: 14, borderRadius: 24, backgroundColor: colors.spotlight },
+          solidShadow(colors.cardShadow, DEPTH.small),
         ]}
       >
         <Mascot kind={coachKind} mood="cheer" size={62} decorative />
@@ -216,7 +260,7 @@ export default function Community() {
           <Text variant="caption" style={{ color: colors.lime, textTransform: 'uppercase', letterSpacing: 0.5 }}>
             {en.community.yourWinTitle}
           </Text>
-          <Text variant="heading" style={{ color: colors.onSpotlight }}>{yourWinTitle}</Text>
+          <Text style={{ color: colors.onSpotlight, fontFamily: fonts.title, fontSize: 17, lineHeight: 22, fontWeight: '900' }}>{yourWinTitle}</Text>
           <Text variant="caption" style={{ color: colors.spotlightMuted }}>{en.community.yourWinHint}</Text>
         </View>
         <Pressable
@@ -226,20 +270,24 @@ export default function Community() {
           }}
           accessibilityRole="button"
           accessibilityLabel={en.community.yourWinCta}
-          style={{
-            minHeight: 44,
-            paddingHorizontal: spacing.md,
-            borderRadius: radius.sm,
-            alignItems: 'center',
-            justifyContent: 'center',
-            backgroundColor: colors.lime,
-          }}
+          style={[
+            {
+              height: 44,
+              paddingHorizontal: 14,
+              borderRadius: radius.sm,
+              minHeight: minTapTarget,
+              alignItems: 'center',
+              justifyContent: 'center',
+              backgroundColor: colors.lime,
+            },
+            solidShadow(colors.limeShadow, DEPTH.button),
+          ]}
         >
-          <Text variant="small" style={{ color: colors.onAccent }}>{en.community.yourWinCta}</Text>
+          <Text style={{ color: colors.onAccent, fontFamily: fonts.title, fontSize: 14, lineHeight: 18, fontWeight: '900' }}>{en.community.yourWinCta}</Text>
         </Pressable>
       </View>
 
-      <View style={{ flexDirection: 'row', alignItems: 'center', gap: spacing.xs, paddingBottom: spacing.sm }}>
+      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6, paddingBottom: spacing.sm }}>
         <Icon name="lock-closed-outline" size={15} tone="muted" />
         <Text variant="caption" tone="muted" style={{ flex: 1 }}>{en.community.privacy}</Text>
       </View>
