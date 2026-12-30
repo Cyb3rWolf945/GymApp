@@ -21,9 +21,9 @@ test('exercise screen: steps, muscles, and your own history', async ({ page }) =
 
   await expect(shown(page, 'Barbell bench press')).toBeVisible();
   await expect(shown(page, x.equipment('barbell'))).toBeVisible();
-  // Steps come numbered from the catalog text (the app numbers them itself).
-  await expect(shown(page, '1. Lie on the bench with your eyes under the bar.')).toBeVisible();
-  await expect(shown(page, '3. Press it back up.')).toBeVisible();
+  // Steps come from the catalog text; the app numbers them.
+  await expect(shown(page, 'Lie on the bench with your eyes under the bar.')).toBeVisible();
+  await expect(shown(page, 'Press it back up.')).toBeVisible();
   // Muscles worked: a little body and their names.
   await openTab(page, x.tabs.muscles);
   await expect(page.getByRole('img', { name: /^Muscle map: Pectoralis major worked most/ }).filter({ visible: true })).toBeVisible();
@@ -103,7 +103,7 @@ test('it opens from Today, from Personal records, and from the workout without l
   await expect(line).toBeVisible();
   await button(page, en.workout.info).click();
   await expect(page).toHaveURL(/\/exercise\/barbell-bench-press/);
-  await button(page, en.common.back).click();
+  await page.getByTestId('nav-back').filter({ visible: true }).first().click();
   await expect(page).toHaveURL(/\/workout/);
   await expect(line).toBeVisible();
   expect(backend.writesTo('/workout_sessions').every((w) => !(w.body as { finished_at?: string | null }).finished_at)).toBe(true);
@@ -118,7 +118,7 @@ test('the demo shows a picture for each step; steps, segments and play stay in s
   await expect(demo).toContainText(x.demo.step(1, x.demo.phases.setup));
   await demo.getByRole('button', { name: x.demo.showStep(3) }).click();
   await expect(demo.getByRole('img', { name: /step 3 of 3/ })).toBeVisible();
-  await page.getByRole('button', { name: /^2\. / }).filter({ visible: true }).click();
+  await page.getByRole('button', { name: 'Lower the bar to your chest.', exact: true }).filter({ visible: true }).click();
   await expect(demo.getByRole('img', { name: /step 2 of 3/ })).toBeVisible();
   await demo.getByRole('button', { name: x.demo.play }).click();
   await expect(demo.getByRole('img', { name: /step 3 of 3/ })).toBeVisible();

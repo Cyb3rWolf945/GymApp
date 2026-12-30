@@ -152,7 +152,7 @@ function Steps({ steps, current, onPick }: { steps: readonly string[]; current: 
           <View aria-hidden style={{ width: 30, height: 30, borderRadius: radius.sm, alignItems: 'center', justifyContent: 'center', backgroundColor: i === current ? colors.violet : colors.violetTint }}>
             <Text variant="bodyStrong" style={{ color: i === current ? colors.onViolet : colors.violetText }}>{i + 1}</Text>
           </View>
-          <Text style={{ flex: 1 }}>{`${i + 1}. ${text}`}</Text>
+          <Text style={{ flex: 1 }}>{text}</Text>
         </Pressable>
       ))}
     </View>
