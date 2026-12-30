@@ -106,7 +106,13 @@ export const en = {
     welcomeHi: ['Hi, I’m Kett!', 'Tap again!', 'I’ll be your coach.', 'Ready when you are.'],
     welcomeSay: 'Say hi to Kett',
     steps: {
-      welcome: { title: "Let's build your plan.", body: 'A few quick questions. It takes about 3 minutes.', cta: 'Get started' },
+      welcome: {
+        title: "Let's build your plan.",
+        body: 'A few quick questions. It takes about 3 minutes.',
+        brand: 'Fuelift',
+        tagline: 'Workouts and meals made for you.\nThey get smarter every week.',
+        cta: 'Get started',
+      },
       goal: {
         title: "What's your main goal?",
         options: { cut: 'Lose fat', bulk: 'Build muscle', recomp: 'Get leaner and stronger' },
@@ -814,7 +820,7 @@ export const en = {
   quickLog: {
     title: 'Quick log',
     log: 'Log',
-    hello: 'What did you just do?',
+    hello: 'Hey! What did you just do?',
     helloDetail: 'Tap a tile. I’ll do the maths.',
     talk: (name: string) => `Talk to your coach ${name}`,
     startNamed: (day: string) => `Start ${day}`,
@@ -843,7 +849,7 @@ export const en = {
     weightFirst: 'Your first weigh-in.',
     weightChange: (change: string) => `${change} kg since last time`,
     meal: 'Log a meal',
-    mealSub: 'Search your food',
+    mealSub: 'Lunch is next',
     mealReaction: 'Yum, noted!',
     mealReactionDetail: 'Your day is up to date.',
     tips: {

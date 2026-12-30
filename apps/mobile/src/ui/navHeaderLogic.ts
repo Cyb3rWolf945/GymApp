@@ -3,7 +3,7 @@
 export type NavKind = 'none' | 'home' | 'start';
 
 /** Screens that are the destination themselves: the five tabs, the landing page and the full-screen splash-like steps. */
-const NO_HEADER = new Set(['/', '/index', '/plan', '/nutrition', '/progress', '/settings', '/quick-log', '/landing', '/generating', '/onboarding/generating', '/scan-photo']);
+const NO_HEADER = new Set(['/', '/index', '/plan', '/nutrition', '/progress', '/settings', '/quick-log', '/landing', '/generating', '/onboarding/generating', '/onboarding/welcome', '/scan-photo']);
 
 /** Signed-out areas: they go back to the start page instead of Today. */
 const SIGNED_OUT = [/^\/onboarding(\/|$)/, /^\/sign-in$/, /^\/auth$/, /^\/reset-password$/];
