@@ -31,6 +31,8 @@ export function webglAvailable(): boolean {
 
 /** `?map=2d` forces the flat map (tests, and anyone whose device struggles with 3D). */
 const forcedFlat = (): boolean => Platform.OS === 'web' && typeof window !== 'undefined' && /[?&]map=2d\b/.test(window.location.search);
+/** `?map=3d` keeps the 3D body even when frames are slow (tests on machines without a GPU). */
+const kept3D = (): boolean => Platform.OS === 'web' && typeof window !== 'undefined' && /[?&]map=3d\b/.test(window.location.search);
 
 const names = (ids: readonly MuscleId[]) => ids.map((id) => muscleLabel(id)).join(', ');
 
@@ -137,7 +139,7 @@ export function BodyHero({ development, before, muscleSets, selected, onSelect, 
                   selected={selected}
                   onSelect={onSelect}
                   command={command}
-                  onSlow={() => setSlow(true)}
+                  onSlow={() => setSlow(!kept3D())}
                   height={HEIGHT}
                 />
               </Suspense>

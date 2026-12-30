@@ -44,7 +44,7 @@ test('an Elite user chats with the coach: header, memory chips, chip reply and a
   await page.getByLabel(t.inputLabel(kett)).fill('Swap my squats');
   await button(page, t.send).click();
   await expect(page.getByText('Swap my squats')).toBeVisible();
-  await expect(shown(page, 'keep that in mind for your next plan')).toBeVisible();
+  await expect(shown(page, 'Got it. I’ll keep that in mind for your next plan.')).toBeVisible();
 });
 
 test('the coach adds the safety note on a health message and the swap card applies with Undo', async ({ page }) => {
@@ -89,6 +89,6 @@ test('offline: the message stays with "Tap to retry" and the retry sends it agai
   await expect(shown(page, t.retry)).toBeVisible();
   backend.state.chatOffline = false;
   await page.getByRole('button', { name: new RegExp(t.retry) }).click();
-  await expect(shown(page, 'keep that in mind for your next plan')).toBeVisible();
+  await expect(shown(page, 'Got it. I’ll keep that in mind for your next plan.')).toBeVisible();
   await expect(shown(page, t.retry)).toHaveCount(0);
 });
