@@ -45,10 +45,11 @@ test('the key shows the bands, and 30 days is a weekly average', async ({ page }
   await expect(page.getByText(p.mapTitle, { exact: true }).filter({ visible: true }).first()).toBeVisible();
 });
 
-test('the exercise page lists the muscles it works, without a body drawing', async ({ page }) => {
+test('the exercise page lists the muscles it works, on a small flat body', async ({ page }) => {
   await signedInWithPlan(page, { fixedTime: false });
   await page.goto('/exercise/barbell-bench-press');
+  await page.getByRole('radio', { name: en.exercise.tabs.muscles, exact: true }).filter({ visible: true }).first().click();
   await expect(page.getByText(en.exercise.muscles, { exact: true }).filter({ visible: true }).first()).toBeVisible();
   await expect(page.getByText(/^Primary: /).filter({ visible: true }).first()).toBeVisible();
-  await expect(page.locator('svg[aria-label^="Muscle map"]')).toHaveCount(0);
+  await expect(page.locator('svg[aria-label^="Muscle map"]')).toHaveCount(1);
 });

@@ -21,7 +21,11 @@ export async function saveProfileEdit(userId: string, stored: PartialAnswers, ed
   } catch {
     return { ok: false };
   }
-  const { error } = await supabase.from('profiles').update(update as never).eq('user_id', userId);
+  // Keep what the answers don't know about (the week's schedule and changes, saved exercises): merge over the stored blob.
+  const current = await supabase.from('profiles').select('onboarding').eq('user_id', userId).maybeSingle();
+  if (current.error) return { ok: false };
+  const raw = (current.data as { onboarding?: Record<string, unknown> } | null)?.onboarding ?? {};
+  const { error } = await supabase.from('profiles').update({ ...update, onboarding: { ...raw, ...update.onboarding } } as never).eq('user_id', userId);
   if (error) return { ok: false };
   return { ok: true, planOutdated: planOutdatedBy(stored, { ...stored, ...edited }) };
 }

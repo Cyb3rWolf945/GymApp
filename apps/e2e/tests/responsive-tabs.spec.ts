@@ -94,7 +94,7 @@ test.describe('responsive main tabs', () => {
     await page.getByRole('button', { name: /Barbell bench press/ }).filter({ visible: true }).first().click();
     await expect(page).toHaveURL(/\/exercise\/barbell-bench-press/);
     const close = page.getByRole('button', { name: en.common.close, exact: true });
-    const swap = page.getByText(en.home.swap.action, { exact: true }).filter({ visible: true }).first();
+    const swap = page.getByRole('button', { name: en.exercise.swapShort, exact: true }).filter({ visible: true }).first();
     const heading = () => page.getByText(en.home.swap.body, { exact: true }).filter({ visible: true }).first();
 
     await page.setViewportSize({ width: 390, height: 844 });

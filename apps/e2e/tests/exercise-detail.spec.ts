@@ -4,6 +4,8 @@ import { FIXED_NOW, button, shown, signedInWithPlan, logSetButton } from '../sup
 
 const x = en.exercise;
 
+const openTab = (page: import('@playwright/test').Page, name: string) => page.getByRole('radio', { name, exact: true }).filter({ visible: true }).first().click();
+
 const openFromPlan = async (page: import('@playwright/test').Page, name: RegExp) => {
   // A fresh load: tabs visited earlier stay mounted behind the current one, with rows of the same name.
   await page.goto('/plan');
@@ -19,14 +21,18 @@ test('exercise screen: steps, muscles, and your own history', async ({ page }) =
 
   await expect(shown(page, 'Barbell bench press')).toBeVisible();
   await expect(shown(page, x.equipment('barbell'))).toBeVisible();
-  // Steps come numbered from the catalog text (the app numbers them itself).
-  await expect(shown(page, '1. Lie on the bench with your eyes under the bar.')).toBeVisible();
-  await expect(shown(page, '3. Press it back up.')).toBeVisible();
-  // Muscles worked, with their names (a list).
+  // Steps come from the catalog text; the app numbers them.
+  await expect(shown(page, 'Lie on the bench with your eyes under the bar.')).toBeVisible();
+  await expect(shown(page, 'Press it back up.')).toBeVisible();
+  // Muscles worked: a little body and their names.
+  await openTab(page, x.tabs.muscles);
+  await expect(page.getByRole('img', { name: /^Muscle map: Pectoralis major worked most/ }).filter({ visible: true })).toBeVisible();
   await expect(shown(page, x.muscles)).toBeVisible();
   await expect(shown(page, `${x.primary}: Pectoralis major`)).toBeVisible();
   await expect(shown(page, `${x.secondary}: Triceps brachii, Deltoid anterior`)).toBeVisible();
-  // History: three workouts of bench, a best one-rep max and the trend.
+  // History: three workouts of bench, the best set, a best one-rep max and the trend.
+  await openTab(page, x.tabs.history);
+  await expect(page.getByText(/^Best: [\d.]+ kg × \d+ on /).filter({ visible: true })).toBeVisible();
   await expect(shown(page, x.history)).toBeVisible();
   await expect(page.getByText(/^Best estimated one-rep max: [\d.]+ kg$/).filter({ visible: true }).first()).toBeVisible();
   await expect(page.getByRole('img', { name: /Line chart of your estimated one-rep max for Barbell bench press over 3 workouts/ })).toBeVisible();
@@ -44,6 +50,7 @@ test('exercise screen: nothing breaks without steps, media or history', async ({
   await openFromPlan(page, /Standing barbell overhead press/);
   await expect(page).toHaveURL(/\/exercise\/standing-barbell-overhead-press/);
   await expect(shown(page, x.noSteps)).toBeVisible();
+  await openTab(page, x.tabs.history);
   await expect(shown(page, x.historyEmpty)).toBeVisible();
   await expect(page.getByRole('img', { name: x.media('Standing barbell overhead press') })).toHaveCount(0);
   expect(errors).toEqual([]);
@@ -58,7 +65,7 @@ test('"Swap exercise" on the exercise screen records the swap without any AI cal
   backend.state.rpc = { swap_candidates: [{ slug: 'dumbbell-bench-press', name: 'Dumbbell bench press', equipment: 'dumbbells', level: 'beginner' }] };
 
   await openFromPlan(page, /Barbell bench press/);
-  await button(page, en.home.swap.action).click();
+  await button(page, x.swapShort).click();
   await button(page, en.home.swap.pick('Dumbbell bench press')).click();
 
   await expect.poll(() => backend.writesTo('/plan_swaps').length).toBeGreaterThan(0);
@@ -96,24 +103,42 @@ test('it opens from Today, from Personal records, and from the workout without l
   await expect(line).toBeVisible();
   await button(page, en.workout.info).click();
   await expect(page).toHaveURL(/\/exercise\/barbell-bench-press/);
-  await button(page, en.common.back).click();
+  await page.getByTestId('nav-back').filter({ visible: true }).first().click();
   await expect(page).toHaveURL(/\/workout/);
   await expect(line).toBeVisible();
   expect(backend.writesTo('/workout_sessions').every((w) => !(w.body as { finished_at?: string | null }).finished_at)).toBe(true);
 });
 
-test('exercise screen: a picture for each step; tap one to enlarge; an exercise without pictures says so', async ({ page }) => {
+test('the demo shows a picture for each step; steps, segments and play stay in step; saving works', async ({ page }) => {
+  const backend = await signedInWithPlan(page, { fixedTime: false }); // the demo plays on the real clock
+  await page.emulateMedia({ reducedMotion: 'no-preference' });
+  await page.goto('/exercise/barbell-bench-press');
+  const demo = page.getByTestId('demo-card').filter({ visible: true });
+  await expect(demo.getByRole('img', { name: /^Barbell bench press, step 1 of 3: Lie on the bench/ })).toBeVisible();
+  await expect(demo).toContainText(x.demo.step(1, x.demo.phases.setup));
+  await demo.getByRole('button', { name: x.demo.showStep(3) }).click();
+  await expect(demo.getByRole('img', { name: /step 3 of 3/ })).toBeVisible();
+  await page.getByRole('button', { name: 'Lower the bar to your chest.', exact: true }).filter({ visible: true }).click();
+  await expect(demo.getByRole('img', { name: /step 2 of 3/ })).toBeVisible();
+  await demo.getByRole('button', { name: x.demo.play }).click();
+  await expect(demo.getByRole('img', { name: /step 3 of 3/ })).toBeVisible();
+  await demo.getByRole('button', { name: x.demo.pause }).click();
+
+  const save = page.getByRole('switch', { name: x.save }).filter({ visible: true });
+  await expect(save).toHaveAttribute('aria-checked', 'false');
+  await save.click();
+  await expect(save).toHaveAttribute('aria-checked', 'true');
+  await expect.poll(() => (backend.state.profile?.onboarding as { savedExercises?: string[] }).savedExercises).toEqual(['barbell-bench-press']);
+});
+
+test('with reduced motion the demo stays still, and Start sets opens the workout', async ({ page }) => {
   await signedInWithPlan(page);
   await page.goto('/exercise/barbell-bench-press');
-  const figures = page.getByTestId('step-figures').filter({ visible: true });
-  await expect(figures).toBeVisible();
-  const first = page.getByTestId('step-figure-1').filter({ visible: true });
-  await expect(first).toHaveAccessibleName(/^Barbell bench press, step 1 of \d+: Lie on the bench/);
-  await first.click();
-  const enlarged = page.getByRole('img', { name: /step 1 of/ });
-  await expect(enlarged).toBeVisible();
-  await page.getByRole('button', { name: en.common.close, exact: true }).filter({ visible: true }).first().click({ position: { x: 5, y: 5 } });
-  await expect(enlarged).toHaveCount(0);
+  const demo = page.getByTestId('demo-card').filter({ visible: true });
+  await expect(demo).toBeVisible();
+  await expect(demo.getByRole('button', { name: x.demo.play })).toHaveCount(0);
+  await button(page, x.startSets).click();
+  await expect(page).toHaveURL(/\/workout/);
 });
 
 test('change the sets and reps of an exercise: Plan and the exercise screen show it, Undo puts it back', async ({ page }) => {

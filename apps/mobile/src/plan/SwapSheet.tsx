@@ -4,7 +4,8 @@ import { useAuth } from '../auth/AuthProvider';
 import { en } from '../copy/en';
 import type { PlanData } from '../home/usePlanData';
 import { BottomSheet, Button, InlineSkeleton, Text, useToast } from '../ui';
-import { type SwapOption, fetchSwapOptions, recordSwap } from './api';
+import { notifyPlanChanged } from '../home/planVersion';
+import { type SwapOption, deleteSwap, fetchSwapOptions, recordSwap } from './api';
 
 const s = en.home.swap;
 
@@ -50,10 +51,11 @@ export function SwapSheet({ target, data, onClose, onSwapped }: Props) {
   const choose = async (o: SwapOption) => {
     if (!user || !target) return;
     setSaving(true);
-    const ok = await recordSwap(user.id, data.workoutJobId, target.dayIndex, target.slug, o.slug);
+    const id = await recordSwap(user.id, data.workoutJobId, target.dayIndex, target.slug, o.slug);
     setSaving(false);
-    if (!ok) return setError(s.saveError);
-    toast.show(s.done(o.name), 'success');
+    if (!id) return setError(s.saveError);
+    // Undo deletes the swap; the plan screens reload themselves.
+    toast.show(s.done(o.name), 'success', { action: { label: s.undo, onPress: () => void deleteSwap(id).then((ok) => (ok ? notifyPlanChanged() : toast.show(s.saveError, 'error'))) } });
     onSwapped(o.slug);
   };
 
