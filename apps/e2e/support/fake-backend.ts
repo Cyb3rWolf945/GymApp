@@ -37,7 +37,7 @@ export interface Backend {
   functionCalls: string[];
   /** Table reads made by the app, by table (to check that polling stops). */
   reads: Record<string, number>;
-  state: { entitled: boolean; jobs: unknown[]; profile: Record<string, unknown> | null; checked: string[]; /** Weights, sets and workouts from the last weeks (Progress screen, store screenshots). Off by default. */ history: Date | null; /** Answers of `rpc` calls by function name (default: an empty list). */ rpc: Record<string, unknown>; /** One workout whose sets can be corrected and deleted (History). Writes to `set_logs` / `workout_sessions` change it. */ editable: ReturnType<typeof editableWorkout> | null; /** Writes to the tables fail (no connection); reads still work. */ offline: boolean; /** Weekly check-ins already sent (`weekly-checkin` adds one). */ checkins: { week_start: string }[]; /** Tables whose reads fail with a 500 (a request that fails). Remove a name to let "Try again" succeed. */ failing: string[]; /** Milliseconds to hold table reads, by table (to see the loading skeletons). */ delay: Record<string, number>; /** What `generate-plan` does: `ok` (plans ready at once), `fail-once` (the first pair of calls end as failed jobs), `stuck` (jobs stay `running`). */ generation: 'ok' | 'fail-once' | 'stuck'; /** Meal swaps the app recorded (`meal_swaps`): inserts add a row, deletes (Undo) remove it. */ mealSwaps: Record<string, unknown>[]; /** Foods the user likes or avoids (`food_preferences`). */ foodPreferences: Record<string, unknown>[]; /** Sets and reps the user changed (`exercise_edits`): inserts add a row, deletes (Undo) remove it. */ exerciseEdits: Record<string, unknown>[]; /** Ingredient swaps in meals (`meal_ingredient_edits`): inserts add a row, deletes (Undo) remove it. */ ingredientEdits: Record<string, unknown>[]; /** Foods the user logged (`food_logs`): inserts add rows, deletes remove them. */ foodLogs: Record<string, unknown>[]; /** Water logged from Quick log (`water_logs`). */ waterLogs: Record<string, unknown>[]; /** Meals the `meal-draft` function made for the user (`meal_drafts`). */ mealDrafts: Record<string, unknown>[]; /** How many `generate-plan` calls were made, to run `fail-once` once. */ generateCalls: number; /** The Stripe billing currency of the account (`entitlements.currency`): a locked customer. Null = no customer yet. */ billingCurrency: 'usd' | 'eur' | null; communityPosts: Record<string, unknown>[]; communityReactions: { post_id: string; kind: string }[]; communityReports: string[] };
+  state: { entitled: boolean; /** The active tier when entitled: Pro unless a test asks for Elite (the coach chat, T28). */ tier: 'pro' | 'elite'; jobs: unknown[]; /** What the coach remembers (`memory_facts`): the chip row under the chat header. */ memoryFacts: { id: string; fact: string; obsolete?: boolean }[]; /** The chat's stored turns (`coach_messages`). */ coachMessages: Record<string, unknown>[]; /** The `coach-chat` replies, oldest first: each call takes the next one (the last repeats). Null = the default reply. */ coachReplies: { reply: string; action?: unknown; safety?: boolean; status?: number }[]; /** True: `coach-chat` fails like a dropped connection (offline, no response body). */ chatOffline: boolean; profile: Record<string, unknown> | null; checked: string[]; /** Weights, sets and workouts from the last weeks (Progress screen, store screenshots). Off by default. */ history: Date | null; /** Answers of `rpc` calls by function name (default: an empty list). */ rpc: Record<string, unknown>; /** One workout whose sets can be corrected and deleted (History). Writes to `set_logs` / `workout_sessions` change it. */ editable: ReturnType<typeof editableWorkout> | null; /** Writes to the tables fail (no connection); reads still work. */ offline: boolean; /** Weekly check-ins already sent (`weekly-checkin` adds one). */ checkins: { week_start: string }[]; /** Tables whose reads fail with a 500 (a request that fails). Remove a name to let "Try again" succeed. */ failing: string[]; /** Milliseconds to hold table reads, by table (to see the loading skeletons). */ delay: Record<string, number>; /** What `generate-plan` does: `ok` (plans ready at once), `fail-once` (the first pair of calls end as failed jobs), `stuck` (jobs stay `running`). */ generation: 'ok' | 'fail-once' | 'stuck'; /** Meal swaps the app recorded (`meal_swaps`): inserts add a row, deletes (Undo) remove it. */ mealSwaps: Record<string, unknown>[]; /** Foods the user likes or avoids (`food_preferences`). */ foodPreferences: Record<string, unknown>[]; /** Sets and reps the user changed (`exercise_edits`): inserts add a row, deletes (Undo) remove it. */ exerciseEdits: Record<string, unknown>[]; /** Ingredient swaps in meals (`meal_ingredient_edits`): inserts add a row, deletes (Undo) remove it. */ ingredientEdits: Record<string, unknown>[]; /** Foods the user logged (`food_logs`): inserts add rows, deletes remove them. */ foodLogs: Record<string, unknown>[]; /** Water logged from Quick log (`water_logs`). */ waterLogs: Record<string, unknown>[]; /** Meals the `meal-draft` function made for the user (`meal_drafts`). */ mealDrafts: Record<string, unknown>[]; /** How many `generate-plan` calls were made, to run `fail-once` once. */ generateCalls: number; /** The Stripe billing currency of the account (`entitlements.currency`): a locked customer. Null = no customer yet. */ billingCurrency: 'usd' | 'eur' | null; communityPosts: Record<string, unknown>[]; communityReactions: { post_id: string; kind: string }[]; communityReports: string[] };
   /** What the Stripe webhook would do after a successful payment. */
   completeCheckout(): void;
   writesTo(path: string): Recorded[];
@@ -89,7 +89,7 @@ export function applyFilters(rows: unknown[], params: URLSearchParams): unknown[
 
 export async function installFakeBackend(page: Page, opts: { checkoutUrl: string }): Promise<Backend> {
   const state: Backend['state'] = {
-    entitled: false, jobs: [], profile: null, checked: [], history: null, rpc: {}, editable: null, offline: false, checkins: [], failing: [], delay: {}, generation: 'ok', generateCalls: 0, billingCurrency: null, mealSwaps: [], foodPreferences: [], exerciseEdits: [], ingredientEdits: [], foodLogs: [], waterLogs: [], mealDrafts: [],
+    entitled: false, tier: 'pro', jobs: [], memoryFacts: [], coachMessages: [], coachReplies: [], chatOffline: false, profile: null, checked: [], history: null, rpc: {}, editable: null, offline: false, checkins: [], failing: [], delay: {}, generation: 'ok', generateCalls: 0, billingCurrency: null, mealSwaps: [], foodPreferences: [], exerciseEdits: [], ingredientEdits: [], foodLogs: [], waterLogs: [], mealDrafts: [],
     communityPosts: [
       { id: 'c1', author: 'Maya', mine: false, kind: 'record', title: 'Bench 45 kg', detail: 'Up from 30 kg in 10 weeks', text: 'Small steps every week.', goal: 'bulk', place: 'home', coach_kind: 'blaze', created_at: '2026-01-01T10:00:00.000Z' },
       { id: 'c2', author: 'Jonas', mine: false, kind: 'comeback', title: 'Back after 3 weeks', detail: 'Legs day done', text: 'It counts.', goal: 'cut', place: 'gym', coach_kind: 'drop', created_at: '2026-01-01T08:00:00.000Z' },
@@ -116,7 +116,7 @@ export async function installFakeBackend(page: Page, opts: { checkoutUrl: string
     error: null,
   });
 
-  const entitlement = () => ({ user_id: USER.id, tier: state.entitled ? 'pro' : 'none', status: state.entitled ? 'active' : 'none', current_period_end: state.entitled ? '2100-01-01T00:00:00Z' : null, past_due_since: null, currency: state.billingCurrency });
+  const entitlement = () => ({ user_id: USER.id, tier: state.entitled ? state.tier : 'none', status: state.entitled ? 'active' : 'none', current_period_end: state.entitled ? '2100-01-01T00:00:00Z' : null, past_due_since: null, currency: state.billingCurrency });
 
   const tables: Record<string, () => unknown[]> = {
     profiles: () => (state.profile ? [state.profile] : []),
@@ -132,6 +132,9 @@ export async function installFakeBackend(page: Page, opts: { checkoutUrl: string
     food_logs: () => state.foodLogs,
     water_logs: () => state.waterLogs,
     meal_drafts: () => state.mealDrafts,
+    memory_facts: () => state.memoryFacts,
+    coach_messages: () => state.coachMessages,
+    plan_swaps: () => (state.rpc.plan_swaps as unknown[] | undefined) ?? [],
     ingredients: () => INGREDIENT_FACTS,
     plan_prices: () => PLAN_PRICES,
     shopping_list_items: () => state.checked.map((label) => ({ label, checked: true })),
@@ -282,6 +285,20 @@ export async function installFakeBackend(page: Page, opts: { checkoutUrl: string
         return json(route, { ok: true, noteKept: true });
       }
       if (name === 'track-event') return route.fulfill({ status: 204, headers: CORS });
+      if (name === 'coach-chat') {
+        if (state.chatOffline) return route.abort('failed');
+        const asked = (parseBody(req) as { message?: string } | null)?.message ?? '';
+        const next = state.coachReplies.length > 1 ? state.coachReplies.shift()! : state.coachReplies[0];
+        if (next?.status && next.status !== 200) return json(route, { error: next.reply }, next.status);
+        const reply = {
+          reply: next?.reply ?? 'Got it. I’ll keep that in mind for your next plan.',
+          action: next?.action ?? null,
+          safety: next?.safety ?? false,
+        };
+        state.coachMessages.push({ id: `m${state.coachMessages.length + 1}`, user_id: USER.id, role: 'user', content: asked, action: null, safety: reply.safety, created_at: now() });
+        state.coachMessages.push({ id: `m${state.coachMessages.length + 1}`, user_id: USER.id, role: 'assistant', content: reply.reply, action: reply.action, safety: reply.safety, created_at: now() });
+        return json(route, reply);
+      }
       if (name === 'community-post') {
         const body = parseBody(req) as { kind?: string; title?: string; detail?: string; text?: string } | null;
         const text = `${body?.title ?? ''} ${body?.detail ?? ''} ${body?.text ?? ''}`;
@@ -364,6 +381,16 @@ export async function installFakeBackend(page: Page, opts: { checkoutUrl: string
       }
       const body = parseBody(req);
       if (state.offline && (table === 'set_logs' || table === 'workout_sessions' || table === 'meal_swaps' || table === 'profiles')) return route.fulfill({ status: 503, headers: { ...CORS, 'content-type': 'application/json' }, body: '{"message":"offline"}' });
+      if (table === 'plan_swaps') {
+        if (method === 'DELETE') {
+          const wanted = /^eq\.(.*)$/.exec(url.searchParams.get('id') ?? '')?.[1];
+          const list = ((state.rpc.plan_swaps as Record<string, unknown>[] | undefined) ?? []).filter((r) => r.id !== wanted);
+          state.rpc.plan_swaps = list;
+        } else if (body && !Array.isArray(body)) {
+          const list = ((state.rpc.plan_swaps as Record<string, unknown>[] | undefined) ?? []).concat({ created_at: now(), ...(body as object) });
+          state.rpc.plan_swaps = list;
+        }
+      }
       writes.push({ method, path, body });
       const ed = state.editable;
       if (ed && (table === 'set_logs' || table === 'workout_sessions')) {

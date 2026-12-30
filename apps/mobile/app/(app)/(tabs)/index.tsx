@@ -18,6 +18,7 @@ import { deleteMealSwap, recordMealSwapOrQueue, saveWeekPlan } from '../../../sr
 import { MissedCard } from '../../../src/home/MissedCard';
 import { shortDayName } from '../../../src/home/dayName';
 import { TodayHeader } from '../../../src/home/TodayHeader';
+import { FEATURES } from '../../../src/config/features';
 import { type TodayRing, TodayRings } from '../../../src/home/TodayRings';
 import { fetchWaterToday } from '../../../src/quicklog/api';
 import { hasUnreadNotifications } from '../../../src/notifications/api';
@@ -212,6 +213,8 @@ function Today({ data }: { data: PlanData }) {
         dates={dates}
         dayLabels={dayLabels}
         onProfile={() => router.push('/profile')}
+        // The coach chat (T28): an Elite screen. The chat screen sends non-Elite users to the plans page.
+        onChat={FEATURES.chat ? () => router.push('/chat') : undefined}
         onNotifications={() => router.push('/notifications')}
         hasUnread={hasUnread}
         // Settings has no tab on a phone: it opens from here. Wider windows list it in the sidebar.

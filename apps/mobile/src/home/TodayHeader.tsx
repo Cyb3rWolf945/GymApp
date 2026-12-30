@@ -20,6 +20,8 @@ interface Props {
   onProfile: () => void;
   /** Settings has no tab on a phone, so it opens from here; wider windows have it in the sidebar. */
   onSettings?: () => void;
+  /** Opens the coach chat (Elite). Shown only when the chat feature is switched on. */
+  onChat?: () => void;
   /** Opens the notifications inbox; renders the bell on the right when given. */
   onNotifications?: () => void;
   /** Shows the coral dot on the bell when there is at least one unread notification. */
@@ -27,7 +29,7 @@ interface Props {
 }
 
 /** The violet top of Today: avatar, date and name, streak and the week. */
-export function TodayHeader({ name, now, streak, chips, dates, dayLabels, onProfile, onSettings, onNotifications, hasUnread = false }: Props) {
+export function TodayHeader({ name, now, streak, chips, dates, dayLabels, onProfile, onSettings, onChat, onNotifications, hasUnread = false }: Props) {
   const { colors, radius, spacing } = useTheme();
   const bp = useBreakpoint();
   const t = en.home.header;
@@ -56,6 +58,11 @@ export function TodayHeader({ name, now, streak, chips, dates, dayLabels, onProf
           <Text variant="caption" style={{ color: white }}>{`${WEEKDAY_LABELS[chips.find((c) => c.today)?.day ?? 'mon']}, ${now.getDate()} ${MONTHS[now.getMonth()]}`}</Text>
           <Text variant="title" accessibilityRole="header" aria-level={1} numberOfLines={1} style={{ color: white }}>{first ? t.hello(first) : t.helloFallback}</Text>
         </View>
+        {onChat ? (
+          <Pressable accessibilityRole="button" accessibilityLabel={en.chat.todayButton} onPress={onChat} style={[round, { backgroundColor: colors.headButton }]}>
+            <Icon name="chatbubble-ellipses-outline" size={20} color={white} />
+          </Pressable>
+        ) : null}
         {onNotifications ? (
           <Pressable accessibilityRole="button" accessibilityLabel={en.home.notifications.title} onPress={onNotifications} style={[round, { backgroundColor: colors.headButton }]}>
             <Icon name="notifications-outline" size={20} color={white} />
