@@ -659,6 +659,31 @@ export type Database = {
         };
         Update: Partial<Database['public']['Tables']['mrr_daily']['Insert']>;
       };
+      notifications: {
+        Row: {
+          id: string;
+          user_id: string;
+          kind: string;
+          title: string;
+          detail: string;
+          action_label: string;
+          action_route: string;
+          read_at: string | null;
+          created_at: string;
+        };
+        Insert: {
+          id?: string;
+          user_id: string;
+          kind: string;
+          title: string;
+          detail?: string;
+          action_label?: string;
+          action_route?: string;
+          read_at?: string | null;
+          created_at?: string;
+        };
+        Update: Partial<Database['public']['Tables']['notifications']['Insert']>;
+      };
       nutrition_plans: {
         Row: {
           id: string;
@@ -833,6 +858,8 @@ export type Database = {
           last_sent_on: string | null;
           created_at: string;
           updated_at: string;
+          quiet_start: number;
+          quiet_end: number;
         };
         Insert: {
           id?: string;
@@ -845,6 +872,8 @@ export type Database = {
           last_sent_on?: string | null;
           created_at?: string;
           updated_at?: string;
+          quiet_start?: number;
+          quiet_end?: number;
         };
         Update: Partial<Database['public']['Tables']['push_tokens']['Insert']>;
       };

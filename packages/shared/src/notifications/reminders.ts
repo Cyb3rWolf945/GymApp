@@ -34,7 +34,7 @@ export function reminderMessage(args: { dayName: string; name?: string | null; m
 export interface ReminderDecision {
   send: boolean;
   /** Why not, for logs. */
-  reason?: 'no_plan' | 'rest_day' | 'already_trained';
+  reason?: 'no_plan' | 'rest_day' | 'already_trained' | 'quiet_hours' | 'daily_limit';
   message?: string;
 }
 

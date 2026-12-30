@@ -38,6 +38,7 @@ export const EXPORT_FILES: Record<ExportTable, { file: string; area: ExportArea;
   community_checks: { file: 'community_checks.csv', area: 'Activity', title: 'Community post checks' },
   memory_facts: { file: 'memory_facts.csv', area: 'Memory', title: 'Memory facts' },
   push_tokens: { file: 'devices.csv', area: 'Activity', title: 'Devices for reminders' },
+  notifications: { file: 'notifications.csv', area: 'Activity', title: 'Your notifications' },
   guardrail_events: { file: 'safety_events.csv', area: 'Activity', title: 'Safety events' },
   analytics_events: { file: 'analytics_events.csv', area: 'Activity', title: 'Usage events' },
   ai_call_logs: { file: 'ai_calls.csv', area: 'Activity', title: 'AI calls' },
