@@ -505,7 +505,6 @@ export const en = {
       deleteError: "Couldn't delete that note. Check your connection and try again.",
     },
     swap: {
-      action: 'Swap exercise',
       title: (name: string) => `Swap ${name}`,
       body: 'Same muscles, your equipment, nothing that clashes with your injuries.',
       pick: (name: string) => `Use ${name}`,
