@@ -420,6 +420,15 @@ export async function saveWorkoutSchedule(userId: string, schedule: readonly str
   return !e;
 }
 
+/** Save this week's moved or skipped workouts on the person's own profile row (RLS: `user_id = auth.uid()`). */
+export async function saveWeekPlan(userId: string, weekPlan: object): Promise<boolean> {
+  const { data, error } = await supabase.from('profiles').select('onboarding').eq('user_id', userId).maybeSingle();
+  if (error || !data) return false;
+  const stored = ((data as { onboarding?: unknown }).onboarding ?? {}) as Record<string, unknown>;
+  const { error: e } = await supabase.from('profiles').update({ onboarding: { ...stored, weekPlan } } as never).eq('user_id', userId);
+  return !e;
+}
+
 /** Save new sets and reps for an exercise of the plan (own row, RLS). The plan view applies the newest one; returns its id (for Undo) or null. */
 export async function saveExerciseEdit(userId: string, jobId: string, dayIndex: number, slug: string, sets: number, repsMin: number, repsMax: number): Promise<string | null> {
   const { data, error } = await supabase

@@ -1,12 +1,11 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import { View, useWindowDimensions } from 'react-native';
-import { useRouter } from 'expo-router';
-import { INLINE_OPTIONS, type MealOption, type Weekday, baseSlug, NutritionPlanSchema, WEEKDAY_LABELS, WorkoutPlanSchema, buildToday, scheduleFor, weekChips, weekProgress, weekStartKey, clearEatenSlot, dateKey, mealKind, mealProgress, pickLine, seedOf, toggleEaten, usedStarterPlan } from '@gymapp/shared';
+import { useFocusEffect, useRouter } from 'expo-router';
+import { INLINE_OPTIONS, type MealOption, baseSlug, NutritionPlanSchema, WEEKDAY_LABELS, WorkoutPlanSchema, buildToday, scheduleFor, weekStartKey, type WeekPlan, parseWeekPlan, effectiveSchedule, weekStrip, weekDates, latestMissed, moveTarget, streakDays, weekdayOf, clearEatenSlot, dateKey, mealKind, mealProgress, pickLine, seedOf, toggleEaten, usedStarterPlan } from '@gymapp/shared';
 import { trackEvent } from '../../../src/analytics/track';
 import { useAuth } from '../../../src/auth/AuthProvider';
-import { useCoachStyle } from '../../../src/coach/useCoachStyle';
+import { useCoach } from '../../../src/coach/useCoach';
 import { PastDueBanner } from '../../../src/billing/PastDueBanner';
-import { finishedWeekdays } from '../../../src/checkin/api';
 import { WeeklyCheckinCard } from '../../../src/checkin/WeeklyCheckinCard';
 import { WeeklyChangesCard } from '../../../src/plan/WeeklyChangesCard';
 import { PlanOutdatedCard } from '../../../src/profile/PlanOutdatedCard';
@@ -15,7 +14,14 @@ import { en } from '../../../src/copy/en';
 import { loadEaten, saveEaten } from '../../../src/home/eaten';
 import { MealOptions } from '../../../src/home/MealOptions';
 import { newRowId, slotOptions, useOptionSources } from '../../../src/home/useMealOptions';
-import { deleteMealSwap, recordMealSwapOrQueue } from '../../../src/plan/api';
+import { deleteMealSwap, recordMealSwapOrQueue, saveWeekPlan } from '../../../src/plan/api';
+import { MissedCard } from '../../../src/home/MissedCard';
+import { shortDayName } from '../../../src/home/dayName';
+import { TodayHeader } from '../../../src/home/TodayHeader';
+import { type TodayRing, TodayRings } from '../../../src/home/TodayRings';
+import { fetchWaterToday } from '../../../src/quicklog/api';
+import { WATER_GOAL_ML, litres } from '../../../src/quicklog/logic';
+import { fetchFinishedSessions } from '../../../src/progress/api';
 import { cancelQueuedSwap } from '../../../src/plan/mealSwapQueue';
 import { WorkoutHero } from '../../../src/home/WorkoutHero';
 import { PlanGate } from '../../../src/home/PlanGate';
@@ -23,7 +29,7 @@ import { type PlanData, usePlanData } from '../../../src/home/usePlanData';
 import { startInput } from '../../../src/nav/todayWorkout';
 import { useBreakpoint, useTheme } from '../../../src/theme';
 import { useWorkout } from '../../../src/workout/WorkoutProvider';
-import { Button, Card, DayChips, Icon, ListItem, PageHeader, ProgressRing, Screen, StatTile, Text, useToast } from '../../../src/ui';
+import { Button, Card, Icon, ListItem, Mascot, Screen, Text, useToast } from '../../../src/ui';
 import { FadeSlideIn, PopIn, Reveal, useFirstVisit } from '../../../src/motion';
 
 const t = en.home;
@@ -37,7 +43,7 @@ function Today({ data }: { data: PlanData }) {
   const { width } = useWindowDimensions();
   const wide = useBreakpoint() !== 'compact' && width >= TWO_COLUMN_MIN_WIDTH;
   const { active, start } = useWorkout();
-  const { style } = useCoachStyle();
+  const { style, kind: coachKind } = useCoach();
   const compact = useBreakpoint() === 'compact';
   const { user } = useAuth();
   const { reload } = usePlanData();
@@ -48,28 +54,94 @@ function Today({ data }: { data: PlanData }) {
   const now = useMemo(() => new Date(), []);
   const day = dateKey(now);
   const [eaten, setEaten] = useState<number[]>([]);
-  const [doneDays, setDoneDays] = useState<Weekday[]>([]);
+  const [sessions, setSessions] = useState<string[]>([]);
+  const [waterMl, setWaterMl] = useState<number | null>(null);
+  const [showExercises, setShowExercises] = useState(false);
+  const weekStart = weekStartKey(now);
+  const [weekPlan, setWeekPlan] = useState<WeekPlan>(() => parseWeekPlan(data.weekPlan, weekStart));
+  useEffect(() => setWeekPlan(parseWeekPlan(data.weekPlan, weekStart)), [data.weekPlan, weekStart]);
   useEffect(() => {
-    if (user) void finishedWeekdays(user.id, weekStartKey(now)).then(setDoneDays).catch(() => undefined);
-  }, [user, now, active?.finishedAt]);
+    if (user) void fetchFinishedSessions(user.id).then((r) => setSessions(r.flatMap((x) => (x.finishedAt ? [x.finishedAt] : [])))).catch(() => undefined);
+  }, [user, active?.finishedAt]);
+  // Water can be logged elsewhere (Quick log), so it is read again every time Today is looked at.
+  useFocusEffect(
+    useCallback(() => {
+      void fetchWaterToday().then(setWaterMl).catch(() => undefined);
+    }, []),
+  );
   useEffect(() => {
     void loadEaten(day).then(setEaten);
   }, [day]);
 
-  const view = useMemo(
-    () => buildToday({ workoutResult: data.workoutResult, nutritionResult: data.nutritionResult, preferredDays: data.preferredDays, workoutSchedule: data.workoutSchedule, date: now, exerciseNames: data.exerciseNames, exerciseBodyweight: data.exerciseBodyweight, recipes: data.recipes }),
-    [data, now],
-  );
-  const { workout, meals } = view;
   const plannedDays = useMemo(() => {
     const w = WorkoutPlanSchema.safeParse((data.workoutResult as { plan?: unknown } | null)?.plan);
     return w.success ? w.data.days.length : 0;
   }, [data]);
+  const dayNames = useMemo(() => {
+    const w = WorkoutPlanSchema.safeParse((data.workoutResult as { plan?: unknown } | null)?.plan);
+    return w.success ? w.data.days.map((d) => d.name) : [];
+  }, [data]);
   const schedule = useMemo(() => scheduleFor(plannedDays, data.preferredDays, data.workoutSchedule), [plannedDays, data.preferredDays, data.workoutSchedule]);
-  const chips = useMemo(() => weekChips(schedule, doneDays, now), [schedule, doneDays, now]);
+  const week = useMemo(() => effectiveSchedule(schedule, weekPlan), [schedule, weekPlan]);
+  const view = useMemo(
+    () => buildToday({ workoutResult: data.workoutResult, nutritionResult: data.nutritionResult, preferredDays: data.preferredDays, workoutSchedule: data.workoutSchedule, weekSchedule: week, date: now, exerciseNames: data.exerciseNames, exerciseBodyweight: data.exerciseBodyweight, recipes: data.recipes }),
+    [data, week, now],
+  );
+  const { workout, meals } = view;
+  const dates = useMemo(() => weekDates(now), [now]);
+  const doneDays = useMemo(() => [...new Set(sessions.map((f) => new Date(f)).filter((d) => d >= dates[0]).map(weekdayOf))], [sessions, dates]);
+  const chips = useMemo(() => weekStrip(schedule, weekPlan, doneDays, now, data.memberSince), [schedule, weekPlan, doneDays, now, data.memberSince]);
+  const scheduleOn = useCallback((d: Date) => (d >= dates[0] ? week : schedule), [dates, week, schedule]);
+  const streak = useMemo(() => streakDays(sessions, scheduleOn, now), [sessions, scheduleOn, now]);
+  const dayLabels = Object.fromEntries(week.map((d, i) => [d, shortDayName(dayNames[i] ?? '')]));
+  // A workout done on a day it was not planned for still gets a mark, without a name.
+  const missed = latestMissed(chips);
+  const missedIndex = missed ? week.indexOf(missed) : -1;
+  const moveDay = moveTarget(week, doneDays, now);
+  const missedDate = missed ? dates[chips.findIndex((c) => c.day === missed)] : null;
+  const endedStreak = useMemo(
+    () => (missedDate ? streakDays(sessions, scheduleOn, new Date(missedDate.getFullYear(), missedDate.getMonth(), missedDate.getDate() - 1, 12)) : 0),
+    [missedDate, sessions, scheduleOn],
+  );
+  const dayWord = (d: (typeof chips)[number]['day']) => (d === weekdayOf(now) ? en.home.missed.today : WEEKDAY_LABELS[d]);
+  const planned = chips.filter((c) => c.state !== 'rest').length;
+
+  const changeWeek = async (next: WeekPlan, title: string, detail: string, tone: 'coach' | 'missed') => {
+    if (!user) return;
+    const before = weekPlan;
+    setWeekPlan(next);
+    const save = async (plan: WeekPlan) => {
+      if (await saveWeekPlan(user.id, plan)) return reload();
+      setWeekPlan(before);
+      toast.show(en.home.missed.saveError, 'error');
+    };
+    await save(next);
+    toast.show(title, tone, { detail, action: { label: en.home.missed.undo, onPress: () => { setWeekPlan(before); void save(before); } } });
+  };
+  const moveMissed = () => {
+    if (!missed || !moveDay) return;
+    const name = shortDayName(dayNames[missedIndex] ?? '');
+    // The key is the day in the weekly schedule, also when the workout was already moved once.
+    const from = schedule[missedIndex];
+    void changeWeek({ ...weekPlan, moved: { ...weekPlan.moved, [from]: moveDay } }, en.home.missed.moved(name, dayWord(moveDay)), en.home.missed.movedDetail, 'coach');
+  };
+  const skipMissed = () => {
+    if (!missed) return;
+    const name = shortDayName(dayNames[missedIndex] ?? '');
+    void changeWeek({ ...weekPlan, skipped: [...weekPlan.skipped, missed] }, en.home.missed.skipped(name), en.home.missed.skippedDetail(planned - 1, schedule.length), 'missed');
+  };
   const target = meals ? data.targets?.[meals.dayType]?.kcal : undefined;
   const progress = meals ? mealProgress(meals, eaten, target) : null;
-  const n = (v: number) => String(Math.round(v));
+  const nf = (v: number) => Math.round(v).toLocaleString('en-US');
+  const rings: TodayRing[] = [
+    ...(meals && progress
+      ? [
+          { key: 'kcal', label: t.rings.kcal, text: nf(progress.eaten.kcal), description: t.rings.kcalLabel(Math.round(progress.eaten.kcal), Math.round(target ?? meals.totals.kcal)), value: progress.eaten.kcal, goal: target ?? meals.totals.kcal, color: colors.coral, icon: 'flame' as const, onPress: () => router.push('/nutrition') },
+          { key: 'protein', label: t.rings.protein, text: t.rings.grams(Math.round(progress.eaten.proteinG)), description: t.rings.proteinLabel(Math.round(progress.eaten.proteinG), Math.round(data.targets?.[meals.dayType]?.proteinG ?? meals.totals.proteinG)), value: progress.eaten.proteinG, goal: data.targets?.[meals.dayType]?.proteinG ?? meals.totals.proteinG, color: colors.violet, icon: 'barbell' as const, onPress: () => router.push('/nutrition') },
+        ]
+      : []),
+    { key: 'water', label: t.rings.water, text: t.rings.litresValue(litres(waterMl ?? 0)), description: t.rings.waterLabel(litres(waterMl ?? 0), litres(WATER_GOAL_ML)), value: waterMl ?? 0, goal: WATER_GOAL_ML, color: colors.sky, icon: 'water' as const, onPress: () => router.push('/quick-log') },
+  ];
 
   // Where today's meals sit in the plan (the same day the card shows), to find each slot's recipe and record a swap against it.
   const slots = useMemo(() => {
@@ -124,33 +196,41 @@ function Today({ data }: { data: PlanData }) {
   };
 
   return (
-    <Screen variant="dashboard" onRefresh={reload}>
-      <PageHeader
-        title={t.title}
-        subtitle={pickLine(en.coach.greeting, style, seedOf(day))}
+    <Screen variant="dashboard" onRefresh={reload} topColor={compact ? colors.head : undefined}>
+      <TodayHeader
+        name={data.displayName}
+        now={now}
+        streak={streak}
+        chips={chips}
+        dates={dates}
+        dayLabels={dayLabels}
+        onProfile={() => router.push('/profile')}
         // Settings has no tab on a phone: it opens from here. Wider windows list it in the sidebar.
-        actions={compact ? [{ icon: 'person-circle-outline', label: t.tabs.settings, onPress: () => router.push('/settings') }] : []}
+        onSettings={compact ? () => router.push('/settings') : undefined}
       />
       <PastDueBanner />
       <PlanOutdatedCard />
       <WeeklyChangesCard />
       <WeeklyCheckinCard workoutDays={plannedDays} preferredDays={data.preferredDays} />
-      <Card style={{ gap: spacing.md }}>
-        <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'baseline' }}>
-          <Text variant="heading">{t.week.title}</Text>
-          <Text variant="small" tone="muted">{t.week.summary(schedule.filter((d) => doneDays.includes(d)).length, schedule.length)}</Text>
-        </View>
-        <DayChips chips={chips} progress={weekProgress(schedule, doneDays)} />
-      </Card>
       {/* Workout and meals side by side from `medium` up, stacked on phones. */}
       <View style={{ flexDirection: wide ? 'row' : 'column', alignItems: 'flex-start', gap: spacing.xl }}>
-        <View style={{ flex: wide ? 1 : undefined, width: wide ? undefined : '100%', gap: spacing.xl }}>
+        <View style={{ flex: wide ? 1 : undefined, width: wide ? undefined : '100%', gap: spacing.md }}>
+        {missed && missedIndex >= 0 ? (
+          <MissedCard
+            kind={coachKind}
+            dayName={shortDayName(dayNames[missedIndex] ?? '')}
+            weekday={WEEKDAY_LABELS[missed]}
+            moveTo={moveDay ? dayWord(moveDay) : null}
+            endedStreak={streak === 0 ? endedStreak : 0}
+            chips={chips}
+            onMove={moveMissed}
+            onSkip={skipMissed}
+          />
+        ) : null}
         <Reveal first={first} index={1}>
         {workout?.kind === 'workout' ? (
-          <WorkoutHero dayName={workout.dayName} meta={t.workoutMeta(workout.exercises.length, workout.minutes)}>
-            {workout.exercises.map((e) => (
-              <ListItem key={e.slug} title={e.name} subtitle={`${e.sets} × ${e.reps}`} onPress={() => router.push({ pathname: '/exercise/[slug]', params: { slug: e.slug } })} menu={[{ label: en.common.openItem, onPress: () => router.push({ pathname: '/exercise/[slug]', params: { slug: e.slug } }) }]} />
-            ))}
+          <WorkoutHero dayName={workout.dayName} meta={t.workoutMeta(workout.exercises.length, workout.minutes)} pill={t.todayPill(week.indexOf(weekdayOf(now)) + 1, week.length)}>
+            <Text variant="small" tone="muted">{pickLine(en.coach.greeting, style, seedOf(day))}</Text>
             <Button
               label={active && !active.finishedAt ? en.workout.resume : t.startWorkout}
               onPress={async () => {
@@ -160,15 +240,28 @@ function Today({ data }: { data: PlanData }) {
                 router.push('/workout');
               }}
             />
+            <Button label={showExercises ? t.hideExercises : t.showExercises} variant="ghost" onPress={() => setShowExercises((v) => !v)} />
+            {showExercises
+              ? workout.exercises.map((e) => (
+                  <ListItem key={e.slug} title={e.name} subtitle={`${e.sets} × ${e.reps}`} onPress={() => router.push({ pathname: '/exercise/[slug]', params: { slug: e.slug } })} menu={[{ label: en.common.openItem, onPress: () => router.push({ pathname: '/exercise/[slug]', params: { slug: e.slug } }) }]} />
+                ))
+              : null}
           </WorkoutHero>
         ) : workout?.kind === 'rest' ? (
           <Card style={{ gap: spacing.sm }}>
-            <Text variant="heading">{t.restTitle}</Text>
-            <Text tone="muted">{t.restBody}</Text>
+            <View style={{ flexDirection: 'row', alignItems: 'center', gap: spacing.md }}>
+              <Mascot kind={coachKind} mood="sleep" size={64} decorative />
+              <View style={{ flex: 1 }}>
+                <Text variant="heading">{t.restTitle}</Text>
+                <Text tone="muted">{t.restBody}</Text>
+              </View>
+            </View>
+            <Text variant="small" tone="muted">{pickLine(en.coach.greeting, style, seedOf(day))}</Text>
             {workout.next ? <Text variant="bodyStrong">{t.nextWorkout(WEEKDAY_LABELS[workout.next.weekday], workout.next.dayName)}</Text> : null}
           </Card>
         ) : null}
         </Reveal>
+        <TodayRings rings={rings} />
         </View>
 
         {meals && progress ? (
@@ -179,26 +272,9 @@ function Today({ data }: { data: PlanData }) {
               <Text variant="heading">{t.mealsTitle}</Text>
               <Text variant="small" tone="muted">{t.mealsProgress(progress.eatenCount, progress.total)}</Text>
             </View>
-            <View style={{ flexDirection: 'row', alignItems: 'center', gap: spacing.lg }}>
-              <ProgressRing value={progress.eaten.kcal} goal={target ?? meals.totals.kcal} label={t.ring.label(Math.round(progress.eaten.kcal), Math.round(target ?? meals.totals.kcal))} size={112}>
-                <Text variant="heading">{`${Math.round(progress.fraction * 100)}%`}</Text>
-              </ProgressRing>
-              <View style={{ flex: 1, gap: spacing.sm }}>
-                <View>
-                  <Text variant="caption" tone="muted">{en.plan.preview.kcal}</Text>
-                  <Text variant="title">{n(progress.eaten.kcal)}</Text>
-                </View>
-                <View>
-                  <Text variant="caption" tone="muted">{t.ring.left}</Text>
-                  <Text variant="title">{n(Math.max(0, (target ?? meals.totals.kcal) - progress.eaten.kcal))}</Text>
-                </View>
-              </View>
-            </View>
-            <View style={{ flexDirection: 'row', gap: spacing.sm }}>
-              <StatTile compact label={en.plan.preview.protein} value={n(progress.eaten.proteinG)} unit="g" hint={data.targets ? `of ${data.targets[meals.dayType].proteinG} g` : undefined} />
-              <StatTile compact label={en.plan.preview.carbs} value={n(progress.eaten.carbsG)} unit="g" hint={data.targets ? `of ${data.targets[meals.dayType].carbsG} g` : undefined} />
-              <StatTile compact label={en.plan.preview.fat} value={n(progress.eaten.fatG)} unit="g" hint={data.targets ? `of ${data.targets[meals.dayType].fatG} g` : undefined} />
-            </View>
+            {data.targets ? (
+              <Text variant="small" tone="muted">{t.mealsSummary(Math.round(Math.max(0, (target ?? meals.totals.kcal) - progress.eaten.kcal)), Math.round(progress.eaten.carbsG), Math.round(progress.eaten.fatG))}</Text>
+            ) : null}
             <Button label={en.food.logCta} variant="secondary" onPress={() => router.push('/food')} />
             {/* The meals sit together in one rounded group. */}
             <View style={{ backgroundColor: colors.surfaceAlt, borderRadius: radius.md, paddingHorizontal: spacing.md, gap: spacing.sm }}>

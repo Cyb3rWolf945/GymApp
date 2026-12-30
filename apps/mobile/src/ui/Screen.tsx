@@ -35,6 +35,8 @@ interface Props {
   scrollRef?: Ref<ComponentRef<typeof ScrollView>>;
   /** Pull to refresh (the native refresh control) on screens that load data. Runs the reload; the spinner shows for at least a moment. */
   onRefresh?: () => void | Promise<void>;
+  /** Paints the status bar area, for a screen whose top block is a colour that reaches the edge. */
+  topColor?: string;
   children: ReactNode;
   style?: StyleProp<ViewStyle>;
 }
@@ -49,7 +51,7 @@ const REFRESH_MINIMUM = 600;
  * the breakpoint. On phones (`compact`) the content is as wide as the screen with the same 24 px padding screens
  * already use, so nothing changes there.
  */
-export function Screen({ variant = 'reading', scroll = true, center = false, framed = false, header, footer, keyboardTaps = false, scrollRef, onRefresh, children, style }: Props) {
+export function Screen({ variant = 'reading', scroll = true, center = false, framed = false, header, footer, keyboardTaps = false, scrollRef, onRefresh, topColor, children, style }: Props) {
   const [refreshing, setRefreshing] = useState(false);
   const refresh = onRefresh
     ? () => {
@@ -104,6 +106,7 @@ export function Screen({ variant = 'reading', scroll = true, center = false, fra
     <SafeAreaView style={{ flex: 1, backgroundColor: colors.background }}>
       {/* A soft glow of the secondary accent behind the top of the screen: depth, not decoration you read. */}
       <LinearGradient pointerEvents="none" colors={[...colors.gradient.glow]} style={{ position: 'absolute', top: 0, left: 0, right: 0, height: 320 }} />
+      {topColor && top > 0 ? <View pointerEvents="none" style={{ position: 'absolute', top: 0, left: 0, right: 0, height: top, backgroundColor: topColor }} /> : null}
       {edge(nav === 'none' ? header : <><NavHeader kind={nav} title={title} collapsed={collapsed} />{header}</>, true)}
       {/* Screens without a back bar (the tabs) get a translucent bar with the small title once the large one scrolls away. */}
       {nav === 'none' && title && scroll ? (
