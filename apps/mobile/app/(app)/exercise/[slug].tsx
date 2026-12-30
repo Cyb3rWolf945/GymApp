@@ -1,16 +1,20 @@
-import { createElement, useEffect, useMemo, useState } from 'react';
-import { Image, Linking, Platform, View } from 'react-native';
+import { createElement, useCallback, useEffect, useMemo, useState } from 'react';
+import { Image, Linking, Platform, Pressable, View } from 'react-native';
 import { useLocalSearchParams, useRouter } from 'expo-router';
-import { WorkoutPlanSchema, exerciseHistory, mediaKind, muscleLabel, parseSteps, type SetRecord } from '@gymapp/shared';
+import { WorkoutPlanSchema, bestSet, demoPhase, exerciseHistory, mediaKind, movementOf, muscleLabel, parseSteps, stepFigures, weekdayOf, scheduleFor, type SetRecord } from '@gymapp/shared';
 import { useAuth } from '../../../src/auth/AuthProvider';
 import { en } from '../../../src/copy/en';
 import { type ExerciseDetail, fetchExerciseDetail, fetchExerciseSets } from '../../../src/exercise/api';
 import { type PlanData, PlanDataProvider, usePlanData } from '../../../src/home/usePlanData';
 import { EditSetsReps } from '../../../src/plan/EditSetsReps';
-import { StepFigures } from '../../../src/exercise/StepFigures';
+import { useCoach } from '../../../src/coach/useCoach';
+import { DemoCard } from '../../../src/exercise/DemoCard';
+import { MiniBody } from '../../../src/exercise/MiniBody';
+import { fetchExerciseSaved, setExerciseSaved } from '../../../src/plan/api';
+import { useWorkout } from '../../../src/workout/WorkoutProvider';
 import { SwapSheet } from '../../../src/plan/SwapSheet';
 import { useBreakpoint, useTheme } from '../../../src/theme';
-import { Button, Card, EmptyState, InlineSkeleton, LineChart, ListItem, PageHeader, Screen, ScreenSkeleton, Text } from '../../../src/ui';
+import { Button, Card, EmptyState, Icon, InlineSkeleton, LineChart, ListItem, Mascot, Screen, ScreenSkeleton, SegmentedControl, Text, useToast } from '../../../src/ui';
 
 const x = en.exercise;
 
@@ -49,35 +53,40 @@ function Media({ url, name }: { url: string | null; name: string }) {
 }
 
 function Muscles({ detail }: { detail: ExerciseDetail }) {
-  const { spacing } = useTheme();
+  const { colors, spacing } = useTheme();
   const { primary, secondary } = detail.roles;
-  if (primary.length === 0 && secondary.length === 0) return null;
+  if (primary.length === 0 && secondary.length === 0) return <Text tone="muted">{x.noMuscles}</Text>;
   const names = (ids: readonly string[]) => ids.map(muscleLabel).join(', ');
+  const rows = [...primary.map((m) => ({ m, role: x.roles.main, share: 1, color: colors.coral })), ...secondary.map((m) => ({ m, role: x.roles.helps, share: 0.5, color: colors.sun }))];
   return (
-    <Card style={{ gap: spacing.sm }}>
+    <Card style={{ gap: spacing.md }}>
       <Text variant="heading">{x.muscles}</Text>
+      <View style={{ flexDirection: 'row', gap: spacing.md, alignItems: 'flex-start' }}>
+        <MiniBody roles={detail.roles} />
+        <View style={{ flex: 1, gap: spacing.md }}>
+          {rows.map((r) => (
+            <View key={r.m} accessible accessibilityLabel={`${muscleLabel(r.m)}: ${r.role}`} style={{ gap: spacing.xs }}>
+              <View style={{ flexDirection: 'row', justifyContent: 'space-between', gap: spacing.sm }}>
+                <Text variant="bodyStrong" style={{ flex: 1 }}>{muscleLabel(r.m)}</Text>
+                <Text variant="caption" tone="muted">{r.role}</Text>
+              </View>
+              <View aria-hidden style={{ height: 10, borderRadius: 5, backgroundColor: colors.track, overflow: 'hidden' }}>
+                <View style={{ width: `${r.share * 100}%`, height: 10, borderRadius: 5, backgroundColor: r.color }} />
+              </View>
+            </View>
+          ))}
+        </View>
+      </View>
       {primary.length ? <Text>{`${x.primary}: ${names(primary)}`}</Text> : null}
       {secondary.length ? <Text tone="muted">{`${x.secondary}: ${names(secondary)}`}</Text> : null}
     </Card>
   );
 }
 
-function History({ slug, name }: { slug: string; name: string }) {
-  const { user } = useAuth();
-  const { spacing } = useTheme();
-  const [state, setState] = useState<Load<SetRecord[]>>({ status: 'loading' });
-  useEffect(() => {
-    if (!user) return;
-    let active = true;
-    fetchExerciseSets(user.id, slug).then(
-      (value) => active && setState({ status: 'ready', value }),
-      () => active && setState({ status: 'error' }),
-    );
-    return () => {
-      active = false;
-    };
-  }, [user, slug]);
+function History({ slug, name, state }: { slug: string; name: string; state: Load<SetRecord[]> }) {
+  const { colors, radius, spacing } = useTheme();
   const h = useMemo(() => (state.status === 'ready' ? exerciseHistory(state.value, slug) : null), [state, slug]);
+  const best = state.status === 'ready' ? bestSet(state.value, slug) : null;
 
   return (
     <Card style={{ gap: spacing.sm }}>
@@ -87,8 +96,14 @@ function History({ slug, name }: { slug: string; name: string }) {
       {h && h.sessions.length === 0 ? <Text tone="muted">{x.historyEmpty}</Text> : null}
       {h && h.sessions.length > 0 ? (
         <>
-          {h.bestE1rm !== null ? <Text variant="bodyStrong">{x.best(h.bestE1rm)}</Text> : null}
           {h.trend.length >= 2 ? <LineChart values={h.trend.map((p) => p.e1rm)} label={x.trendChart(name, h.trend.length)} /> : null}
+          {best ? (
+            <View style={{ flexDirection: 'row', alignItems: 'center', gap: spacing.sm, padding: spacing.md, borderRadius: radius.lg, backgroundColor: colors.sunTint }}>
+              <Icon name="trophy" size={24} color={colors.sunDeep} />
+              <Text variant="bodyStrong" style={{ flex: 1, color: colors.onSun }}>{x.bestSet(best.weightKg, best.reps, new Date(`${best.date}T12:00:00`).toLocaleDateString('en-GB', { day: 'numeric', month: 'short' }))}</Text>
+            </View>
+          ) : null}
+          {h.bestE1rm !== null ? <Text variant="bodyStrong">{x.best(h.bestE1rm)}</Text> : null}
           {h.sessions.map((s) => (
             <ListItem key={s.date} title={s.date} subtitle={x.sessionLine(s.weightKg, s.reps)} />
           ))}
@@ -115,25 +130,113 @@ function plannedOf(data: PlanData, slug: string, dayIndex: number): { sets: numb
   return e ? { sets: e.sets, repsMin: e.repsMin, repsMax: e.repsMax } : null;
 }
 
+function Chip({ text, tone }: { text: string; tone: 'violet' | 'sun' | 'plain' }) {
+  const { colors, radius, spacing } = useTheme();
+  const look = { violet: [colors.violetTint, colors.violetText], sun: [colors.sunTint, colors.onSun], plain: [colors.card, colors.muted] }[tone];
+  return (
+    <View style={{ paddingHorizontal: spacing.md, paddingVertical: spacing.xs, borderRadius: radius.sm, backgroundColor: look[0] }}>
+      <Text variant="caption" style={{ color: look[1] }}>{text}</Text>
+    </View>
+  );
+}
+
+type Tab = 'how' | 'muscles' | 'history';
+
+/** The exercise's steps: the picked one is framed, and picking it moves the demo. */
+function Steps({ steps, current, onPick }: { steps: readonly string[]; current: number; onPick: (i: number) => void }) {
+  const { colors, radius, spacing } = useTheme();
+  return (
+    <View style={{ gap: spacing.sm }}>
+      {steps.map((text, i) => (
+        <Pressable key={i} accessibilityRole="button" aria-current={i === current} onPress={() => onPick(i)} style={{ flexDirection: 'row', alignItems: 'center', gap: spacing.md, minHeight: 48, padding: spacing.sm, borderRadius: radius.lg, backgroundColor: colors.card, borderWidth: 2.5, borderColor: i === current ? colors.violet : colors.card }}>
+          <View aria-hidden style={{ width: 30, height: 30, borderRadius: radius.sm, alignItems: 'center', justifyContent: 'center', backgroundColor: i === current ? colors.violet : colors.violetTint }}>
+            <Text variant="bodyStrong" style={{ color: i === current ? colors.onViolet : colors.violetText }}>{i + 1}</Text>
+          </View>
+          <Text style={{ flex: 1 }}>{`${i + 1}. ${text}`}</Text>
+        </Pressable>
+      ))}
+    </View>
+  );
+}
+
 function ExerciseBody({ slug, day }: { slug: string; day: number }) {
   const router = useRouter();
   const wide = useBreakpoint() !== 'compact';
-  const { spacing } = useTheme();
+  const { colors, radius, spacing } = useTheme();
+  const { user } = useAuth();
+  const toast = useToast();
+  const coach = useCoach();
+  const { active, start } = useWorkout();
   const { state: plan, reload } = usePlanData();
   const [state, setState] = useState<Load<ExerciseDetail | null>>({ status: 'loading' });
+  const [sets, setSets] = useState<Load<SetRecord[]>>({ status: 'loading' });
+  const [saved, setSaved] = useState(false);
   const [swapOpen, setSwapOpen] = useState(false);
+  const [step, setStep] = useState(0);
+  const [tab, setTab] = useState<Tab>('how');
+  const onStep = useCallback((i: number) => setStep(i), []);
 
   useEffect(() => {
-    let active = true;
+    let on = true;
     setState({ status: 'loading' });
+    setStep(0);
     fetchExerciseDetail(slug).then(
-      (value) => active && setState({ status: 'ready', value }),
-      () => active && setState({ status: 'error' }),
+      (value) => on && setState({ status: 'ready', value }),
+      () => on && setState({ status: 'error' }),
     );
     return () => {
-      active = false;
+      on = false;
     };
   }, [slug]);
+  useEffect(() => {
+    if (!user) return;
+    let on = true;
+    setSets({ status: 'loading' });
+    fetchExerciseSets(user.id, slug).then(
+      (value) => on && setSets({ status: 'ready', value }),
+      () => on && setSets({ status: 'error' }),
+    );
+    void fetchExerciseSaved(user.id, slug).then((v) => on && setSaved(v));
+    return () => {
+      on = false;
+    };
+  }, [user, slug]);
+
+  const toggleSaved = async () => {
+    if (!user) return;
+    const next = !saved;
+    setSaved(next);
+    if (!(await setExerciseSaved(user.id, slug, next))) {
+      setSaved(!next);
+      return toast.show(x.saveError, 'error');
+    }
+    toast.show(next ? x.saved : x.unsaved, 'success');
+  };
+
+  const dayIndex = plan.status === 'ready' ? dayOf(plan.data, slug, day) : null;
+  const planned = plan.status === 'ready' && dayIndex !== null ? plannedOf(plan.data, slug, dayIndex) : null;
+  const inWorkout = !!active && !active.finishedAt;
+  // "Start sets" opens the workout that is running, else starts the plan day this exercise is in.
+  const startSets = async () => {
+    if (!inWorkout) {
+      if (plan.status !== 'ready' || dayIndex === null) return;
+      const parsed = WorkoutPlanSchema.safeParse((plan.data.workoutResult as { plan?: unknown } | null)?.plan);
+      if (!parsed.success) return;
+      const d = parsed.data.days[dayIndex]!;
+      await start({
+        dayName: d.name,
+        exercises: d.exercises.map((e) => ({ slug: e.exerciseSlug, name: plan.data.exerciseNames.get(e.exerciseSlug) ?? e.exerciseSlug, sets: e.sets, repsMin: e.repsMin, repsMax: e.repsMax, restSeconds: e.restSeconds, bodyweight: plan.data.exerciseBodyweight.get(e.exerciseSlug) ?? false })),
+      });
+    }
+    router.navigate('/workout');
+  };
+
+  const isToday = (() => {
+    if (plan.status !== 'ready' || dayIndex === null) return false;
+    const parsed = WorkoutPlanSchema.safeParse((plan.data.workoutResult as { plan?: unknown } | null)?.plan);
+    if (!parsed.success) return false;
+    return scheduleFor(parsed.data.days.length, plan.data.preferredDays, plan.data.workoutSchedule)[dayIndex] === weekdayOf(new Date());
+  })();
 
   const body = () => {
     if (state.status === 'loading') return <ScreenSkeleton title={false} label={en.common.loading} />;
@@ -141,57 +244,94 @@ function ExerciseBody({ slug, day }: { slug: string; day: number }) {
     if (!state.value) return <EmptyState kind="missing" title={x.missing} />;
     const ex = state.value;
     const steps = parseSteps(ex.instructions);
-    const dayIndex = plan.status === 'ready' ? dayOf(plan.data, slug, day) : null;
-    const planned = plan.status === 'ready' && dayIndex !== null ? plannedOf(plan.data, slug, dayIndex) : null;
-    const colStyle = { flex: wide ? 1 : undefined, width: wide ? undefined : '100%', gap: spacing.xl } as const;
+    const figures = steps.length > 0 ? stepFigures(slug, steps.length) : null;
+    const lastKg = sets.status === 'ready' ? (exerciseHistory(sets.value, slug).sessions[0]?.weightKg ?? 0) : 0;
+    const line = planned ? x.setsReps(planned.sets, planned.repsMin, planned.repsMax) : null;
+    const current = Math.min(step, Math.max(0, steps.length - 1));
+    const avoid = x.avoid[movementOf(slug) ?? 'other'] ?? x.avoid.other!;
+    const colStyle = { flex: wide ? 1 : undefined, width: wide ? undefined : '100%', gap: spacing.lg } as const;
     return (
       <>
-        <PageHeader title={ex.name} />
-        {ex.equipment ? <Text tone="muted">{x.equipment(ex.equipment.replace(/_/g, ' '))}</Text> : null}
+        <View style={{ flexDirection: 'row', alignItems: 'center', gap: spacing.md }}>
+          <Text variant="display" accessibilityRole="header" aria-level={1} style={{ flex: 1 }}>{ex.name}</Text>
+          <Pressable accessibilityRole="switch" accessibilityState={{ checked: saved }} aria-checked={saved} accessibilityLabel={x.save} onPress={() => void toggleSaved()} style={{ width: 44, height: 44, borderRadius: radius.md, alignItems: 'center', justifyContent: 'center', backgroundColor: colors.card }}>
+            <Icon name={saved ? 'heart' : 'heart-outline'} size={22} color={saved ? colors.coralDeep : colors.ink} />
+          </Pressable>
+        </View>
+        <View testID="exercise-chips" style={{ flexDirection: 'row', flexWrap: 'wrap', gap: spacing.sm }}>
+          {line ? <Chip tone="violet" text={isToday ? x.today(line) : line} /> : null}
+          {lastKg > 0 ? <Chip tone="sun" text={`${lastKg} kg`} /> : null}
+          {ex.equipment ? <Chip tone="plain" text={x.equipment(ex.equipment.replace(/_/g, ' '))} /> : null}
+        </View>
         <View style={{ flexDirection: wide ? 'row' : 'column', alignItems: 'flex-start', gap: spacing.xl }}>
           <View style={colStyle}>
             <Media url={ex.mediaUrl} name={ex.name} />
-            <Card style={{ gap: spacing.sm }}>
-              <Text variant="heading">{x.steps}</Text>
-              {steps.length === 0 ? <Text tone="muted">{x.noSteps}</Text> : null}
-              <StepFigures slug={slug} name={ex.name} steps={steps} />
-              {steps.map((s, i) => (
-                <Text key={i}>{`${i + 1}. ${s}`}</Text>
-              ))}
-            </Card>
-            {plan.status === 'ready' && dayIndex !== null && planned ? (
-              <EditSetsReps slug={slug} dayIndex={dayIndex} current={planned} data={plan.data} onChanged={reload} />
-            ) : null}
-            {plan.status === 'ready' && dayIndex !== null ? (
-              <Card style={{ gap: spacing.sm }}>
-                <Text tone="muted">{x.swapHint}</Text>
-                <Button label={en.home.swap.action} variant="secondary" onPress={() => setSwapOpen(true)} />
-                <SwapSheet
-                  target={swapOpen ? { dayIndex, slug, name: ex.name } : null}
-                  data={plan.data}
-                  onClose={() => setSwapOpen(false)}
-                  onSwapped={() => {
-                    setSwapOpen(false);
-                    reload();
-                    router.back();
-                  }}
-                />
-              </Card>
-            ) : null}
+            {figures ? <DemoCard name={ex.name} steps={steps} figures={figures} step={current} onStep={onStep} /> : null}
+            {!figures && steps.length > 0 ? <Text testID="step-figures-placeholder" variant="caption" tone="muted">{x.noPictures}</Text> : null}
           </View>
           <View style={colStyle}>
-            <Muscles detail={ex} />
-            <History slug={slug} name={ex.name} />
+            <SegmentedControl label={x.tabsLabel} value={tab} onChange={setTab} options={[{ value: 'how', label: x.tabs.how }, { value: 'muscles', label: x.tabs.muscles }, { value: 'history', label: x.tabs.history }]} />
+            {tab === 'how' ? (
+              <View style={{ gap: spacing.md }}>
+                <Text variant="heading">{x.steps}</Text>
+                {steps.length === 0 ? <Text tone="muted">{x.noSteps}</Text> : null}
+                <Steps steps={steps} current={current} onPick={setStep} />
+                {steps.length > 0 ? (
+                  <View style={{ flexDirection: 'row', alignItems: 'center', gap: spacing.sm }}>
+                    <Mascot kind={coach.kind} mood="think" size={60} decorative />
+                    <View style={{ flex: 1, padding: spacing.md, borderRadius: radius.lg, borderBottomLeftRadius: 4, backgroundColor: colors.violetTint }}>
+                      <Text variant="bodyStrong" style={{ color: colors.violetText }}>{x.tips[demoPhase(current, steps.length)]}</Text>
+                    </View>
+                  </View>
+                ) : null}
+                <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: spacing.sm }}>
+                  {avoid.map((a) => (
+                    <View key={a} accessible accessibilityLabel={`${x.avoidTitle}: ${a}`} style={{ flexGrow: 1, flexBasis: '45%', flexDirection: 'row', alignItems: 'center', gap: spacing.sm, padding: spacing.sm, borderRadius: radius.lg, backgroundColor: colors.card, borderWidth: 2, borderColor: colors.missed.border }}>
+                      <Icon name="close-circle" size={22} color={colors.coralDeep} />
+                      <Text variant="small" style={{ flex: 1 }}>{a}</Text>
+                    </View>
+                  ))}
+                </View>
+                {plan.status === 'ready' && dayIndex !== null && planned ? <EditSetsReps slug={slug} dayIndex={dayIndex} current={planned} data={plan.data} onChanged={reload} /> : null}
+              </View>
+            ) : null}
+            {tab === 'muscles' ? <Muscles detail={ex} /> : null}
+            {tab === 'history' ? <History slug={slug} name={ex.name} state={sets} /> : null}
           </View>
         </View>
+        {plan.status === 'ready' && dayIndex !== null ? (
+          <SwapSheet
+            target={swapOpen ? { dayIndex, slug, name: ex.name } : null}
+            data={plan.data}
+            onClose={() => setSwapOpen(false)}
+            onSwapped={() => {
+              setSwapOpen(false);
+              reload();
+              router.back();
+            }}
+          />
+        ) : null}
       </>
     );
   };
 
+  const canStart = state.status === 'ready' && !!state.value && (dayIndex !== null || inWorkout);
   return (
-    <Screen variant="dashboard" style={{ gap: spacing.lg }}>
+    <Screen
+      variant="dashboard"
+      style={{ gap: spacing.lg }}
+      footer={
+        canStart ? (
+          <View style={{ flexDirection: 'row', gap: spacing.sm }}>
+            {dayIndex !== null ? <Button label={x.swapShort} variant="secondary" onPress={() => setSwapOpen(true)} /> : null}
+            <View style={{ flex: 1 }}>
+              <Button label={x.startSets} onPress={() => void startSets()} />
+            </View>
+          </View>
+        ) : undefined
+      }
+    >
       {body()}
-      <Button label={en.common.back} variant="secondary" onPress={() => router.back()} />
     </Screen>
   );
 }

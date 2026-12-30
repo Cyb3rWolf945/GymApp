@@ -182,10 +182,40 @@ export async function fetchSwapOptions(
   return (data ?? []) as unknown as SwapOption[];
 }
 
-/** Record a swap (own row, RLS). The plan view applies it on top of the generated plan. */
-export async function recordSwap(userId: string, jobId: string, dayIndex: number, fromSlug: string, toSlug: string): Promise<boolean> {
-  const { error } = await supabase.from('plan_swaps').insert({ user_id: userId, job_id: jobId, day_index: dayIndex, from_slug: fromSlug, to_slug: toSlug } as never);
+/** Record a swap (own row, RLS). The plan view applies it on top of the generated plan. Returns its id (for Undo), or null. */
+export async function recordSwap(userId: string, jobId: string, dayIndex: number, fromSlug: string, toSlug: string): Promise<string | null> {
+  const id = newSwapId();
+  const { error } = await supabase.from('plan_swaps').insert({ id, user_id: userId, job_id: jobId, day_index: dayIndex, from_slug: fromSlug, to_slug: toSlug } as never);
+  return error ? null : id;
+}
+
+export async function deleteSwap(id: string): Promise<boolean> {
+  const { error } = await supabase.from('plan_swaps').delete().eq('id', id);
   return !error;
+}
+
+const newSwapId = (): string =>
+  typeof crypto !== 'undefined' && 'randomUUID' in crypto
+    ? crypto.randomUUID()
+    : 'xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx'.replace(/[xy]/g, (c) => {
+        const r = (Math.random() * 16) | 0;
+        return (c === 'x' ? r : (r & 3) | 8).toString(16);
+      });
+
+/** Add or remove an exercise from the person's saved ones, on their own profile row (RLS: `user_id = auth.uid()`). */
+export async function setExerciseSaved(userId: string, slug: string, saved: boolean): Promise<boolean> {
+  const { data, error } = await supabase.from('profiles').select('onboarding').eq('user_id', userId).maybeSingle();
+  if (error || !data) return false;
+  const stored = ((data as { onboarding?: unknown }).onboarding ?? {}) as Record<string, unknown>;
+  const list = Array.isArray(stored.savedExercises) ? (stored.savedExercises as string[]).filter((x) => x !== slug) : [];
+  const { error: e } = await supabase.from('profiles').update({ onboarding: { ...stored, savedExercises: saved ? [...list, slug] : list } } as never).eq('user_id', userId);
+  return !e;
+}
+
+export async function fetchExerciseSaved(userId: string, slug: string): Promise<boolean> {
+  const { data } = await supabase.from('profiles').select('onboarding').eq('user_id', userId).maybeSingle();
+  const list = (data as { onboarding?: { savedExercises?: unknown } } | null)?.onboarding?.savedExercises;
+  return Array.isArray(list) && list.includes(slug);
 }
 
 type IngredientJoin = { grams: number; ingredients: { name: string; allergens: string[] } | null }[];
