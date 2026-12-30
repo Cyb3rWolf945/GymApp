@@ -1,4 +1,4 @@
-import { ActivityIndicator, Animated, Pressable, type PressableProps, StyleSheet } from 'react-native';
+import { ActivityIndicator, Animated, Pressable, type PressableProps, type StyleProp, StyleSheet, type ViewStyle } from 'react-native';
 import { useChunkyPress, useFeedback } from '../motion';
 import { DEPTH, mixColors, solidShadow, useTheme } from '../theme';
 import { BUTTON_HIT_SLOP, BUTTON_SIZES, type ButtonSize, PRESSED_OPACITY } from './designLogic';
@@ -18,11 +18,13 @@ interface Props extends Omit<PressableProps, 'children' | 'style'> {
   loading?: boolean;
   /** `large` (default, 52), `medium` (44) or `small` (34, still a 44-point tap target). */
   size?: ButtonSize;
+  /** Optional outer style for screen-specific sizing (e.g. the onboarding equipment CTA). */
+  style?: StyleProp<ViewStyle>;
 }
 
 const AnimatedPressable = Animated.createAnimatedComponent(Pressable);
 
-export function Button({ label, variant = 'primary', size = 'large', loading = false, disabled, onPress, onPressIn, onPressOut, ...rest }: Props) {
+export function Button({ label, variant = 'primary', size = 'large', loading = false, disabled, onPress, onPressIn, onPressOut, style, ...rest }: Props) {
   const { colors, radius } = useTheme();
   const dims = BUTTON_SIZES[size];
   const depth = variant === 'ghost' ? 0 : size === 'small' ? DEPTH.small : DEPTH.button;
@@ -57,6 +59,7 @@ export function Button({ label, variant = 'primary', size = 'large', loading = f
         { backgroundColor: bg, minHeight: dims.minHeight, borderRadius: dims.capsule ? radius.pill : radius.md, paddingHorizontal: dims.paddingX, marginBottom: depth },
         depth > 0 && solidShadow(shadow, inactive ? depth : press.shadow),
         { opacity: inactive ? 0.5 : press.pressed ? PRESSED_OPACITY : 1, transform: [{ translateY: press.translateY }] },
+        style,
       ]}
       {...rest}
     >

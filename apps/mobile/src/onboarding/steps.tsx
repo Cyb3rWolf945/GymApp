@@ -13,7 +13,7 @@ import { CoachPicker } from '../coach/CoachPicker';
 import { en } from '../copy/en';
 import { useFeedback } from '../motion';
 import { fonts, solidShadow, useBreakpoint, useTheme } from '../theme';
-import { Button, Card, ChipGroup, Chip, ChoiceCardGroup, Mascot, WheelField, Text, TextField, type IconName } from '../ui';
+import { Button, Card, ChipGroup, Chip, ChoiceCardGroup, Icon, Mascot, WheelField, Text, TextField, type IconName } from '../ui';
 import { BodyPreview } from './BodyPreview';
 import { Field } from './FieldErrors';
 import { HOME_ITEMS, PLACES, type Place, placeAnswers, placeOf } from './place';
@@ -271,36 +271,110 @@ function Availability({ answers, update }: StepProps) {
 
 const PLACE_ICONS: Record<Place, IconName> = { full: 'barbell', basic: 'business', home: 'home', none: 'body' };
 
+/** Tint tile and deep border/icon colour per place (docs/design/playful/prototype/OnbGear.html). */
+const PLACE_TONES: Record<Place, { tint: (colors: ReturnType<typeof useTheme>['colors']) => string; deep: (colors: ReturnType<typeof useTheme>['colors']) => string }> = {
+  full: { tint: (colors) => colors.violetTint, deep: (colors) => colors.violetDeep },
+  basic: { tint: (colors) => colors.skyTint, deep: (colors) => colors.skyStrong },
+  home: { tint: (colors) => colors.tealTint, deep: (colors) => colors.tealDeep },
+  none: { tint: (colors) => colors.coralTint, deep: (colors) => colors.coralStrong },
+};
+
 /** Full gym, basic gym, at home (with what you own) or nothing: saved in the location and equipment answers. */
 function Equipment({ answers, update }: StepProps) {
-  const { colors, radius, spacing } = useTheme();
+  const { colors, spacing } = useTheme();
+  const feedback = useFeedback();
   const place = placeOf(answers.location, answers.equipment);
   const labels = c.equipment.places;
   const have = answers.equipment ?? [];
+  const toggleItem = (item: (typeof HOME_ITEMS)[number]) => {
+    const cur = have as string[];
+    update({ equipment: cur.includes(item) ? cur.filter((e) => e !== item) : [...cur, item] } as never);
+  };
   return (
     <>
       <Field name="location">
-        <ChoiceCardGroup
-          options={PLACES.map((p) => ({ value: p, label: `${labels[p].label}. ${labels[p].hint}` }))}
-          icons={PLACE_ICONS}
-          value={place ? [place] : []}
-          onChange={(v) => v[0] && update(placeAnswers(v[0], answers.equipment))}
-        />
+        <View accessibilityRole="radiogroup" accessibilityLabel={c.equipment.title} style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 10 }}>
+          {PLACES.map((p) => {
+            const on = place === p;
+            const tones = PLACE_TONES[p];
+            const deep = tones.deep(colors);
+            return (
+              <Pressable
+                key={p}
+                accessibilityRole="radio"
+                accessibilityState={{ checked: on }}
+                aria-checked={on}
+                accessibilityLabel={`${labels[p].label}. ${labels[p].hint}`}
+                onPress={() => {
+                  if (!on) feedback('choice');
+                  update(placeAnswers(p, answers.equipment));
+                }}
+                style={[
+                  {
+                    flexBasis: '46%' as const,
+                    flexGrow: 1,
+                    minHeight: 96,
+                    borderRadius: 22,
+                    padding: 12,
+                    backgroundColor: colors.card,
+                    alignItems: 'flex-start' as const,
+                    justifyContent: 'space-between' as const,
+                    borderWidth: 3,
+                    borderColor: on ? deep : 'transparent',
+                    marginBottom: on ? 5 : 4,
+                  },
+                  solidShadow(on ? deep : colors.cardShadow, on ? 5 : 4),
+                ]}
+              >
+                <View style={{ width: 40, height: 40, borderRadius: 13, backgroundColor: on ? deep : tones.tint(colors), alignItems: 'center', justifyContent: 'center' }}>
+                  <Icon name={PLACE_ICONS[p]} size={26} color={on ? colors.onViolet : deep} />
+                </View>
+                <View style={{ alignItems: 'flex-start' }}>
+                  <Text style={{ fontFamily: fonts.title, fontSize: 15, lineHeight: 20 }}>{labels[p].label}</Text>
+                  <Text style={{ fontFamily: fonts.label, fontSize: 11, lineHeight: 15, color: colors.muted }}>{labels[p].hint}</Text>
+                </View>
+              </Pressable>
+            );
+          })}
+        </View>
       </Field>
       <Field name="equipment">
         {place === 'home' ? (
-          <Card style={{ gap: spacing.md }}>
-            <Text variant="bodyStrong">{c.equipment.equipmentTitle}</Text>
-            <ChipGroup multiple options={opts(HOME_ITEMS, c.equipment.equipment)} value={have as (typeof HOME_ITEMS)[number][]} onChange={(equipment) => update({ equipment })} />
+          <Card style={{ borderRadius: 22, paddingVertical: 12, paddingHorizontal: 14, gap: 10, marginBottom: 4, ...solidShadow(colors.cardShadow, 4) }}>
+            <Text style={{ fontFamily: fonts.title, fontSize: 15, lineHeight: 20 }}>{c.equipment.equipmentTitle}</Text>
+            <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
+              {HOME_ITEMS.map((item) => {
+                const on = have.includes(item);
+                return (
+                  <Pressable
+                    key={item}
+                    accessibilityRole="checkbox"
+                    accessibilityLabel={c.equipment.equipment[item]}
+                    accessibilityState={{ checked: on }}
+                    aria-checked={on}
+                    onPress={() => {
+                      if (!on) feedback('choice');
+                      toggleItem(item);
+                    }}
+                    style={[
+                      { height: 40, paddingHorizontal: 14, borderRadius: 14, justifyContent: 'center', backgroundColor: on ? colors.teal : colors.surfaceAlt, marginBottom: 3 },
+                      solidShadow(on ? colors.tealDeep : colors.divider, 3),
+                    ]}
+                  >
+                    <Text style={{ fontFamily: fonts.title, fontSize: 13, lineHeight: 18, color: on ? colors.onTeal : colors.ink }}>{c.equipment.equipment[item]}</Text>
+                  </Pressable>
+                );
+              })}
+            </View>
           </Card>
         ) : null}
       </Field>
       {place ? (
-        <View testID="exercise-count" accessibilityLiveRegion="polite" style={{ flexDirection: 'row', alignItems: 'center', gap: spacing.md, padding: spacing.md, borderRadius: radius.lg, backgroundColor: colors.violetDeep }}>
-          <Text variant="title1" style={{ color: colors.onViolet }}>{String(exerciseCount(have))}</Text>
+        <View testID="exercise-count" accessibilityLiveRegion="polite" style={{ flexDirection: 'row', alignItems: 'center', gap: spacing.md, paddingVertical: 12, paddingHorizontal: 14, borderRadius: 22, backgroundColor: colors.spotlight }}>
+          <Text style={{ fontFamily: fonts.title, fontSize: 30, lineHeight: 36, fontWeight: '900', color: colors.lime, minWidth: 62 }}>{String(exerciseCount(have))}</Text>
           <View style={{ flex: 1 }}>
-            <Text variant="bodyStrong" style={{ color: colors.onViolet }}>{c.equipment.count}</Text>
-            <Text variant="footnote" style={{ color: colors.onViolet }}>{c.equipment.countHint[place]}</Text>
+            <Text style={{ fontFamily: fonts.title, fontSize: 14, lineHeight: 19, color: colors.onViolet }}>{c.equipment.count}</Text>
+            <Text style={{ fontFamily: fonts.body, fontSize: 12, lineHeight: 16, color: colors.spotlightMuted }}>{c.equipment.countHint[place]}</Text>
           </View>
         </View>
       ) : null}
