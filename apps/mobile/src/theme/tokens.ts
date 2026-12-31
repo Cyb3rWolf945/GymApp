@@ -52,6 +52,8 @@ export interface Palette {
   track: string;
   lime: string;
   limeShadow: string;
+  /** The pale fill of a completed set row on the workout screen. */
+  limeTint: string;
   violet: string;
   violetDeep: string;
   violetTint: string;
@@ -188,6 +190,7 @@ export const palettes: Record<Scheme, Palette> = {
     track: '#E3DEF7',
     lime: '#C6F432',
     limeShadow: '#8FBF12',
+    limeTint: '#F2FBD6',
     violet: '#6A4DF4',
     violetDeep: '#4B32C9',
     onViolet: '#FFFFFF',
@@ -292,6 +295,7 @@ export const palettes: Record<Scheme, Palette> = {
     track: '#34304F',
     lime: '#C6F432',
     limeShadow: '#8FBF12',
+    limeTint: '#243318',
     violet: '#6A4DF4',
     violetDeep: '#4B32C9',
     onViolet: '#FFFFFF',
