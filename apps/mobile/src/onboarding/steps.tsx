@@ -159,6 +159,7 @@ function Goal({ answers, update }: StepProps) {
 }
 
 function Basics({ answers, update }: StepProps) {
+  const { colors } = useTheme();
   const units = answers.units ?? 'metric';
   useDefaults({ units: 'metric', age: 30, heightCm: 170, weightKg: 70 }, answers.age === undefined, update);
   const imperial = units === 'imperial';
@@ -171,31 +172,91 @@ function Basics({ answers, update }: StepProps) {
   return (
     <>
       <Section>
-        <Field name="units">
-          <ChipGroup options={opts(UNIT_SYSTEMS, c.basics.units)} value={[units]} onChange={(v) => v[0] && update({ units: v[0] })} />
-        </Field>
         <Field name="sex">
-          <ChipGroup options={opts(SEXES, c.basics.sex)} value={answers.sex ? [answers.sex] : []} onChange={(v) => update({ sex: v[0] })} />
+          <View style={{ flexDirection: 'row', backgroundColor: colors.card, borderRadius: 16, padding: 4, gap: 4, ...solidShadow(colors.cardShadow, 4) }}>
+            {SEXES.map((s) => {
+              const on = answers.sex === s;
+              return (
+                <Pressable
+                  key={s}
+                  accessibilityRole="checkbox"
+                  accessibilityState={{ checked: on }}
+                  accessibilityLabel={c.basics.sex[s]}
+                  onPress={() => update({ sex: s })}
+                  style={{
+                    flex: 1,
+                    height: 42,
+                    borderRadius: 12,
+                    alignItems: 'center',
+                    justifyContent: 'center',
+                    backgroundColor: on ? colors.violet : 'transparent',
+                    ...(on ? solidShadow(colors.violetDeep, 3) : null),
+                  }}
+                >
+                  <Text style={{ fontFamily: fonts.title, fontSize: 14, color: on ? colors.onViolet : colors.muted }}>{c.basics.sex[s]}</Text>
+                </Pressable>
+              );
+            })}
+          </View>
+        </Field>
+        <Field name="units">
+          <View style={{ flexDirection: 'row', backgroundColor: colors.card, borderRadius: 14, padding: 4, gap: 4, ...solidShadow(colors.cardShadow, 3) }}>
+            {UNIT_SYSTEMS.map((u) => {
+              const on = units === u;
+              return (
+                <Pressable
+                  key={u}
+                  accessibilityRole="checkbox"
+                  accessibilityState={{ checked: on }}
+                  accessibilityLabel={c.basics.units[u]}
+                  onPress={() => update({ units: u })}
+                  style={{
+                    flex: 1,
+                    height: 36,
+                    borderRadius: 10,
+                    alignItems: 'center',
+                    justifyContent: 'center',
+                    backgroundColor: on ? colors.violet : 'transparent',
+                    ...(on ? solidShadow(colors.violetDeep, 3) : null),
+                  }}
+                >
+                  <Text style={{ fontFamily: fonts.title, fontSize: 13, color: on ? colors.onViolet : colors.muted }}>{c.basics.units[u]}</Text>
+                </Pressable>
+              );
+            })}
+          </View>
         </Field>
       </Section>
-      <BodyPreview sex={answers.sex} heightCm={heightCm} weightKg={weightKg} />
-      <Field name="age">
-        <WheelField label={c.basics.age} value={answers.age ?? 30} min={Limits.age.min} max={Limits.age.max} onChange={(age) => update({ age })} />
-      </Field>
-      <Field name="heightCm">
-        {imperial ? (
-          <WheelField label={c.basics.height} value={Math.round(cmToIn(heightCm))} min={40} max={98} format={fmtHeight} onChange={(i) => update({ heightCm: Math.round(inToCm(i)) })} />
-        ) : (
-          <WheelField label={c.basics.height} value={heightCm} min={Limits.heightCm.min} max={Limits.heightCm.max} format={(v) => `${v} cm`} onChange={(heightCm) => update({ heightCm })} />
-        )}
-      </Field>
-      <Field name="weightKg">
-        {imperial ? (
-          <WheelField label={c.basics.weight} value={Math.round(kgToLb(weightKg))} min={66} max={550} format={(v) => `${v} lb`} onChange={(lb) => update({ weightKg: round1(lbToKg(lb)) })} />
-        ) : (
-          <WheelField label={c.basics.weight} value={weightKg} min={30} max={250} step={0.5} format={(v) => `${v} kg`} onChange={(weightKg) => update({ weightKg })} />
-        )}
-      </Field>
+      <View style={{ flexDirection: 'row', gap: 12, alignItems: 'stretch' }}>
+        <View style={{ width: 132, borderRadius: 26, ...solidShadow(colors.violetShadow, 5) }}>
+          <BodyPreview sex={answers.sex} heightCm={heightCm} weightKg={weightKg} />
+        </View>
+        <View style={{ flex: 1, gap: 10 }}>
+          <View style={{ backgroundColor: colors.card, borderRadius: 22, paddingVertical: 8, paddingHorizontal: 10, ...solidShadow(colors.cardShadow, 4) }}>
+            <Field name="age">
+              <WheelField label={c.basics.age} value={answers.age ?? 30} min={Limits.age.min} max={Limits.age.max} onChange={(age) => update({ age })} />
+            </Field>
+          </View>
+          <View style={{ backgroundColor: colors.card, borderRadius: 22, paddingVertical: 8, paddingHorizontal: 10, ...solidShadow(colors.cardShadow, 4) }}>
+            <Field name="heightCm">
+              {imperial ? (
+                <WheelField label={c.basics.height} value={Math.round(cmToIn(heightCm))} min={40} max={98} format={fmtHeight} onChange={(i) => update({ heightCm: Math.round(inToCm(i)) })} />
+              ) : (
+                <WheelField label={c.basics.height} value={heightCm} min={Limits.heightCm.min} max={Limits.heightCm.max} format={(v) => `${v} cm`} onChange={(heightCm) => update({ heightCm })} />
+              )}
+            </Field>
+          </View>
+          <View style={{ backgroundColor: colors.card, borderRadius: 22, paddingVertical: 8, paddingHorizontal: 10, ...solidShadow(colors.cardShadow, 4) }}>
+            <Field name="weightKg">
+              {imperial ? (
+                <WheelField label={c.basics.weight} value={Math.round(kgToLb(weightKg))} min={66} max={550} format={(v) => `${v} lb`} onChange={(lb) => update({ weightKg: round1(lbToKg(lb)) })} />
+              ) : (
+                <WheelField label={c.basics.weight} value={weightKg} min={30} max={250} step={0.5} format={(v) => `${v} kg`} onChange={(weightKg) => update({ weightKg })} />
+              )}
+            </Field>
+          </View>
+        </View>
+      </View>
     </>
   );
 }
