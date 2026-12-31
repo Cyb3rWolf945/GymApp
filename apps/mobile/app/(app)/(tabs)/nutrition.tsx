@@ -265,7 +265,7 @@ function Nutrition({ data }: { data: PlanData }) {
                     </View>
                     <Pressable
                       accessibilityRole="button"
-                      accessibilityLabel={r?.name ?? m.recipeSlug}
+                      accessibilityLabel={`${m.name}: ${r?.name ?? m.recipeSlug}`}
                       onPress={() => router.push({ pathname: '/recipe/[slug]', params: { slug: baseSlug(m.recipeSlug), portions: String(m.portions), meal: m.name } })}
                       style={{ flex: 1, minWidth: 0, gap: 2 }}
                     >
