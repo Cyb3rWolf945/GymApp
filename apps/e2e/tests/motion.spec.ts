@@ -80,10 +80,11 @@ test('going back enters from the other side', async ({ page }) => {
   await chip(page, o.goal.options.recomp).click();
   await button(page, en.common.continue).click();
   await expect(page.getByText(o.basics.title, { exact: true }).first()).toBeVisible();
-  const seen = lowestOpacity(page, o.goal.title);
+  // Back on the goal step the answer is kept, so its title is the coach's reaction to it (onboarding redesign).
+  const seen = lowestOpacity(page, en.onboarding.reactions.goal.recomp);
   await button(page, en.common.back).click();
   await seen;
-  await endsVisible(page, o.goal.title);
+  await endsVisible(page, en.onboarding.reactions.goal.recomp);
   await expect(page).toHaveURL(/\/onboarding\/goal/);
 });
 
@@ -122,14 +123,14 @@ test('the progress bar moves to the new step', async ({ page }) => {
   await expect.poll(async () => Number(await bar.getAttribute('aria-valuenow'))).toBe(before + 1);
 });
 
-test('a chosen chip shows a check', async ({ page }) => {
+test('a chosen option is marked as chosen', async ({ page }) => {
+  // Sex is a segmented control since the onboarding redesign (no check mark): the chosen segment is checked.
   await atGoalStep(page);
   await chip(page, o.goal.options.recomp).click();
   await button(page, en.common.continue).click();
   const c = chip(page, o.basics.sex.male);
-  await expect(c).not.toContainText('✓');
+  await expect(c).toHaveAttribute('aria-checked', 'false');
   await c.click();
-  await expect(c).toContainText('✓');
   await expect(c).toHaveAttribute('aria-checked', 'true');
 });
 
@@ -178,7 +179,7 @@ test('a pressed button sinks into its shadow, and comes back when let go', async
 
 /** A list row (a ListItem): its layout and its press scale, read from the element inside the press target. */
 async function pressRow(page: Page, name: RegExp) {
-  const row = page.getByRole('button', { name }).filter({ visible: true }).first();
+  const row = page.getByTestId('muscles-worked-list').filter({ visible: true }).first().getByRole('button', { name }).first();
   await row.waitFor();
   const layout = await row.evaluate((el) => {
     const inner = el.firstElementChild as HTMLElement;
@@ -190,6 +191,7 @@ async function pressRow(page: Page, name: RegExp) {
       const m = getComputedStyle(el.firstElementChild as HTMLElement).transform.match(/matrix\(([^,]+),/);
       return m ? Number(m[1]) : 1;
     });
+  await row.scrollIntoViewIfNeeded(); // the list sits low on Progress: press where it is on screen
   const box = (await row.boundingBox())!;
   await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
   await page.mouse.down();
@@ -197,10 +199,10 @@ async function pressRow(page: Page, name: RegExp) {
 }
 
 test('a list row keeps its layout and springs in a touch when pressed', async ({ page }) => {
-  await signedInWithPlan(page, { fixedTime: false });
-  await page.goto('/plan'); // lists every exercise of the plan, whatever day it is
-  await expect(shown(page, en.home.planTitle)).toBeVisible();
-  const r = await pressRow(page, /Barbell bench press/);
+  const backend = await signedInWithPlan(page, { fixedTime: false });
+  backend.state.history = new Date();
+  await page.goto('/progress'); // the "muscles worked" list is made of list rows (Plan is a week of day cards since the redesign)
+  const r = await pressRow(page, /^Quadriceps/);
   expect(r.layout.height, 'min height of a row').toBeGreaterThanOrEqual(56);
   expect(r.layout.direction).toBe('row');
   expect(r.layout.border).toBe('1px');
@@ -242,10 +244,10 @@ test.describe('reduced motion', () => {
   });
 
   test('a list row keeps its layout and does not move when pressed', async ({ page }) => {
-    await signedInWithPlan(page);
-    await page.goto('/plan');
-    await expect(shown(page, en.home.planTitle)).toBeVisible();
-    const r = await pressRow(page, /Barbell bench press/);
+    const backend = await signedInWithPlan(page, { fixedTime: false }); // the history is dated now: keep the real clock
+    backend.state.history = new Date();
+    await page.goto('/progress');
+    const r = await pressRow(page, /^Quadriceps/);
     expect(r.layout.height).toBeGreaterThanOrEqual(56);
     expect(r.layout.direction).toBe('row');
     await page.waitForTimeout(300);
@@ -275,7 +277,8 @@ test.describe('reduced motion', () => {
         for (let n: Element | null = el; n; n = n.parentElement) value *= Number(getComputedStyle(n).opacity);
         return el ? value : -1;
       }, text);
-    expect(await opacity(o.goal.title)).toBe(1);
+    // Once a goal is chosen the title is the coach's reaction (onboarding redesign).
+    expect(await opacity(en.onboarding.reactions.goal.recomp)).toBe(1);
     expect(await opacity(o.goal.options.recomp)).toBe(1);
     // The card is already in its chosen colours (no fade between states).
     const fill = await chip(page, o.goal.options.recomp).locator('div').first().evaluate((e) => getComputedStyle(e).backgroundColor);
