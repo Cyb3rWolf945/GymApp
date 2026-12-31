@@ -4,7 +4,7 @@ import { FIXED_NOW, button, shown, signedInWithPlan, logSetButton } from '../sup
 
 const x = en.exercise;
 
-const openTab = (page: import('@playwright/test').Page, name: string) => page.getByRole('radio', { name, exact: true }).filter({ visible: true }).first().click();
+const openTab = (page: import('@playwright/test').Page, name: string) => page.getByRole('tab', { name, exact: true }).filter({ visible: true }).first().click();
 
 const openFromPlan = async (page: import('@playwright/test').Page, name: RegExp) => {
   // A fresh load: tabs visited earlier stay mounted behind the current one, with rows of the same name.
