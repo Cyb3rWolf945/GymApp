@@ -995,6 +995,8 @@ export const en = {
     resume: 'Resume workout',
     swap: 'Swap exercise',
     info: 'Exercise info',
+    how: 'How?',
+    lastTime: (kg: number, reps: number) => `Last time ${kg} × ${reps}`,
     skipRest: 'Skip rest',
     undo: 'Undo last set',
     setProgress: (n: number, total: number) => `Set ${n} of ${total}`,
