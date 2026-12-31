@@ -11,7 +11,6 @@ import {
   extractFreeText,
   runGuardrails,
   callStructured,
-  expandEquipment,
   runPipeline,
   formatUserHistory,
   NutritionPlanSchema,
@@ -29,6 +28,7 @@ import {
   type PlanKind,
   type RecipeCandidate,
 } from '../../../packages/shared/src/ai/index.ts';
+import { expandEquipment } from '../../../packages/shared/src/catalog/index.ts';
 import { decideGeneration, startOfMonthUtc } from '../../../packages/shared/src/payments/gating.ts';
 import { knownSwapSignals } from '../../../packages/shared/src/plan/swaps.ts';
 import { type StoredAlternatives, buildAlternatives } from '../../../packages/shared/src/plan/alternatives.ts';
