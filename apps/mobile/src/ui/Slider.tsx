@@ -13,9 +13,13 @@ interface Props {
   onChange: (value: number) => void;
   /** e.g. (v) => `${v} kg` */
   format?: (value: number) => string;
+  /** The caller shows the label and value itself (the onboarding value cards do), so only the track is drawn. */
+  hideHeader?: boolean;
+  /** Track and thumb colour; defaults to the accent. */
+  color?: string;
 }
 
-export function Slider({ label, value, min, max, step = 1, onChange, format = String }: Props) {
+export function Slider({ label, value, min, max, step = 1, onChange, format = String, hideHeader = false, color }: Props) {
   const { colors, spacing, minTapTarget } = useTheme();
   const [width, setWidth] = useState(0);
   const track = useRef<ComponentRef<typeof View>>(null);
@@ -43,12 +47,15 @@ export function Slider({ label, value, min, max, step = 1, onChange, format = St
   ).current;
 
   const fraction = fractionOf(value, min, max);
+  const fill = color ?? colors.accent;
   return (
     <View>
-      <View style={{ flexDirection: 'row', justifyContent: 'space-between', marginBottom: spacing.sm }}>
-        <Text variant="small" tone="muted">{label}</Text>
-        <Text variant="bodyStrong">{format(value)}</Text>
-      </View>
+      {hideHeader ? null : (
+        <View style={{ flexDirection: 'row', justifyContent: 'space-between', marginBottom: spacing.sm }}>
+          <Text variant="small" tone="muted">{label}</Text>
+          <Text variant="bodyStrong">{format(value)}</Text>
+        </View>
+      )}
       <View
         ref={track}
         onLayout={(e) => setWidth(e.nativeEvent.layout.width)}
@@ -65,7 +72,7 @@ export function Slider({ label, value, min, max, step = 1, onChange, format = St
         style={{ height: minTapTarget, justifyContent: 'center' }}
       >
         <View style={{ height: 6, borderRadius: 3, backgroundColor: colors.surfaceAlt }}>
-          <View style={{ width: `${fraction * 100}%`, height: 6, borderRadius: 3, backgroundColor: colors.accent }} />
+          <View style={{ width: `${fraction * 100}%`, height: 6, borderRadius: 3, backgroundColor: fill }} />
         </View>
         <View
           pointerEvents="none"
@@ -75,7 +82,7 @@ export function Slider({ label, value, min, max, step = 1, onChange, format = St
             width: 28,
             height: 28,
             borderRadius: 14,
-            backgroundColor: colors.accent,
+            backgroundColor: fill,
             borderWidth: 3,
             borderColor: colors.background,
           }}

@@ -2,16 +2,15 @@ import { type ReactNode, createContext, useCallback, useContext, useEffect, useM
 import { Platform, View } from 'react-native';
 import { useRouter } from 'expo-router';
 import AsyncStorage from '@react-native-async-storage/async-storage';
-import { PAID_TIERS, TRIAL_DAYS, formatMoney, lowestMonthlyCents, pickCurrency } from '@gymapp/shared';
+import { PAID_TIERS, TRIAL_DAYS } from '@gymapp/shared';
 import { trackEvent } from '../analytics/track';
 import { useAuth } from '../auth/AuthProvider';
 import { SignInForm, type SignInMethod } from '../auth/SignInForm';
 import { type PlanSelection, usePlanPicker } from '../billing/PlanPicker';
 import { en } from '../copy/en';
 import { FadeSlideIn } from '../motion';
-import { deviceCurrency, readStoredCurrency } from '../billing/deviceCurrency';
-import { fetchHasPaidPlan, fetchPublicPrices } from '../plan/api';
-import { useTheme } from '../theme';
+import { fetchHasPaidPlan } from '../plan/api';
+import { fonts, useTheme } from '../theme';
 import { BottomSheet, Button, Text } from '../ui';
 import { type AccountModalEvent, type AccountModalState, accountModalReducer, isOpen, stepOf } from './accountModal';
 
@@ -63,32 +62,25 @@ const parseSelection = (raw: string | null): PlanSelection | null => {
   }
 };
 
-/** Step 1: the one-line price teaser (from the same prices as the paywall), the form. */
+/** The two little step pills at the top of the account sheet. */
+function StepPills({ current }: { current: 1 | 2 }) {
+  const { colors } = useTheme();
+  const pill = (label: string, active: boolean, done: boolean) => (
+    <View style={{ paddingVertical: 7, paddingHorizontal: 12, borderRadius: 12, borderWidth: 1, borderColor: active ? colors.violet : colors.divider, backgroundColor: active ? colors.violet : done ? colors.violetTint : colors.card }}>
+      <Text style={{ fontFamily: fonts.title, fontSize: 12, lineHeight: 16, color: active ? colors.onViolet : done ? colors.violetText : colors.muted }}>{label}</Text>
+    </View>
+  );
+  return <View style={{ flexDirection: 'row', gap: 8 }}>{pill(t.stepAccount, current === 1, current === 2)}{pill(t.stepPlan, current === 2, false)}</View>;
+}
+
+/** Step 1: the short method chooser from the mockup (Apple, Google, email). */
 function AccountStep({ onMethod, login, onSwitch }: { onMethod: (m: SignInMethod) => void; login: boolean; onSwitch: () => void }) {
-  const [from, setFrom] = useState<string | null>(null);
-  useEffect(() => {
-    let active = true;
-    // The teaser uses the same currency the plans will open in (the device choice, else the region's default).
-    const { currency } = pickCurrency({ stored: readStoredCurrency(), fallback: deviceCurrency() });
-    fetchPublicPrices(currency).then(
-      (rows) => {
-        const cents = lowestMonthlyCents(rows);
-        if (active && cents !== null) setFrom(formatMoney(cents, currency));
-      },
-      () => {}, // no teaser is better than a wrong one
-    );
-    return () => {
-      active = false;
-    };
-  }, []);
   return (
     <FadeSlideIn direction="forward">
-      <View style={{ gap: 16 }}>
-        <Text variant="small" tone="muted" accessibilityLiveRegion="polite">{t.stepIndicator(1)}</Text>
-        {from ? <Text variant="small" tone="accent">{t.teaser(from, TRIAL_DAYS)}</Text> : null}
-        <Text tone="muted">{login ? t.welcomeBody : t.accountBody}</Text>
-        <SignInForm key={login ? 'login' : 'signup'} initialMode={login ? 'logIn' : 'signUp'} hideTabs showHeading={false} onMethod={onMethod} />
-        <Button label={login ? t.newHere : t.haveAccount} variant="ghost" onPress={onSwitch} />
+      <View style={{ gap: 10 }}>
+        <Text variant="display" accessibilityRole="header" style={{ fontSize: 28, lineHeight: 34 }}>{login ? t.welcomeBack : t.accountTitle}</Text>
+        <Text tone="muted" style={{ fontSize: 15, lineHeight: 22 }}>{login ? t.welcomeBody : t.accountBody}</Text>
+        <SignInForm key={login ? 'login' : 'signup'} initialMode={login ? 'logIn' : 'signUp'} hideTabs showHeading={false} onMethod={onMethod} chooser onSwitch={onSwitch} />
       </View>
     </FadeSlideIn>
   );
@@ -105,10 +97,9 @@ function PlanStep({ initial, onSkip, onDismiss, onCheckoutStart }: { initial?: P
     secondary: <Button label={web ? t.seePlan : en.common.continue} variant="secondary" onPress={onSkip} />,
   });
   return (
-    <BottomSheet visible onClose={onDismiss} title={t.planTitle} closeLabel={en.common.close} dismissOnBackdrop={false} openFull dialogFrom="medium" dialogMaxWidth={960} tall footer={picker.footer} focusKey="plan">
+    <BottomSheet visible onClose={onDismiss} title={t.planTitle} header={<StepPills current={2} />} closeLabel={en.common.close} dismissOnBackdrop={false} openFull dialogFrom="medium" dialogMaxWidth={960} tall footer={picker.footer} focusKey="plan">
       <FadeSlideIn direction="forward">
         <View style={{ gap: 16 }}>
-          <Text variant="small" tone="muted" accessibilityLiveRegion="polite">{t.stepIndicator(2)}</Text>
           <Text tone="muted">{t.planBody(TRIAL_DAYS)}</Text>
           {picker.body}
         </View>
@@ -200,7 +191,7 @@ export function AccountModalProvider({ children }: { children: ReactNode }) {
     <AccountModalContext.Provider value={value}>
       {children}
       {state === 'account' ? (
-        <BottomSheet visible onClose={() => dispatch('dismiss')} title={login ? t.welcomeBack : t.accountTitle} closeLabel={en.common.close} dismissOnBackdrop={false} dialogFrom="medium" dialogMaxWidth={420} focusKey="account">
+        <BottomSheet visible onClose={() => dispatch('dismiss')} ariaLabel={login ? t.welcomeBack : t.accountTitle} header={<StepPills current={1} />} closeLabel={en.common.close} dismissOnBackdrop={false} dialogFrom="medium" dialogMaxWidth={420} focusKey={login ? 'login' : 'signup'}>
           <AccountStep onMethod={onMethod} login={login} onSwitch={() => setLogin((v) => !v)} />
         </BottomSheet>
       ) : null}

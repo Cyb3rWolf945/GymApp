@@ -1,7 +1,7 @@
 import { factsDislikeRecipe, recipeDislikes } from './dislikes.ts';
 import { likeScore } from '../plan/foodPreferences.ts';
 import type { PlanInputs, RecipeCandidate } from './prompts.ts';
-import type { NutritionPlan } from './schemas.ts';
+import { MAX_RATIONALE_CHARS, type NutritionPlan } from './schemas.ts';
 import { MACRO_TOLERANCE, recipeProblems } from './validator.ts';
 
 // E-66: the template meal plan, the fallback when the models fail or run out of time. Deterministic and personal:
@@ -151,6 +151,9 @@ function bestPortions(picks: readonly RecipeCandidate[], shares: readonly number
 const fmt = (n: number) => Math.round(n).toLocaleString('en-US');
 const WORDS: Record<number, string> = { 3: 'Three', 4: 'Four', 5: 'Five', 6: 'Six' };
 const ALLERGEN_LABEL: Record<string, string> = { nuts: 'nuts', gluten: 'gluten', lactose: 'lactose', shellfish: 'shellfish', egg: 'eggs', soy: 'soy', fish: 'fish' };
+/** A long avoid list must not make the rationale exceed the plan schema. */
+const MAX_LISTED_DISLIKES = 6;
+const listed = (items: readonly string[], max: number) => items.length > max ? `${items.slice(0, max).join(', ')} and ${items.length - max} more` : items.join(', ');
 
 /** "Four meals a day around 2,300 kcal and 140 g protein on training days, vegetarian, no nuts, 30 minutes or less to cook." */
 export function templateRationale(inputs: PlanInputs, relaxed: readonly RelaxedFilter[], mealsPerDay: number): string {
@@ -159,12 +162,13 @@ export function templateRationale(inputs: PlanInputs, relaxed: readonly RelaxedF
   if (inputs.diet !== 'omnivore') bits.push(inputs.diet);
   if (inputs.allergens.length > 0) bits.push(inputs.allergens.map((a) => `no ${ALLERGEN_LABEL[a] ?? a}`).join(', '));
   const dislikes = inputs.dislikes ?? [];
-  if (dislikes.length > 0 && !relaxed.includes('dislikes')) bits.push(`skipping ${dislikes.join(', ')}`);
+  if (dislikes.length > 0 && !relaxed.includes('dislikes')) bits.push(`skipping ${listed(dislikes, MAX_LISTED_DISLIKES)}`);
   if (inputs.cookingMinutes && !relaxed.includes('cooking_time')) bits.push(`${inputs.cookingMinutes} minutes or less to cook`);
   if (inputs.budget === 'low' && !relaxed.includes('budget')) bits.push('on a tight budget');
   let text = `${bits.join(', ')}.`;
   if (relaxed.length > 0) text += ` We could not fit every preference (${relaxed.map((r) => r.replace('_', ' ').replace('swaps memory', 'earlier swaps').replace('meal type', 'meal types')).join(', ')}), so some meals are looser matches.`;
-  return `${text} Swap any meal you like less.`;
+  text += ' Swap any meal you like less.';
+  return text.length <= MAX_RATIONALE_CHARS ? text : `${text.slice(0, MAX_RATIONALE_CHARS - 1).trimEnd()}…`;
 }
 
 /**

@@ -13,9 +13,9 @@ async function bottomOfBanner(page: import('@playwright/test').Page): Promise<nu
   return box.y + box.height;
 }
 
-test('with the banner open, the first screens start below it: landing, quiz and sign-in', async ({ page }) => {
+test('with the banner open, the first screens start below it: home, quiz and sign-in', async ({ page }) => {
   await start(page);
-  for (const [path, text] of [['/', en.landing.hero], ['/onboarding/goal', o.goal.title], ['/sign-in', null]] as const) {
+  for (const [path, text] of [['/', o.welcome.tagline], ['/onboarding/goal', o.goal.title], ['/sign-in', null]] as const) {
     await page.goto(path);
     const below = await bottomOfBanner(page);
     // The page's first heading (or the named text) starts at or below the bottom of the banner.

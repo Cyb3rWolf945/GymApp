@@ -1,7 +1,7 @@
 import { z } from 'zod';
 import { FREE_TEXT_MAX } from '../ai/guardrails.ts';
 import { WEEKDAYS } from '../onboarding/schema.ts';
-import type { Weekday } from '../plan/today.ts';
+import type { Weekday } from '../plan/schedule.ts';
 
 // E-53: the weekly check-in. Pure rules: which week is it, is a check-in due, what may be submitted.
 

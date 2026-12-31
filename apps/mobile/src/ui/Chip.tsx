@@ -1,6 +1,6 @@
 import { useEffect, useRef } from 'react';
 import { Animated, Pressable, View } from 'react-native';
-import { durationFor, easing, useChunkyPress, useHaptics, useReducedMotion } from '../motion';
+import { NATIVE_DRIVER, durationFor, easing, useChunkyPress, useHaptics, useReducedMotion } from '../motion';
 import { DEPTH, motion, solidShadow, useTheme } from '../theme';
 import { Text } from './Text';
 
@@ -30,8 +30,8 @@ export function Chip({ label, selected = false, onPress, disabled }: ChipProps) 
     }
     if (selected && !reduced) {
       Animated.sequence([
-        Animated.timing(pop, { toValue: motion.popScale, duration: motion.duration.fast / 2, easing: easing('enter'), useNativeDriver: true }),
-        Animated.timing(pop, { toValue: 1, duration: motion.duration.fast, easing: easing('standard'), useNativeDriver: true }),
+        Animated.timing(pop, { toValue: motion.popScale, duration: motion.duration.fast / 2, easing: easing('enter'), useNativeDriver: NATIVE_DRIVER }),
+        Animated.timing(pop, { toValue: 1, duration: motion.duration.fast, easing: easing('standard'), useNativeDriver: NATIVE_DRIVER }),
       ]).start();
     }
   }, [selected, reduced, tint, pop]);
@@ -83,7 +83,7 @@ function CheckPop({ color }: { color: string }) {
   const scale = useRef(new Animated.Value(reduced ? 1 : 0.4)).current;
   useEffect(() => {
     if (reduced) return;
-    Animated.timing(scale, { toValue: 1, duration: motion.duration.fast, easing: easing('enter'), useNativeDriver: true }).start();
+    Animated.timing(scale, { toValue: 1, duration: motion.duration.fast, easing: easing('enter'), useNativeDriver: NATIVE_DRIVER }).start();
   }, [reduced, scale]);
   return (
     <Animated.View accessible={false} importantForAccessibility="no-hide-descendants" style={{ transform: [{ scale }] }}>

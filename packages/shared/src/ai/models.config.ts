@@ -1,6 +1,6 @@
 // The only place model IDs live. Selected by MODEL_PROFILE (dev | prod).
-// IDs and prices verified on the OpenRouter Models API (structured_outputs) on 2026-11-24; the `vision` role (a model
-// that takes images and supports structured outputs) on 2026-12-05.
+// IDs and prices verified on the OpenRouter Models API (structured_outputs) on 2026-12-31. Free models change often:
+// check the live list before changing them. The `vision` role must also accept images.
 
 export const MODEL_ROLES = ['planner', 'qa', 'light', 'vision'] as const;
 export type ModelRole = (typeof MODEL_ROLES)[number];
@@ -28,22 +28,24 @@ export interface ModelProfile {
 }
 
 const DEV_MODELS = [
-  'nvidia/nemotron-3.5-super-vl:free',
-  'baidu/ernie-5.5-flash-preview:free',
-  'inclusionai/ling-3.2-flash:free',
+  'z-ai/glm-5.3:free',
+  'particle-ai/particle-1:free',
+  'liquid/lfm-3-1.7b:free',
 ] as const;
 
 export const MODEL_PROFILES: Record<ModelProfileName, ModelProfile> = {
-  // Free endpoints: synthetic data only. No escalation.
+  // Free endpoints: synthetic data only. No escalation. All three accept JSON Schema structured outputs; the previous
+  // free lineup (`inclusionai/ling-...`, `baidu/ernie-...`, `nvidia/nemotron-...`) was retired or rejected the chat schema.
   dev: {
     name: 'dev',
     roles: {
-      // Live data, last 12 h (ai_call_logs): nemotron timed out (40 s) on 5 of 12 calls, ernie answered 4 of 4 in about 3 s. Fastest first.
-      planner: { primary: DEV_MODELS[1], fallbacks: [DEV_MODELS[0], DEV_MODELS[2]] },
-      qa: { primary: DEV_MODELS[0], fallbacks: [DEV_MODELS[1], DEV_MODELS[2]] }, // a different family than the planner (QA is skipped on dev)
-      light: { primary: DEV_MODELS[2], fallbacks: [DEV_MODELS[1], DEV_MODELS[0]] },
-      // Free vision models with structured outputs (input_modalities has image). Synthetic photos only on dev.
-      vision: { primary: DEV_MODELS[0], fallbacks: ['particle-ai/particle-1:free'] },
+      // Planner: the strongest free model first, then the faster two. The old Nvidia endpoint rejected strict JSON Schema.
+      planner: { primary: DEV_MODELS[0], fallbacks: [DEV_MODELS[1], DEV_MODELS[2]] },
+      qa: { primary: DEV_MODELS[1], fallbacks: [DEV_MODELS[2], DEV_MODELS[0]] }, // a different family than the planner (QA is skipped on dev)
+      // Light: fastest first. Particle-1 answered the chat schema in 1.8 s, liquid in 4.4 s, glm in 10.2 s.
+      light: { primary: DEV_MODELS[1], fallbacks: [DEV_MODELS[2], DEV_MODELS[0]] },
+      // Free vision with structured outputs (input_modalities has image). Synthetic photos only on dev.
+      vision: { primary: DEV_MODELS[1], fallbacks: [] },
     },
     escalation: null,
     denyDataCollection: false,

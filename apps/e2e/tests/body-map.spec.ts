@@ -2,7 +2,7 @@ import { expect, test } from '@playwright/test';
 import { en } from '../../mobile/src/copy/en';
 import { signedInWithPlan } from '../support/app';
 
-// #211: the 2D map is gone. Progress shows the 3D body (or, without 3D, a list of muscles) and the "Muscles this week" list.
+// #211: Progress has the body card and the "Muscles this week" list; the body itself opens in its own screen.
 const p = en.home.progress;
 type Page = import('@playwright/test').Page;
 
@@ -10,13 +10,13 @@ async function progress(page: Page) {
   const backend = await signedInWithPlan(page, { fixedTime: false });
   backend.state.history = new Date();
   await page.goto('/progress');
-  await expect(page.getByTestId('body-hero').filter({ visible: true }).first()).toBeVisible();
+  await expect(page.getByTestId('body-card').filter({ visible: true }).first()).toBeVisible();
   return backend;
 }
 
 const weekly = (page: Page) => page.getByTestId('weekly-map').filter({ visible: true }).first();
 
-test('there is no 2D map anywhere on Progress', async ({ page }) => {
+test('there is no 2D body map on Progress', async ({ page }) => {
   await progress(page);
   await expect(page.locator('svg[aria-label^="Muscle map"]')).toHaveCount(0);
 });
@@ -48,7 +48,7 @@ test('the key shows the bands, and 30 days is a weekly average', async ({ page }
 test('the exercise page lists the muscles it works, on a small flat body', async ({ page }) => {
   await signedInWithPlan(page, { fixedTime: false });
   await page.goto('/exercise/barbell-bench-press');
-  await page.getByRole('radio', { name: en.exercise.tabs.muscles, exact: true }).filter({ visible: true }).first().click();
+  await page.getByRole('tab', { name: en.exercise.tabs.muscles, exact: true }).filter({ visible: true }).first().click();
   await expect(page.getByText(en.exercise.muscles, { exact: true }).filter({ visible: true }).first()).toBeVisible();
   await expect(page.getByText(/^Primary: /).filter({ visible: true }).first()).toBeVisible();
   await expect(page.locator('svg[aria-label^="Muscle map"]')).toHaveCount(1);

@@ -3,6 +3,7 @@ import { View } from 'react-native';
 import { useRouter } from 'expo-router';
 import { type PlanPreview, buildPreview, latestJobs, usedStarterPlan } from '@gymapp/shared';
 import { useAuth } from '../../src/auth/AuthProvider';
+import { CoachNote } from '../../src/coach/CoachNote';
 import { en } from '../../src/copy/en';
 import { FadeSlideIn, staggerDelay, useReducedMotion } from '../../src/motion';
 import { trackEvent } from '../../src/analytics/track';
@@ -76,7 +77,7 @@ export default function Preview() {
           {workout!.exercises.map((e) => (
             <ListItem key={e.slug} title={e.name} subtitle={t.setsReps(e.sets, e.reps)} />
           ))}
-          <Text variant="small" tone="muted">{t.why}: {workout!.rationale}</Text>
+          <CoachNote label={t.why} text={workout!.rationale} size={56} testID="why-workout" />
         </Card>
         </FadeSlideIn>
 
@@ -94,7 +95,7 @@ export default function Preview() {
           {meals!.meals.map((m, i) => (
             <ListItem key={`${m.name}-${i}`} title={m.name} subtitle={`${m.recipe} · ${t.portions(m.portions)} · ${m.kcal} kcal`} />
           ))}
-          <Text variant="small" tone="muted">{t.why}: {meals!.rationale}</Text>
+          <CoachNote label={t.why} text={meals!.rationale} size={56} testID="why-meals" />
         </Card>
         </FadeSlideIn>
 

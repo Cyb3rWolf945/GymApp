@@ -1,6 +1,6 @@
 import { createContext, type ReactNode, useCallback, useContext, useEffect, useMemo, useState } from 'react';
 import {
-  type Allergen, type Diet, type MealSwapRow, type Macros, NutritionPlanSchema, applyMealSwaps, overlayPending, type RecipeCandidate, type SwapRow, type Weekday, WorkoutPlanSchema, applySwaps, applyExerciseEdits, type ExerciseEditRow, applyIngredientEdits, baseSlug, type ShoppingRecipe, buildPlanInputs, latestJobs,
+  type Allergen, type Diet, type JobRow, type MealSwapRow, type Macros, applyMealSwaps, overlayPending, type RecipeCandidate, type SwapRow, type Weekday, WorkoutPlanSchema, applySwaps, applyExerciseEdits, type ExerciseEditRow, applyIngredientEdits, baseSlug, repairNutritionPlan, type ShoppingRecipe, buildPlanInputs, latestJobs,
 } from '@gymapp/shared';
 import { useAuth } from '../auth/AuthProvider';
 import { onPlanChanged } from './planVersion';
@@ -73,8 +73,17 @@ export function PlanDataProvider({ children }: { children: ReactNode }) {
     void (async () => {
       try {
         const rows = await fetchJobs(user.id);
-        const jobs = latestJobs(rows.filter((r) => r.status === 'done'));
+        const done = rows.filter((r) => r.status === 'done');
+        const jobs = latestJobs(done);
         if (!jobs.workout_plan || !jobs.nutrition_plan) return active && setState({ status: 'empty', hasJobs: rows.some((r) => r.status !== 'failed') });
+        // A new job can be done but unreadable (an older template with a long rationale, a changed limit). Keep the app
+        // usable: first try to repair the newest plan, then fall back to the newest readable plan of that kind.
+        const readableWorkout = (job: JobRow) => WorkoutPlanSchema.safeParse((job.result as { plan?: unknown } | null)?.plan).success;
+        const readableNutrition = (job: JobRow) => repairNutritionPlan((job.result as { plan?: unknown } | null)?.plan) !== null;
+        const newest = [...done].filter((r) => r.adapt_state !== 'reverted').sort((a, b) => b.created_at.localeCompare(a.created_at));
+        if (!readableWorkout(jobs.workout_plan)) jobs.workout_plan = newest.find((r) => r.kind === 'workout_plan' && readableWorkout(r)) ?? jobs.workout_plan;
+        if (!readableNutrition(jobs.nutrition_plan)) jobs.nutrition_plan = newest.find((r) => r.kind === 'nutrition_plan' && readableNutrition(r)) ?? jobs.nutrition_plan;
+        if (!readableWorkout(jobs.workout_plan) || !readableNutrition(jobs.nutrition_plan)) return active && setState({ status: 'empty', hasJobs: rows.some((r) => r.status !== 'failed') });
 
         // The user's swaps go on top of the generated plan.
         const { data: swapRows } = await supabase.from('plan_swaps').select('day_index,from_slug,to_slug,created_at').eq('job_id', jobs.workout_plan.id);
@@ -86,8 +95,8 @@ export function PlanDataProvider({ children }: { children: ReactNode }) {
           : jobs.workout_plan.result;
 
         const { data: mealSwapRows } = await supabase.from('meal_swaps').select('id,day_index,meal_index,from_slug,to_slug,portions,created_at').eq('job_id', jobs.nutrition_plan.id);
-        const parsedNutrition = NutritionPlanSchema.safeParse((jobs.nutrition_plan.result as { plan?: unknown } | null)?.plan);
-        const afterSwaps = parsedNutrition.success ? applyMealSwaps(parsedNutrition.data, (mealSwapRows ?? []) as MealSwapRow[]) : null;
+        const parsedNutrition = repairNutritionPlan((jobs.nutrition_plan.result as { plan?: unknown } | null)?.plan);
+        const afterSwaps = parsedNutrition ? applyMealSwaps(parsedNutrition, (mealSwapRows ?? []) as MealSwapRow[]) : null;
         let nutritionResult: unknown = afterSwaps ? { ...(jobs.nutrition_plan.result as object), plan: afterSwaps } : jobs.nutrition_plan.result;
 
         const exerciseSlugs = slugsOf(workoutResult, (p) =>
@@ -160,11 +169,11 @@ export function PlanDataProvider({ children }: { children: ReactNode }) {
   const shown = useMemo<PlanState>(() => {
     if (state.status !== 'ready' || waiting.length === 0) return state;
     const result = state.data.nutritionResult as { plan?: unknown } | null;
-    const parsed = NutritionPlanSchema.safeParse(result?.plan);
-    if (!parsed.success) return state;
+    const parsed = repairNutritionPlan(result?.plan);
+    if (!parsed) return state;
     const known = new Set(state.data.recipes.map((r) => r.slug));
     const extra = library.filter((r) => waiting.some((w) => w.toSlug === r.slug) && !known.has(r.slug));
-    return { status: 'ready', data: { ...state.data, nutritionResult: { ...result, plan: overlayPending(parsed.data, waiting, state.data.nutritionJobId) }, recipes: [...state.data.recipes, ...extra] } };
+    return { status: 'ready', data: { ...state.data, nutritionResult: { ...result, plan: overlayPending(parsed, waiting, state.data.nutritionJobId) }, recipes: [...state.data.recipes, ...extra] } };
   }, [state, waiting, library]);
   const value = useMemo(() => ({ state: shown, reload }), [shown, reload]);
   return <PlanContext.Provider value={value}>{children}</PlanContext.Provider>;

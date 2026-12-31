@@ -30,6 +30,8 @@ interface Props {
   footer?: ReactNode;
   /** Keep the keyboard open when tapping buttons (screens with text fields). */
   keyboardTaps?: boolean;
+  /** The screen owns its top bar (for the playful back/progress header); do not add the shared navigation header. */
+  hideNav?: boolean;
   /** Ref to the scroll area, for screens that scroll to something (the first field with an error). */
   scrollRef?: Ref<ComponentRef<typeof ScrollView>>;
   /** Pull to refresh (the native refresh control) on screens that load data. Runs the reload; the spinner shows for at least a moment. */
@@ -50,7 +52,7 @@ const REFRESH_MINIMUM = 600;
  * the breakpoint. On phones (`compact`) the content is as wide as the screen with the same 24 px padding screens
  * already use, so nothing changes there.
  */
-export function Screen({ variant = 'reading', scroll = true, center = false, framed = false, header, footer, keyboardTaps = false, scrollRef, onRefresh, topColor, children, style }: Props) {
+export function Screen({ variant = 'reading', scroll = true, center = false, framed = false, header, footer, keyboardTaps = false, hideNav = false, scrollRef, onRefresh, topColor, children, style }: Props) {
   const [refreshing, setRefreshing] = useState(false);
   const refresh = onRefresh
     ? () => {
@@ -62,7 +64,8 @@ export function Screen({ variant = 'reading', scroll = true, center = false, fra
   const bp = useBreakpoint();
   // A short screen (a phone held sideways): a pinned footer would take most of the height, so it scrolls with the content instead.
   const short = useWindowDimensions().height < SHORT_SCREEN_HEIGHT;
-  const nav = useNavKind();
+  const autoNav = useNavKind();
+  const nav = hideNav ? 'none' : autoNav;
   // Under the tab bar (phone tabs) the content scrolls on past the bar.
   const inset = useTabBarInset();
   // The large page title (`PageHeader`) tells the screen its text; once the page has scrolled past it the bar shows it small.
@@ -106,12 +109,12 @@ export function Screen({ variant = 'reading', scroll = true, center = false, fra
       {topColor && top > 0 ? <View pointerEvents="none" style={{ position: 'absolute', top: 0, left: 0, right: 0, height: top, backgroundColor: topColor }} /> : null}
       {edge(nav === 'none' ? header : <><NavHeader kind={nav} title={title} collapsed={collapsed} />{header}</>, true)}
       {/* Screens without a back bar (the tabs) get a translucent bar with the small title once the large one scrolls away. */}
-      {nav === 'none' && title && scroll ? (
+      {!hideNav && nav === 'none' && title && scroll ? (
         <Material thickness="regular" style={{ position: 'absolute', top: 0, left: 0, right: 0, zIndex: 4, height: top + 44, paddingTop: top, justifyContent: 'center', borderBottomWidth: collapsed ? HAIRLINE : 0, borderBottomColor: colors.separator, opacity: collapsed ? 1 : 0 }} pointerEvents="none">
           <CollapsedTitle title={title} visible={collapsed} />
         </Material>
       ) : null}
-      {nav !== 'none' ? <EdgeSwipeBack /> : null}
+      {autoNav !== 'none' ? <EdgeSwipeBack /> : null}
       {scroll ? (
         <ScrollView
           ref={scrollRef}

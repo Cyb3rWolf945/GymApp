@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
-import { View } from 'react-native';
+import { Pressable, View } from 'react-native';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { CHECKIN_LIMITS, weekStartKey } from '@gymapp/shared';
 import { useAuth } from '../../src/auth/AuthProvider';
@@ -10,17 +10,18 @@ import { en } from '../../src/copy/en';
 import { FadeSlideIn, staggerDelay, useReducedMotion } from '../../src/motion';
 import { useTheme } from '../../src/theme';
 import { Button, Card, Icon, PageHeader, Screen, Stepper, Text, TextField } from '../../src/ui';
+import { fonts, solidShadow } from '../../src/theme';
 
 const t = en.home.checkin;
 const toNumber = (v: string) => (v.trim() === '' ? NaN : Number(v.replace(',', '.')));
 
 /** One section of the check-in: a title, one line saying what to answer, then the control. They arrive one after another. */
 function Section({ index, title, hint, children, error }: { index: number; title: string; hint: string; children: React.ReactNode; error?: string }) {
-  const { spacing } = useTheme();
+  const { colors } = useTheme();
   const reduced = useReducedMotion();
   return (
     <FadeSlideIn direction="up" delay={staggerDelay(index, reduced)}>
-      <Card style={{ gap: spacing.sm }}>
+      <Card style={{ gap: 10, padding: 14, borderRadius: 22, ...solidShadow(colors.cardShadow, 4) }}>
         <View style={{ gap: 2 }}>
           <Text variant="heading">{title}</Text>
           <Text variant="small" tone="muted">{hint}</Text>
@@ -36,7 +37,8 @@ function Section({ index, title, hint, children, error }: { index: number; title
 export default function CheckinScreen() {
   const { user } = useAuth();
   const router = useRouter();
-  const { spacing } = useTheme();
+  const { colors, spacing } = useTheme();
+  const reduced = useReducedMotion();
   const params = useLocalSearchParams<{ planned?: string }>();
   const planned = Math.max(0, Math.min(14, Number(params.planned) || 0));
   const week = useMemo(() => weekStartKey(new Date()), []);
@@ -127,28 +129,70 @@ export default function CheckinScreen() {
 
   return (
     <Screen keyboardTaps footer={<Button label={t.save} loading={busy} onPress={() => void save()} />}>
-      <PageHeader title={t.title} />
-      <Text tone="muted">{t.intro}</Text>
+      <View style={{ flexDirection: 'row', alignItems: 'center', gap: spacing.sm }}>
+        <View style={{ flex: 1 }}>
+          <PageHeader title={t.title} />
+        </View>
+        <Text variant="small" style={{ color: colors.violetText, backgroundColor: colors.violetTint, borderRadius: 12, paddingHorizontal: 10, paddingVertical: 6, fontFamily: fonts.title, fontSize: 13, overflow: 'hidden' }}>30 s</Text>
+      </View>
 
-      <Section index={0} title={t.energyTitle} hint={t.energyHint} error={errors.energy}>
+      <FadeSlideIn direction="up" delay={staggerDelay(0, reduced)}>
+        <Card style={{ gap: 10, padding: 14, borderRadius: 22, ...solidShadow(colors.cardShadow, 5) }}>
+          <Text variant="heading">{t.weightTitle}</Text>
+          {weightSkipped ? (
+            <Text tone="muted">{t.weightSkipped}</Text>
+          ) : (
+            <>
+              <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: spacing.sm }}>
+                <Pressable
+                  accessibilityRole="button"
+                  accessibilityLabel="Lower weight by 0.1 kg"
+                  onPress={() => {
+                    const base = weight.trim() === '' ? 70 : toNumber(weight);
+                    const next = Number.isNaN(base) ? 70 : Math.round((base - 0.1) * 10) / 10;
+                    setWeight(next.toFixed(1));
+                  }}
+                  style={{ width: 48, height: 48, borderRadius: 16, alignItems: 'center', justifyContent: 'center', backgroundColor: colors.violetTint, ...solidShadow(colors.violetShadow, 4) }}
+                >
+                  <Text style={{ fontFamily: fonts.title, fontSize: 26, color: colors.violetText }}>−</Text>
+                </Pressable>
+                <View style={{ flexDirection: 'row', alignItems: 'baseline', justifyContent: 'center', gap: 4, minWidth: 120 }}>
+                  <Text style={{ fontFamily: fonts.title, fontSize: 40, color: colors.ink, textAlign: 'center' }}>
+                    {weight.trim() === '' ? '—' : weight}
+                  </Text>
+                  {weight.trim() === '' ? null : <Text variant="small" tone="muted">kg</Text>}
+                </View>
+                <Pressable
+                  accessibilityRole="button"
+                  accessibilityLabel="Raise weight by 0.1 kg"
+                  onPress={() => {
+                    const base = weight.trim() === '' ? 70 : toNumber(weight);
+                    const next = Number.isNaN(base) ? 70 : Math.round((base + 0.1) * 10) / 10;
+                    setWeight(next.toFixed(1));
+                  }}
+                  style={{ width: 48, height: 48, borderRadius: 16, alignItems: 'center', justifyContent: 'center', backgroundColor: colors.violetTint, ...solidShadow(colors.violetShadow, 4) }}
+                >
+                  <Text style={{ fontFamily: fonts.title, fontSize: 26, color: colors.violetText }}>+</Text>
+                </Pressable>
+              </View>
+              <TextField value={weight} onChangeText={setWeight} keyboardType="decimal-pad" accessibilityLabel={t.weight} style={{ minHeight: 48 }} />
+            </>
+          )}
+          {errors.weight ? <Text tone="danger" accessibilityRole="alert">{errors.weight}</Text> : null}
+          <Button label={weightSkipped ? t.weightTitle : t.weightSkip} variant="ghost" onPress={() => setWeightSkipped((s) => !s)} />
+        </Card>
+      </FadeSlideIn>
+
+      <Section index={1} title={t.energyTitle} hint={t.energyHint} error={errors.energy}>
         <ScaleTiles levels={t.energyLevels} value={energy} onChange={setEnergy} />
       </Section>
 
-      <Section index={1} title={t.sleepTitle} hint={t.sleepHint} error={errors.sleep}>
+      <Section index={2} title={t.sleepTitle} hint={t.sleepHint} error={errors.sleep}>
         <ScaleTiles levels={t.sleepLevels} value={sleep} onChange={setSleep} />
       </Section>
 
-      <Section index={2} title={t.workoutsTitle} hint={t.workoutsHint}>
+      <Section index={3} title={t.workoutsTitle} hint={t.workoutsHint}>
         <Stepper wheel label={t.workoutsLabel} value={done} step={1} min={CHECKIN_LIMITS.workouts.min} max={CHECKIN_LIMITS.workouts.max} format={(v) => t.workoutsOf(v, planned)} onChange={setDone} />
-      </Section>
-
-      <Section index={3} title={t.weightTitle} hint={t.weightHint} error={errors.weight}>
-        {weightSkipped ? (
-          <Text tone="muted">{t.weightSkipped}</Text>
-        ) : (
-          <TextField value={weight} onChangeText={setWeight} keyboardType="decimal-pad" accessibilityLabel={t.weight} style={{ minHeight: 48 }} />
-        )}
-        <Button label={weightSkipped ? t.weightTitle : t.weightSkip} variant="ghost" onPress={() => setWeightSkipped((s) => !s)} />
       </Section>
 
       <Section index={4} title={t.noteTitle} hint={t.noteHint}>

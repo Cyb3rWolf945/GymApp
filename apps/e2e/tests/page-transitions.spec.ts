@@ -1,4 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
+import { en } from '../../mobile/src/copy/en';
 import { signedInWithPlan, start } from '../support/app';
 
 // Without reduced motion: every route fades/slides in and settles (fully opaque, no leftover offset), on the theme
@@ -50,12 +51,12 @@ test('the public routes settle too: legal page and the quiz', async ({ page }) =
 
 test('opening a detail from a list moves in, and Go back moves out and settles', async ({ page }) => {
   await signedInWithPlan(page, { fixedTime: false });
-  await page.goto('/plan');
-  await page.getByRole('button', { name: /Barbell bench press/ }).filter({ visible: true }).first().click();
-  await expect(page).toHaveURL(/\/exercise\//);
+  await page.goto('/nutrition');
+  await page.getByRole('button', { name: /Oats and berries/ }).filter({ visible: true }).first().click();
+  await expect(page).toHaveURL(/\/recipe\//);
   const t = page.getByTestId('screen-transition').filter({ visible: true }).first();
   await expect.poll(() => t.evaluate((el) => getComputedStyle(el).opacity), { timeout: 5_000 }).toBe('1');
   await page.getByRole('button', { name: 'Previous screen' }).filter({ visible: true }).first().click();
-  await expect(page).toHaveURL(/\/plan/);
-  await expect(page.getByText('Your plan', { exact: true }).filter({ visible: true }).first()).toBeVisible();
+  await expect(page).toHaveURL(/\/nutrition/);
+  await expect(page.getByText(en.home.nutritionTitle, { exact: true }).filter({ visible: true }).first()).toBeVisible();
 });

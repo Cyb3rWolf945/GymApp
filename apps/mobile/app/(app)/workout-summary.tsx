@@ -2,7 +2,7 @@ import { type ReactNode, useEffect, useMemo, useState } from 'react';
 import { Pressable, ScrollView, View } from 'react-native';
 import { Redirect, useRouter } from 'expo-router';
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
-import { buildShareCard, detectPRs, effortScore, pickLine, seedOf, shareCardText, volumeByExercise, volumeKg } from '@gymapp/shared';
+import { buildShareCard, detectPRs, effortScore, formatRest, pickLine, seedOf, shareCardText, volumeByExercise, volumeKg } from '@gymapp/shared';
 import { PopIn, ScreenTransition, useCelebrateOnce, useChunkyPress, useCountUp, useFeedback } from '../../src/motion';
 import { useCoach } from '../../src/coach/useCoach';
 import { en } from '../../src/copy/en';
@@ -10,7 +10,7 @@ import { useTabBarInset } from '../../src/nav/tabBarState';
 import { supabase } from '../../src/supabase';
 import { shareSummary } from '../../src/workout/shareImage';
 import { CONTENT_MAX_WIDTH, DEPTH, fonts, solidShadow, useTheme } from '../../src/theme';
-import { Button, Card, Celebration, Text, TextField, useToast } from '../../src/ui';
+import { Button, Card, Celebration, Text, useToast } from '../../src/ui';
 import { DoneHeader, EffortMeter, FeelCard, StatTiles } from '../../src/workout/DoneBlocks';
 import { useWorkout } from '../../src/workout/WorkoutProvider';
 
@@ -35,18 +35,19 @@ export default function WorkoutSummary() {
   const { style, kind } = useCoach();
   const feedback = useFeedback();
   const [rating, setRating] = useState<string[]>([]);
-  const [note, setNote] = useState('');
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState(false);
   const [sharing, setSharing] = useState(false);
 
   const stats = useMemo(() => {
     if (!active) return null;
-    const minutes = Math.max(1, Math.round((Date.parse(active.finishedAt ?? new Date().toISOString()) - Date.parse(active.startedAt)) / 60000));
+    const durationSec = Math.max(1, Math.round((Date.parse(active.finishedAt ?? new Date().toISOString()) - Date.parse(active.startedAt)) / 1000));
+    const minutes = Math.max(1, Math.round(durationSec / 60));
     return {
       prs: detectPRs(active.logged, new Map(Object.entries(active.previousBest))),
       sets: active.logged.filter((l) => !l.warmup).length,
       minutes,
+      durationSec,
       volume: Math.round(volumeKg(active.logged)),
       planned: active.planned.reduce((n, p) => n + p.sets, 0),
       bestKg: Math.max(0, ...active.logged.filter((l) => !l.warmup).map((l) => l.weightKg)),
@@ -63,7 +64,7 @@ export default function WorkoutSummary() {
 
   // The big numbers count up when the summary appears (reduced motion: the final value at once).
   const countedSets = useCountUp(stats?.sets ?? 0);
-  const countedMinutes = useCountUp(stats?.minutes ?? 0);
+  const countedSeconds = useCountUp(stats?.durationSec ?? 0);
   const countedVolume = useCountUp(stats?.volume ?? 0);
 
   if (!hydrated) return null;
@@ -99,10 +100,10 @@ export default function WorkoutSummary() {
 
   // Done sends the rating and note, when there are any, then goes back to Today.
   const done = async () => {
-    if (error || (!rating[0] && !note.trim())) return leave();
+    if (error || !rating[0]) return leave();
     setBusy(true);
     const { error: e } = await supabase.functions.invoke('workout-feedback', {
-      body: { sessionId: active.id, rating: rating[0] ? Number(rating[0]) : undefined, note: note.trim() || undefined },
+      body: { sessionId: active.id, rating: Number(rating[0]) },
     });
     setBusy(false);
     if (e) return setError(true);
@@ -129,7 +130,7 @@ export default function WorkoutSummary() {
             <DoneHeader
               kind={kind}
               topInset={heroTop}
-              title={pickLine(en.coach.summaryTitle, style, seedOf(active.id))}
+              title={t.heading}
               subtitle={`${active.dayName} · ${new Date(active.finishedAt ?? Date.now()).toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'short' })}`}
               line={say.line}
               under={say.under}
@@ -137,7 +138,7 @@ export default function WorkoutSummary() {
             <View style={{ paddingHorizontal: 20, paddingTop: 16, gap: 12 }}>
               <StatTiles
                 tiles={[
-                  { label: t.tiles.time, value: t.minutes(countedMinutes) },
+                  { label: t.tiles.time, value: formatRest(countedSeconds) },
                   { label: t.tiles.lifted, value: t.kg(countedVolume) },
                   { label: t.tiles.sets, value: `${countedSets}/${stats.planned}` },
                   { label: t.tiles.best, value: stats.bestKg > 0 ? t.kg(stats.bestKg) : t.reps(stats.bestReps), highlight: true },
@@ -157,7 +158,6 @@ export default function WorkoutSummary() {
               {pending > 0 ? <Text variant="small" tone="muted">{t.offline}</Text> : null}
 
               <FeelCard options={RATINGS} value={rating} onChange={setRating} />
-              <TextField multiline maxLength={280} value={note} placeholder={t.notePlaceholder} accessibilityLabel={t.notePlaceholder} onChangeText={setNote} />
               {error ? <Text tone="danger" accessibilityRole="alert">{t.saveError}</Text> : null}
             </View>
           </View>

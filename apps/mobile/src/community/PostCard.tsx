@@ -1,6 +1,6 @@
 import { useMemo, useRef, useState } from 'react';
 import { Animated, Pressable, View } from 'react-native';
-import { useHaptics, useReducedMotion } from '../motion';
+import { NATIVE_DRIVER, useHaptics, useReducedMotion } from '../motion';
 import { en } from '../copy/en';
 import { DEPTH, fonts, motion, solidShadow, useTheme } from '../theme';
 import { Card } from '../ui/Card';
@@ -64,8 +64,8 @@ export function PostCard({ post, onReact, onReport }: Props) {
     haptics();
     if (!reduced) {
       Animated.sequence([
-        Animated.timing(pops[kind], { toValue: motion.popScale ?? 1.18, duration: 90, useNativeDriver: true }),
-        Animated.spring(pops[kind], { toValue: 1, ...motion.springs.selection, useNativeDriver: true }),
+        Animated.timing(pops[kind], { toValue: motion.popScale ?? 1.18, duration: 90, useNativeDriver: NATIVE_DRIVER }),
+        Animated.spring(pops[kind], { toValue: 1, ...motion.springs.selection, useNativeDriver: NATIVE_DRIVER }),
       ]).start();
     }
     onReact(post, kind);

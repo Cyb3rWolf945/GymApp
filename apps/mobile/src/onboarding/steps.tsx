@@ -13,7 +13,7 @@ import { CoachPicker } from '../coach/CoachPicker';
 import { en } from '../copy/en';
 import { useFeedback } from '../motion';
 import { fonts, solidShadow, useBreakpoint, useTheme } from '../theme';
-import { Button, Card, ChipGroup, Chip, ChoiceCardGroup, Icon, Mascot, WheelField, Text, TextField, type IconName } from '../ui';
+import { BottomSheet, Button, Card, ChipGroup, Chip, ChoiceCardGroup, Icon, Mascot, Slider, WheelField, Text, TextField, type IconName } from '../ui';
 import { BodyPreview } from './BodyPreview';
 import { Field } from './FieldErrors';
 import { HOME_ITEMS, PLACES, type Place, placeAnswers, placeOf } from './place';
@@ -159,43 +159,162 @@ function Goal({ answers, update }: StepProps) {
 }
 
 function Basics({ answers, update }: StepProps) {
+  const { colors, spacing } = useTheme();
   const units = answers.units ?? 'metric';
   useDefaults({ units: 'metric', age: 30, heightCm: 170, weightKg: 70 }, answers.age === undefined, update);
   const imperial = units === 'imperial';
   const heightCm = answers.heightCm ?? 170;
   const weightKg = answers.weightKg ?? 70;
+  const age = answers.age ?? 30;
+  const heightInches = Math.round(cmToIn(heightCm));
+  const weightLb = Math.round(kgToLb(weightKg));
+  const [wheel, setWheel] = useState<'age' | 'height' | 'weight' | null>(null);
   const fmtHeight = (inches: number) => {
     const { feet, inches: i } = cmToFtIn(inToCm(inches));
     return `${feet}′ ${Math.round(i)}″`;
   };
+  const valueCard = { backgroundColor: colors.card, borderRadius: 22, paddingVertical: 10, paddingHorizontal: 12, gap: 2, ...solidShadow(colors.cardShadow, 4) } as const;
+  const valueText = { fontFamily: fonts.title, fontSize: 26, lineHeight: 30, color: colors.ink } as const;
+  const unitText = { fontSize: 14, lineHeight: 18, fontWeight: '800' as const, color: colors.muted };
+  const label = { fontFamily: fonts.label, fontSize: 13, lineHeight: 17, fontWeight: '800' as const, color: colors.muted };
   return (
     <>
       <Section>
-        <Field name="units">
-          <ChipGroup options={opts(UNIT_SYSTEMS, c.basics.units)} value={[units]} onChange={(v) => v[0] && update({ units: v[0] })} />
-        </Field>
         <Field name="sex">
-          <ChipGroup options={opts(SEXES, c.basics.sex)} value={answers.sex ? [answers.sex] : []} onChange={(v) => update({ sex: v[0] })} />
+          <View style={{ flexDirection: 'row', backgroundColor: colors.card, borderRadius: 16, padding: 4, gap: 4, ...solidShadow(colors.cardShadow, 4) }}>
+            {[...SEXES].reverse().map((s) => {
+              const on = answers.sex === s;
+              return (
+                <Pressable
+                  key={s}
+                  accessibilityRole="checkbox"
+                  accessibilityState={{ checked: on }}
+                  aria-checked={on}
+                  accessibilityLabel={c.basics.sex[s]}
+                  onPress={() => update({ sex: s })}
+                  style={{
+                    flex: 1,
+                    height: 42,
+                    borderRadius: 12,
+                    alignItems: 'center',
+                    justifyContent: 'center',
+                    backgroundColor: on ? colors.violet : 'transparent',
+                    ...(on ? solidShadow(colors.violetDeep, 3) : null),
+                  }}
+                >
+                  <Text style={{ fontFamily: fonts.title, fontSize: 14, color: on ? colors.onViolet : colors.muted }}>{c.basics.sex[s]}</Text>
+                </Pressable>
+              );
+            })}
+          </View>
+        </Field>
+        <Field name="units">
+          <View style={{ flexDirection: 'row', backgroundColor: colors.card, borderRadius: 14, padding: 4, gap: 4, ...solidShadow(colors.cardShadow, 3) }}>
+            {UNIT_SYSTEMS.map((u) => {
+              const on = units === u;
+              return (
+                <Pressable
+                  key={u}
+                  accessibilityRole="checkbox"
+                  accessibilityState={{ checked: on }}
+                  aria-checked={on}
+                  accessibilityLabel={c.basics.units[u]}
+                  onPress={() => update({ units: u })}
+                  style={{
+                    flex: 1,
+                    height: 36,
+                    borderRadius: 10,
+                    alignItems: 'center',
+                    justifyContent: 'center',
+                    backgroundColor: on ? colors.violet : 'transparent',
+                    ...(on ? solidShadow(colors.violetDeep, 3) : null),
+                  }}
+                >
+                  <Text style={{ fontFamily: fonts.title, fontSize: 13, color: on ? colors.onViolet : colors.muted }}>{c.basics.units[u]}</Text>
+                </Pressable>
+              );
+            })}
+          </View>
         </Field>
       </Section>
-      <BodyPreview sex={answers.sex} heightCm={heightCm} weightKg={weightKg} />
-      <Field name="age">
-        <WheelField label={c.basics.age} value={answers.age ?? 30} min={Limits.age.min} max={Limits.age.max} onChange={(age) => update({ age })} />
-      </Field>
-      <Field name="heightCm">
-        {imperial ? (
-          <WheelField label={c.basics.height} value={Math.round(cmToIn(heightCm))} min={40} max={98} format={fmtHeight} onChange={(i) => update({ heightCm: Math.round(inToCm(i)) })} />
-        ) : (
-          <WheelField label={c.basics.height} value={heightCm} min={Limits.heightCm.min} max={Limits.heightCm.max} format={(v) => `${v} cm`} onChange={(heightCm) => update({ heightCm })} />
-        )}
-      </Field>
-      <Field name="weightKg">
-        {imperial ? (
-          <WheelField label={c.basics.weight} value={Math.round(kgToLb(weightKg))} min={66} max={550} format={(v) => `${v} lb`} onChange={(lb) => update({ weightKg: round1(lbToKg(lb)) })} />
-        ) : (
-          <WheelField label={c.basics.weight} value={weightKg} min={30} max={250} step={0.5} format={(v) => `${v} kg`} onChange={(weightKg) => update({ weightKg })} />
-        )}
-      </Field>
+      <View style={{ flexDirection: 'row', gap: 12, alignItems: 'stretch' }}>
+        <View style={{ width: 132, borderRadius: 26, ...solidShadow(colors.violetShadow, 5) }}>
+          <BodyPreview sex={answers.sex} heightCm={heightCm} weightKg={weightKg} />
+        </View>
+        <View style={{ flex: 1, gap: 10 }}>
+          <View style={valueCard}>
+            <Field name="age">
+              <Text style={label}>{c.basics.age}</Text>
+              <Pressable accessibilityRole="button" accessibilityLabel={en.common.wheel.choose(c.basics.age)} onPress={() => setWheel('age')} style={{ alignSelf: 'flex-start', flexDirection: 'row', alignItems: 'baseline', gap: 4, minHeight: 36 }}>
+                <Text style={valueText}>{age}</Text>
+                <Text style={unitText}>years</Text>
+              </Pressable>
+              <Slider hideHeader color={colors.violet} label={c.basics.age} value={age} min={Limits.age.min} max={Limits.age.max} format={(v) => `${v} years`} onChange={(age) => update({ age })} />
+            </Field>
+          </View>
+          <View style={valueCard}>
+            <Field name="heightCm">
+              <Text style={label}>{c.basics.height}</Text>
+              <Pressable accessibilityRole="button" accessibilityLabel={en.common.wheel.choose(c.basics.height)} onPress={() => setWheel('height')} style={{ alignSelf: 'flex-start', flexDirection: 'row', alignItems: 'baseline', gap: 4, minHeight: 36 }}>
+                {imperial ? (
+                  <Text style={valueText}>{fmtHeight(heightInches)}</Text>
+                ) : (
+                  <>
+                    <Text style={valueText}>{heightCm}</Text>
+                    <Text style={unitText}>cm</Text>
+                  </>
+                )}
+              </Pressable>
+              {imperial ? (
+                <Slider hideHeader color={colors.violet} label={c.basics.height} value={heightInches} min={40} max={98} format={fmtHeight} onChange={(i) => update({ heightCm: Math.round(inToCm(i)) })} />
+              ) : (
+                <Slider hideHeader color={colors.violet} label={c.basics.height} value={heightCm} min={Limits.heightCm.min} max={Limits.heightCm.max} format={(v) => `${v} cm`} onChange={(heightCm) => update({ heightCm })} />
+              )}
+            </Field>
+          </View>
+          <View style={valueCard}>
+            <Field name="weightKg">
+              <Text style={label}>{c.basics.weight}</Text>
+              <Pressable accessibilityRole="button" accessibilityLabel={en.common.wheel.choose(c.basics.weight)} onPress={() => setWheel('weight')} style={{ alignSelf: 'flex-start', flexDirection: 'row', alignItems: 'baseline', gap: 4, minHeight: 36 }}>
+                <Text style={valueText}>{imperial ? weightLb : weightKg}</Text>
+                <Text style={unitText}>{imperial ? 'lb' : 'kg'}</Text>
+              </Pressable>
+              {imperial ? (
+                <Slider hideHeader color={colors.violet} label={c.basics.weight} value={weightLb} min={66} max={550} format={(v) => `${v} lb`} onChange={(lb) => update({ weightKg: round1(lbToKg(lb)) })} />
+              ) : (
+                <Slider hideHeader color={colors.violet} label={c.basics.weight} value={weightKg} min={30} max={250} step={0.5} format={(v) => `${v} kg`} onChange={(weightKg) => update({ weightKg })} />
+              )}
+            </Field>
+          </View>
+        </View>
+      </View>
+      <BottomSheet
+        visible={wheel !== null}
+        onClose={() => setWheel(null)}
+        title={wheel === 'age' ? c.basics.age : wheel === 'height' ? c.basics.height : wheel === 'weight' ? c.basics.weight : undefined}
+        closeLabel={en.common.close}
+      >
+        <View style={{ gap: spacing.lg }}>
+          {wheel === 'age' ? (
+            <WheelField rows={5} label={c.basics.age} value={age} min={Limits.age.min} max={Limits.age.max} format={(v) => `${v} years`} onChange={(age) => update({ age })} />
+          ) : null}
+          {wheel === 'height' ? (
+            imperial ? (
+              <WheelField rows={5} label={c.basics.height} value={heightInches} min={40} max={98} format={fmtHeight} onChange={(i) => update({ heightCm: Math.round(inToCm(i)) })} />
+            ) : (
+              <WheelField rows={5} label={c.basics.height} value={heightCm} min={Limits.heightCm.min} max={Limits.heightCm.max} format={(v) => `${v} cm`} onChange={(heightCm) => update({ heightCm })} />
+            )
+          ) : null}
+          {wheel === 'weight' ? (
+            imperial ? (
+              <WheelField rows={5} label={c.basics.weight} value={weightLb} min={66} max={550} format={(v) => `${v} lb`} onChange={(lb) => update({ weightKg: round1(lbToKg(lb)) })} />
+            ) : (
+              <WheelField rows={5} label={c.basics.weight} value={weightKg} min={30} max={250} step={0.5} format={(v) => `${v} kg`} onChange={(weightKg) => update({ weightKg })} />
+            )
+          ) : null}
+          <Button label={en.common.wheel.done} onPress={() => setWheel(null)} />
+        </View>
+      </BottomSheet>
     </>
   );
 }
@@ -247,24 +366,175 @@ function Experience({ answers, update }: StepProps) {
 }
 
 function Availability({ answers, update }: StepProps) {
+  const { colors } = useTheme();
   useDefaults({ daysPerWeek: 3, sessionMinutes: 45 }, answers.daysPerWeek === undefined, update);
+  const dayLabels = ['M', 'T', 'W', 'T', 'F', 'S', 'S'];
+  const selectedDays = answers.preferredDays ?? [];
+  const toggleDay = (d: (typeof WEEKDAYS)[number]) => {
+    const next = selectedDays.includes(d)
+      ? selectedDays.filter((x) => x !== d)
+      : [...selectedDays, d];
+    update({ preferredDays: next });
+  };
   return (
     <>
       <Field name="daysPerWeek">
-        <WheelField label={c.availability.days} value={answers.daysPerWeek ?? 3} min={Limits.days.min} max={Limits.days.max} onChange={(daysPerWeek) => update({ daysPerWeek })} />
+        <View
+          style={{
+            backgroundColor: colors.card,
+            borderRadius: 24,
+            paddingVertical: 14,
+            paddingHorizontal: 16,
+            gap: 10,
+            ...solidShadow(colors.cardShadow, 4),
+          }}
+        >
+          <Text style={{ fontSize: 15, fontFamily: fonts.title, color: colors.ink }}>
+            {c.availability.days}
+          </Text>
+          <View style={{ flexDirection: 'row', gap: 8 }}>
+            {([2, 3, 4, 5, 6] as const).map((n) => {
+              const on = answers.daysPerWeek === n;
+              return (
+                <Pressable
+                  key={n}
+                  accessibilityRole="radio"
+                  accessibilityState={{ checked: on }}
+                  accessibilityLabel={`${n} days`}
+                  onPress={() => update({ daysPerWeek: n })}
+                  style={{
+                    flex: 1,
+                    height: 54,
+                    borderRadius: 18,
+                    alignItems: 'center',
+                    justifyContent: 'center',
+                    backgroundColor: on ? colors.violet : colors.surfaceAlt,
+                    ...solidShadow(on ? colors.violetDeep : colors.divider, 4),
+                  }}
+                >
+                  <Text
+                    style={{
+                      fontSize: 22,
+                      fontFamily: fonts.title,
+                      color: on ? colors.onViolet : colors.ink,
+                    }}
+                  >
+                    {n}
+                  </Text>
+                </Pressable>
+              );
+            })}
+          </View>
+        </View>
       </Field>
+      <View
+        style={{
+          backgroundColor: colors.card,
+          borderRadius: 24,
+          paddingVertical: 14,
+          paddingHorizontal: 16,
+          gap: 10,
+          ...solidShadow(colors.cardShadow, 4),
+        }}
+      >
+        <Text style={{ fontSize: 15, fontFamily: fonts.title, color: colors.ink }}>
+          {c.availability.preferred}
+        </Text>
+        <View style={{ flexDirection: 'row', justifyContent: 'space-between' }}>
+          {WEEKDAYS.map((d, i) => {
+            const on = selectedDays.includes(d);
+            return (
+              <Pressable
+                key={d}
+                accessibilityRole="checkbox"
+                accessibilityState={{ checked: on }}
+                accessibilityLabel={c.availability.weekdays[d]}
+                onPress={() => toggleDay(d)}
+                style={{
+                  width: 40,
+                  height: 40,
+                  borderRadius: 20,
+                  alignItems: 'center',
+                  justifyContent: 'center',
+                  backgroundColor: on ? colors.lime : colors.card,
+                  borderWidth: on ? 0 : 2.5,
+                  borderStyle: 'dashed',
+                  borderColor: colors.divider,
+                  ...(on ? solidShadow(colors.limeShadow, 3) : {}),
+                }}
+              >
+                <Text
+                  style={{
+                    fontSize: 15,
+                    fontFamily: fonts.title,
+                    color: on ? colors.onAccent : colors.muted,
+                  }}
+                >
+                  {dayLabels[i]}
+                </Text>
+              </Pressable>
+            );
+          })}
+        </View>
+      </View>
       <Field name="sessionMinutes">
-        <Section title={c.availability.minutes}>
-          <ChipGroup
-            options={SESSION_MINUTES.map((m) => ({ value: String(m), label: `${m} min` }))}
-            value={answers.sessionMinutes ? [String(answers.sessionMinutes)] : []}
-            onChange={(v) => v[0] && update({ sessionMinutes: Number(v[0]) as 30 | 45 | 60 | 90 })}
-          />
-        </Section>
+        <View
+          style={{
+            backgroundColor: colors.card,
+            borderRadius: 24,
+            paddingVertical: 14,
+            paddingHorizontal: 16,
+            gap: 10,
+            ...solidShadow(colors.cardShadow, 4),
+          }}
+        >
+          <Text style={{ fontSize: 15, fontFamily: fonts.title, color: colors.ink }}>
+            {c.availability.minutes}
+          </Text>
+          <View style={{ flexDirection: 'row', gap: 8 }}>
+            {SESSION_MINUTES.map((m) => {
+              const on = answers.sessionMinutes === m;
+              return (
+                <Pressable
+                  key={m}
+                  accessibilityRole="radio"
+                  accessibilityState={{ checked: on }}
+                  accessibilityLabel={`${m} min`}
+                  onPress={() => update({ sessionMinutes: m })}
+                  style={{
+                    flex: 1,
+                    height: 62,
+                    borderRadius: 18,
+                    alignItems: 'center',
+                    justifyContent: 'center',
+                    backgroundColor: on ? colors.spotlight : colors.surfaceAlt,
+                    ...solidShadow(on ? colors.cardShadow : colors.divider, 4),
+                  }}
+                >
+                  <Text
+                    style={{
+                      fontSize: 20,
+                      fontFamily: fonts.title,
+                      color: on ? colors.onSpotlight : colors.ink,
+                    }}
+                  >
+                    {m}
+                  </Text>
+                  <Text
+                    style={{
+                      fontSize: 11,
+                      fontFamily: fonts.label,
+                      color: on ? colors.onSpotlight : colors.ink,
+                    }}
+                  >
+                    min
+                  </Text>
+                </Pressable>
+              );
+            })}
+          </View>
+        </View>
       </Field>
-      <Section title={c.availability.preferred}>
-        <ChipGroup multiple options={opts(WEEKDAYS, c.availability.weekdays)} value={answers.preferredDays ?? []} onChange={(preferredDays) => update({ preferredDays })} />
-      </Section>
     </>
   );
 }

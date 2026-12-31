@@ -20,11 +20,11 @@ async function expectNoOverflow(page: Page, what: string) {
 }
 
 test.describe('no horizontal overflow', () => {
-  test('landing, quiz funnel (every step), sign-in and onboarding step 1', async ({ page }) => {
+  test('home, quiz funnel (every step), sign-in and onboarding step 1', async ({ page }) => {
     await start(page);
     await page.goto('/');
-    await expect(button(page, en.landing.cta)).toBeVisible();
-    await expectNoOverflow(page, 'landing');
+    await expect(button(page, en.onboarding.steps.welcome.cta)).toBeVisible();
+    await expectNoOverflow(page, 'home');
 
     await page.goto('/sign-in');
     await expect(page.getByRole('textbox').first()).toBeVisible();
@@ -81,11 +81,12 @@ test.describe('navigation', () => {
   });
 });
 
-test.describe('landing', () => {
+test.describe('home', () => {
   test('the main button is inside the first viewport', async ({ page }) => {
+    await page.addInitScript(() => localStorage.setItem('fuelift.tracking_choice', 'rejected'));
     await start(page);
     await page.goto('/');
-    const cta = button(page, en.landing.cta);
+    const cta = button(page, en.onboarding.steps.welcome.cta);
     await expect(cta).toBeVisible();
     const box = (await cta.boundingBox())!;
     const { width, height } = SIZES[project()];

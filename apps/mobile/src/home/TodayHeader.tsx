@@ -18,8 +18,6 @@ interface Props {
   /** The short workout name under each scheduled or done day. */
   dayLabels: Partial<Record<Weekday, string>>;
   onProfile: () => void;
-  /** Settings has no tab on a phone, so it opens from here; wider windows have it in the sidebar. */
-  onSettings?: () => void;
   /** Opens the coach chat (Elite). Shown only when the chat feature is switched on. */
   onChat?: () => void;
   /** Opens the notifications inbox; renders the bell on the right when given. */
@@ -29,7 +27,7 @@ interface Props {
 }
 
 /** The violet top of Today: avatar, date and name, streak and the week. */
-export function TodayHeader({ name, now, streak, chips, dates, dayLabels, onProfile, onSettings, onChat, onNotifications, hasUnread = false }: Props) {
+export function TodayHeader({ name, now, streak, chips, dates, dayLabels, onProfile, onChat, onNotifications, hasUnread = false }: Props) {
   const { colors, radius, spacing } = useTheme();
   const bp = useBreakpoint();
   const t = en.home.header;
@@ -61,7 +59,7 @@ export function TodayHeader({ name, now, streak, chips, dates, dayLabels, onProf
         </View>
         {onChat ? (
           <Pressable accessibilityRole="button" accessibilityLabel={en.chat.todayButton} hitSlop={6} onPress={onChat} style={[round, { backgroundColor: colors.headButton }]}>
-            <Icon name="chatbubble-ellipses-outline" size={18} color={white} />
+            <Icon name="chatbubble-outline" size={18} color={white} />
           </Pressable>
         ) : null}
         {onNotifications ? (
@@ -73,11 +71,6 @@ export function TodayHeader({ name, now, streak, chips, dates, dayLabels, onProf
                 style={{ position: 'absolute', top: 6, right: 7, width: 10, height: 10, borderRadius: 5, backgroundColor: colors.coral, borderWidth: 2, borderColor: colors.headButton }}
               />
             ) : null}
-          </Pressable>
-        ) : null}
-        {onSettings ? (
-          <Pressable accessibilityRole="button" accessibilityLabel={en.home.tabs.settings} hitSlop={6} onPress={onSettings} style={[round, { backgroundColor: colors.headButton }]}>
-            <Icon name="settings-outline" size={18} color={white} />
           </Pressable>
         ) : null}
         <View accessible accessibilityRole="text" accessibilityLabel={t.streak(streak)} style={{ flexDirection: 'row', alignItems: 'center', gap: spacing.xs, height: 36, paddingHorizontal: 10, borderRadius: 18, backgroundColor: colors.card }}>

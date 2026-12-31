@@ -16,6 +16,10 @@ describe('persisted onboarding state', () => {
     expect(parsePersisted(JSON.stringify({ ...good, version: 99 }))).toBeNull();
     expect(parsePersisted(JSON.stringify({ ...good, stepId: 'nope' }))).toBeNull();
   });
+  it('keeps an empty draft empty instead of adding schema defaults', () => {
+    const p = parsePersisted(JSON.stringify({ version: 1, stepId: 'welcome', answers: {} }));
+    expect(p?.answers).toEqual({});
+  });
   it('drops saved answers that no longer match the schema', () => {
     expect(parsePersisted(JSON.stringify({ ...good, answers: { age: 3 } }))).toBeNull();
     expect(parsePersisted(JSON.stringify({ ...good, answers: { goalType: 'fly' } }))).toBeNull();

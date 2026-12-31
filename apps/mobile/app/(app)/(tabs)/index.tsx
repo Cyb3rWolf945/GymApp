@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { Pressable, View, useWindowDimensions } from 'react-native';
 import { useFocusEffect, useRouter } from 'expo-router';
-import { INLINE_OPTIONS, type MealOption, baseSlug, NutritionPlanSchema, WEEKDAY_LABELS, WorkoutPlanSchema, buildToday, scheduleFor, weekStartKey, type WeekPlan, parseWeekPlan, effectiveSchedule, weekStrip, weekDates, latestMissed, moveTarget, streakDays, weekdayOf, clearEatenSlot, dateKey, mealKind, mealProgress, pickLine, seedOf, toggleEaten, usedStarterPlan } from '@gymapp/shared';
+import { INLINE_OPTIONS, type MealOption, baseSlug, repairNutritionPlan, WEEKDAY_LABELS, WorkoutPlanSchema, buildToday, scheduleFor, weekStartKey, type WeekPlan, parseWeekPlan, effectiveSchedule, weekStrip, weekDates, latestMissed, moveTarget, streakDays, weekdayOf, clearEatenSlot, dateKey, mealKind, mealProgress, pickLine, seedOf, toggleEaten, usedStarterPlan } from '@gymapp/shared';
 import { trackEvent } from '../../../src/analytics/track';
 import { useAuth } from '../../../src/auth/AuthProvider';
 import { useCoach } from '../../../src/coach/useCoach';
@@ -29,9 +29,9 @@ import { WorkoutHero } from '../../../src/home/WorkoutHero';
 import { PlanGate } from '../../../src/home/PlanGate';
 import { type PlanData, usePlanData } from '../../../src/home/usePlanData';
 import { startInput } from '../../../src/nav/todayWorkout';
-import { solidShadow, useBreakpoint, useTheme } from '../../../src/theme';
+import { fonts, solidShadow, useBreakpoint, useTheme } from '../../../src/theme';
 import { useWorkout } from '../../../src/workout/WorkoutProvider';
-import { Button, Card, Icon, ListItem, Mascot, Screen, Text, useToast } from '../../../src/ui';
+import { Button, Card, FoodArt, Icon, ListItem, Mascot, Screen, Text, useToast } from '../../../src/ui';
 import { FadeSlideIn, PopIn, Reveal, useFirstVisit } from '../../../src/motion';
 
 const t = en.home;
@@ -39,7 +39,7 @@ const t = en.home;
 const TWO_COLUMN_MIN_WIDTH = 700;
 
 function Today({ data }: { data: PlanData }) {
-  const { colors, radius, spacing } = useTheme();
+  const { colors, spacing } = useTheme();
   const router = useRouter();
   // Two columns need room: below 700 px the cards would be squeezed until words break, so they stack.
   const { width } = useWindowDimensions();
@@ -141,6 +141,7 @@ function Today({ data }: { data: PlanData }) {
   const target = meals ? data.targets?.[meals.dayType]?.kcal : undefined;
   const progress = meals ? mealProgress(meals, eaten, target) : null;
   const nf = (v: number) => Math.round(v).toLocaleString('en-US');
+  const slotTints: Record<string, string> = { breakfast: colors.sunTint, snack: colors.coralTint, lunch: colors.skyTint, dinner: colors.violetTint, other: colors.tealTint };
   const rings: TodayRing[] = [
     ...(meals && progress
       ? [
@@ -153,10 +154,10 @@ function Today({ data }: { data: PlanData }) {
 
   // Where today's meals sit in the plan (the same day the card shows), to find each slot's recipe and record a swap against it.
   const slots = useMemo(() => {
-    const parsed = NutritionPlanSchema.safeParse((data.nutritionResult as { plan?: unknown } | null)?.plan);
-    if (!parsed.success || !meals) return [];
-    const dayIndex = Math.max(0, parsed.data.days.findIndex((d) => d.dayType === meals.dayType));
-    return parsed.data.days[dayIndex].meals.map((m, mealIndex) => ({ dayIndex, mealIndex, slug: m.recipeSlug, slotName: m.name, portions: m.portions }));
+    const parsed = repairNutritionPlan((data.nutritionResult as { plan?: unknown } | null)?.plan);
+    if (!parsed || !meals) return [];
+    const dayIndex = Math.max(0, parsed.days.findIndex((d) => d.dayType === meals.dayType));
+    return parsed.days[dayIndex].meals.map((m, mealIndex) => ({ dayIndex, mealIndex, slug: m.recipeSlug, slotName: m.name, portions: m.portions }));
   }, [data, meals]);
   const source = usedStarterPlan(data.nutritionResult) ? 'template' : 'planner';
   const optionsFor = (i: number): { options: MealOption[]; all: MealOption[] } => {
@@ -197,6 +198,7 @@ function Today({ data }: { data: PlanData }) {
     });
     if (outcome === 'saved') reload();
   };
+  const resuming = Boolean(active && !active.finishedAt);
   const toggle = (i: number) => {
     const next = toggleEaten(eaten, i);
     setEaten(next);
@@ -217,8 +219,6 @@ function Today({ data }: { data: PlanData }) {
         onChat={FEATURES.chat ? () => router.push('/chat') : undefined}
         onNotifications={() => router.push('/notifications')}
         hasUnread={hasUnread}
-        // Settings has no tab on a phone: it opens from here. Wider windows list it in the sidebar.
-        onSettings={compact ? () => router.push('/settings') : undefined}
       />
       <PastDueBanner />
       <PlanOutdatedCard />
@@ -241,11 +241,13 @@ function Today({ data }: { data: PlanData }) {
         <Reveal first={first} index={1}>
         {workout?.kind === 'workout' ? (
           <WorkoutHero dayName={workout.dayName} meta={t.workoutMeta(workout.exercises.length, workout.minutes)} pill={t.todayPill(week.indexOf(weekdayOf(now)) + 1, week.length)}>
-            <Text variant="small" tone="muted">{pickLine(en.coach.greeting, style, seedOf(day))}</Text>
+            <Text variant="bodyStrong" tone="muted">{pickLine(en.coach.greeting, style, seedOf(day))}</Text>
             <Button
-              label={active && !active.finishedAt ? en.workout.resume : t.startWorkout}
+              label={resuming ? en.workout.resume : t.startWorkout}
+              icon={resuming ? undefined : <Icon name="play" size={20} color={colors.onAccent} />}
+              style={{ minHeight: 56, borderRadius: 18 }}
               onPress={async () => {
-                if (!active || active.finishedAt) {
+                if (!resuming) {
                   await start(startInput(workout));
                 }
                 router.push('/workout');
@@ -314,7 +316,7 @@ function Today({ data }: { data: PlanData }) {
         {meals && progress ? (
           <View style={{ flex: wide ? 1 : undefined, width: wide ? undefined : '100%' }}>
           <Reveal first={first} index={2}>
-          <Card style={{ gap: spacing.md }}>
+          <View style={{ gap: spacing.md }}>
             <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'baseline' }}>
               <Text variant="heading">{t.mealsTitle}</Text>
               <Text variant="small" tone="muted">{t.mealsProgress(progress.eatenCount, progress.total)}</Text>
@@ -322,37 +324,62 @@ function Today({ data }: { data: PlanData }) {
             {data.targets ? (
               <Text variant="small" tone="muted">{t.mealsSummary(Math.round(Math.max(0, (target ?? meals.totals.kcal) - progress.eaten.kcal)), Math.round(progress.eaten.carbsG), Math.round(progress.eaten.fatG))}</Text>
             ) : null}
-            <Button label={en.food.logCta} variant="secondary" onPress={() => router.push('/food')} />
-            {/* The meals sit together in one rounded group. */}
-            <View style={{ backgroundColor: colors.surfaceAlt, borderRadius: radius.md, paddingHorizontal: spacing.md, gap: spacing.sm }}>
+            <View style={{ gap: 10 }}>
             {meals.meals.map((m, i) => {
               const { options, all } = optionsFor(i);
+              const kind = mealKind(m.name);
+              const isEaten = eaten.includes(i);
               if (all.length > 0 && !seenSlots.has(i)) {
                 seenSlots.add(i);
-                trackEvent('meal_option_viewed', { placement: 'today', slot: mealKind(m.name), source });
+                trackEvent('meal_option_viewed', { placement: 'today', slot: kind, source });
               }
               return (
                 <View key={`${m.name}-${i}`} style={{ gap: spacing.sm }}>
                   {/* The meal changes with a fade (instant with reduced motion) when another option is chosen. */}
                   <FadeSlideIn key={m.recipe}>
-                    <ListItem
-                      title={m.name}
-                      subtitle={`${m.recipe} · ${m.kcal} kcal`}
-                      onPress={() => toggle(i)}
-                      trailing={
-                        <View style={{ flexDirection: 'row', alignItems: 'center', gap: spacing.xs }}>
-                          {eaten.includes(i) ? <PopIn active><Icon name="checkmark-circle" size={20} tone="accent" /></PopIn> : null}
-                          <Text variant="small" tone={eaten.includes(i) ? 'accent' : 'muted'}>{eaten.includes(i) ? t.unmarkEaten : t.markEaten}</Text>
-                        </View>
-                      }
-                    />
+                    <View testID={`today-meal-${kind}`} style={[{ flexDirection: 'row', alignItems: 'center', gap: 10, backgroundColor: colors.card, borderRadius: 22, padding: 10 }, solidShadow(colors.cardShadow, 5)]}>
+                      <View style={{ width: 50, height: 50, borderRadius: 16, backgroundColor: slotTints[kind] ?? colors.surfaceAlt, alignItems: 'center', justifyContent: 'center' }}>
+                        <FoodArt kind={kind} name={m.recipe} size={46} />
+                      </View>
+                      <Pressable
+                        accessibilityRole="button"
+                        accessibilityLabel={`${m.name}: ${m.recipe}`}
+                        onPress={() => router.push({ pathname: '/recipe/[slug]', params: { slug: baseSlug(slots[i]?.slug ?? m.recipe), portions: String(slots[i]?.portions ?? 1), meal: m.name } })}
+                        style={{ flex: 1, minWidth: 0, gap: 2 }}
+                      >
+                        <Text style={{ fontSize: 12, fontFamily: fonts.label, color: colors.muted }}>{m.name}</Text>
+                        <Text numberOfLines={1} style={{ fontSize: 15, fontFamily: fonts.title, color: isEaten ? colors.muted : colors.ink, textDecorationLine: isEaten ? 'line-through' : 'none' }}>{m.recipe}</Text>
+                        <Text numberOfLines={1} style={{ fontSize: 12, fontFamily: fonts.body, color: colors.muted }}>
+                          {`${m.kcal}\u00A0kcal · ${Math.round(m.proteinG)}\u00A0g\u00A0protein`}
+                        </Text>
+                      </Pressable>
+                      <View style={{ alignItems: 'center', gap: 2 }}>
+                        <Pressable
+                          accessibilityRole="button"
+                          accessibilityLabel={`${m.name} · ${isEaten ? t.unmarkEaten : t.markEaten}`}
+                          onPress={() => toggle(i)}
+                          style={[{
+                            width: 48, height: 48, borderRadius: 16, alignItems: 'center', justifyContent: 'center',
+                            backgroundColor: isEaten ? colors.lime : colors.card,
+                            borderWidth: isEaten ? 0 : 2.5,
+                            borderColor: colors.border,
+                          }, solidShadow(isEaten ? colors.limeShadow : colors.cardShadow, 4)]}
+                        >
+                          {isEaten ? <PopIn active><Icon name="checkmark" size={22} color={colors.onAccent} /></PopIn> : <Icon name="checkmark" size={22} color={colors.muted} />}
+                        </Pressable>
+                        {isEaten ? <Text variant="caption" style={{ color: colors.muted }}>{t.unmarkEaten}</Text> : null}
+                      </View>
+                    </View>
                   </FadeSlideIn>
                   <MealOptions slotName={m.name} options={options} all={all} busy={swapping} onPick={(o) => void chooseOption(i, o)} />
                 </View>
               );
             })}
             </View>
-          </Card>
+            <View style={{ alignItems: 'flex-start' }}>
+              <Button label={en.food.logCta} variant="secondary" onPress={() => router.push('/food')} />
+            </View>
+          </View>
           </Reveal>
           </View>
         ) : null}

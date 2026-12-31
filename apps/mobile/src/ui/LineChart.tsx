@@ -7,7 +7,6 @@ import { drawDash, lineProgress, pointsOpacity, polylineLength, useRunProgress }
 import { useTheme } from '../theme';
 
 const DEFAULT_W = 320;
-const H = 140;
 
 interface Props {
   /** The line. */
@@ -18,11 +17,19 @@ interface Props {
   label: string;
   /** A dashed line behind the data (a goal), with a small label. None when absent. */
   reference?: { value: number; label: string } | null;
+  /** Line and area colour; defaults to the first chart colour. */
+  color?: string;
+  /** SVG height in px; defaults to 140. */
+  height?: number;
+  /** Draw the faint top/middle/bottom guides; defaults to true. */
+  guides?: boolean;
 }
 
 /** A small line chart: no axes, just the shape of the trend. The numbers are shown in text next to it. */
-export function LineChart({ values, dots, label, reference }: Props) {
+export function LineChart({ values, dots, label, reference, color, height = 140, guides = true }: Props) {
+  const H = height;
   const { colors } = useTheme();
+  const lineColor = color ?? colors.chart[0];
   // Each chart has its own gradient id: charts on one page must not share (or override) each other's.
   const areaId = `area-${useId().replace(/[^a-zA-Z0-9]/g, '')}`;
   // Draw at the container's real width (re-measured on resize) so dots stay round and the line fills the card.
@@ -44,21 +51,21 @@ export function LineChart({ values, dots, label, reference }: Props) {
       <Svg width="100%" height={H} viewBox={`-6 0 ${W + 12} ${H}`} preserveAspectRatio="none">
         <Defs>
           <LinearGradient id={areaId} x1="0" y1="0" x2="0" y2="1">
-            <Stop offset="0" stopColor={colors.chart[0]} stopOpacity={0.28} />
-            <Stop offset="1" stopColor={colors.chart[0]} stopOpacity={0} />
+            <Stop offset="0" stopColor={lineColor} stopOpacity={0.28} />
+            <Stop offset="1" stopColor={lineColor} stopOpacity={0} />
           </LinearGradient>
         </Defs>
         {/* Faint guides at the top, middle and bottom of the range. */}
-        {[8, H / 2, H - 8].map((y) => (
+        {guides ? [8, H / 2, H - 8].map((y) => (
           <Line key={y} x1={-6} x2={W + 6} y1={y} y2={y} stroke={colors.divider} strokeWidth={1} opacity={0.6} />
-        ))}
+        )) : null}
         {refY !== undefined ? <Line testID="reference-line" x1={-6} x2={W + 6} y1={refY} y2={refY} stroke={colors.accent2} strokeWidth={1.5} strokeDasharray="6 5" /> : null}
         {line.length > 1 ? <Path d={areaPath(line, H)} fill={`url(#${areaId})`} opacity={dotsOpacity} /> : null}
         {raw.map((p, i) => (
           <Circle key={i} cx={p.x} cy={p.y} r={2.5} fill={colors.muted} opacity={0.5 * dotsOpacity} />
         ))}
-        <Path d={toPath(line)} stroke={colors.chart[0]} strokeWidth={2.5} fill="none" strokeLinejoin="round" strokeLinecap="round" strokeDasharray={dash.dasharray} strokeDashoffset={dash.dashoffset} />
-        {line.length > 0 ? <Circle cx={line[line.length - 1].x} cy={line[line.length - 1].y} r={4} fill={colors.chart[0]} opacity={dotsOpacity} /> : null}
+        <Path d={toPath(line)} stroke={lineColor} strokeWidth={2.5} fill="none" strokeLinejoin="round" strokeLinecap="round" strokeDasharray={dash.dasharray} strokeDashoffset={dash.dashoffset} />
+        {line.length > 0 ? <Circle cx={line[line.length - 1].x} cy={line[line.length - 1].y} r={4} fill={lineColor} opacity={dotsOpacity} /> : null}
       </Svg>
       {refY !== undefined && reference ? (
         <View pointerEvents="none" style={{ position: 'absolute', right: 6, top: Math.max(0, refY - 18) }}>

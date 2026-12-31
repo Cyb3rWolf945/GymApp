@@ -1,7 +1,7 @@
 import { useEffect, useId, useRef } from 'react';
 import { Animated, Easing, View } from 'react-native';
 import Svg, { Circle, Defs, RadialGradient, Rect, Stop } from 'react-native-svg';
-import { useReducedMotion } from '../motion';
+import { NATIVE_DRIVER, useReducedMotion } from '../motion';
 import { useTheme } from '../theme';
 import { Icon, type IconName } from './Icon';
 
@@ -40,8 +40,8 @@ export function Illustration({ kind }: { kind: IllustrationKind }) {
     }
     const loop = Animated.loop(
       Animated.sequence([
-        Animated.timing(float, { toValue: 1, duration: 2200, easing: Easing.inOut(Easing.sin), useNativeDriver: true }),
-        Animated.timing(float, { toValue: 0, duration: 2200, easing: Easing.inOut(Easing.sin), useNativeDriver: true }),
+        Animated.timing(float, { toValue: 1, duration: 2200, easing: Easing.inOut(Easing.sin), useNativeDriver: NATIVE_DRIVER }),
+        Animated.timing(float, { toValue: 0, duration: 2200, easing: Easing.inOut(Easing.sin), useNativeDriver: NATIVE_DRIVER }),
       ]),
     );
     loop.start();

@@ -1,7 +1,7 @@
 import { WEEKDAYS } from '../onboarding/schema.ts';
 import { WorkoutPlanSchema } from '../ai/schemas.ts';
 import { scheduleFor } from '../plan/schedule.ts';
-import type { Weekday } from '../plan/today.ts';
+import type { Weekday } from '../plan/schedule.ts';
 import { estimateSessionMinutes } from '../ai/validator.ts';
 
 // Workout-day reminders: who gets one, and what it says. Pure, so the Edge Function stays thin.

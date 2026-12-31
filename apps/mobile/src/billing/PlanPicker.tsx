@@ -12,7 +12,7 @@ import { type PaywallData, fetchPaywall, saveCurrency, startCheckout } from '../
 import { CoachAdvice } from './CoachAdvice';
 import { useRecommendation } from './useRecommendation';
 import { deviceCurrency, readStoredCurrency, storeCurrency } from './deviceCurrency';
-import { FadeSlideIn, durationFor, easing, useChunkyPress, useHaptics, usePressSpring, useReducedMotion } from '../motion';
+import { NATIVE_DRIVER, FadeSlideIn, durationFor, easing, useChunkyPress, useHaptics, usePressSpring, useReducedMotion } from '../motion';
 import { DEPTH, mixColors, solidShadow, useBreakpoint, useTheme } from '../theme';
 import { EmptyState, Icon, Mascot, ScreenSkeleton, SegmentedControl, Text } from '../ui';
 type MascotKind = ComponentProps<typeof Mascot>['kind'];
@@ -334,7 +334,7 @@ function IntervalToggle({ interval, onChange }: { interval: PlanInterval; onChan
   useEffect(() => {
     const to = interval === 'year' ? 1 : 0;
     if (reduced) x.setValue(to);
-    else Animated.timing(x, { toValue: to, duration: durationFor('base', false), easing: easing('standard'), useNativeDriver: true }).start();
+    else Animated.timing(x, { toValue: to, duration: durationFor('base', false), easing: easing('standard'), useNativeDriver: NATIVE_DRIVER }).start();
   }, [interval, reduced, x]);
   const half = Math.max(0, (width - 8) / 2);
   const translateX = x.interpolate({ inputRange: [0, 1], outputRange: [0, half] });

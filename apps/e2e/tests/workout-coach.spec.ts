@@ -24,6 +24,12 @@ test('the coach talks before and after a set, and gives a form tip on a tap', as
 
 test('Workout done: the bubble reacts to each answer, the meter follows, and Done sends it', async ({ page }) => {
   const backend = await signedInWithPlan(page);
+  // A one-set workout reaches the summary after one logged set, like the mockup's single completed set.
+  const job = (backend.state.jobs as { kind: string; result: { plan: { days: { exercises: { sets: number }[] }[] } } }[]).find((j) => j.kind === 'workout_plan')!;
+  const plan = structuredClone(job.result.plan);
+  plan.days = [{ ...plan.days[0], exercises: [{ ...plan.days[0].exercises[0], sets: 1 }] }];
+  job.result = { ...job.result, plan };
+  await page.reload();
   await button(page, en.home.startWorkout).click();
   await button(page, 'Increase Weight').click();
   await logSetButton(page).click();

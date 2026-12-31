@@ -1,6 +1,6 @@
 import { type ReactNode, useEffect, useRef, useState } from 'react';
 import { Animated, StyleSheet, View } from 'react-native';
-import { durationFor, easing, useReducedMotion } from '../motion';
+import { NATIVE_DRIVER, durationFor, easing, useReducedMotion } from '../motion';
 
 interface Props {
   /** When true, render `skeleton`; when false, cross-fade to `children`. */
@@ -30,7 +30,7 @@ export function SkeletonSwap({ loading, skeleton, children }: Props) {
       return;
     }
     contentOpacity.setValue(0);
-    const run = Animated.timing(contentOpacity, { toValue: 1, duration: durationFor('fast', false), easing: easing('enter'), useNativeDriver: true });
+    const run = Animated.timing(contentOpacity, { toValue: 1, duration: durationFor('fast', false), easing: easing('enter'), useNativeDriver: NATIVE_DRIVER });
     run.start();
     return () => run.stop();
   }, [loading, reduced, contentOpacity]);

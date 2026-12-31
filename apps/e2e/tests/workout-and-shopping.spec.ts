@@ -1,6 +1,6 @@
 import { expect, test } from '@playwright/test';
 import { en } from '../../mobile/src/copy/en';
-import { button, shown, signedInWithPlan, logSetButton } from '../support/app';
+import { button, completeWorkout, shown, signedInWithPlan, logSetButton } from '../support/app';
 
 test('workout logging: start, log sets, finish, see the summary', async ({ page }) => {
   const backend = await signedInWithPlan(page);
@@ -16,11 +16,11 @@ test('workout logging: start, log sets, finish, see the summary', async ({ page 
     const skip = button(page, en.workout.skipRest);
     if (await skip.isVisible().catch(() => false)) await skip.click();
   }
-  await button(page, en.workout.finish).first().click();
+  await completeWorkout(page);
 
   await expect(page).toHaveURL(/\/workout-summary/);
-  // The title is one of the Friendly variants (Friendly is the default style).
-  await expect(page.getByText(new RegExp(`^(${en.coach.summaryTitle.friendly.map((x) => x.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')).join('|')})$`)).filter({ visible: true }).first()).toBeVisible();
+  // The celebration title is the same for every coach style, as in the new mockup.
+  await expect(shown(page, en.workout.summary.heading)).toBeVisible();
 
   // What the app sent: the workout and its two sets (to the fake backend), with weights and reps.
   await expect.poll(() => backend.writesTo('/set_logs').length).toBeGreaterThan(0);

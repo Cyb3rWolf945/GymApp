@@ -1,5 +1,6 @@
 import { expect, test, type Page } from '@playwright/test';
 import { en } from '../../mobile/src/copy/en';
+import { authCopy } from '../../mobile/src/auth/copy';
 import { type Backend } from '../support/fake-backend';
 import { SIZES, type ProjectName } from '../support/projects';
 import { button, completeQuiz, shown, signUpWithPassword, signedInWithPlan, start, planCta } from '../support/app';
@@ -12,26 +13,25 @@ const project = () => test.info().project.name as ProjectName;
 
 async function toModal(page: Page): Promise<Backend> {
   const backend = await start(page);
-  await page.goto('/');
+  await page.goto('/landing');
   await button(page, en.tracking.reject).click();
-  await button(page, en.landing.cta).click();
   await completeQuiz(page);
   return backend;
 }
 const planDialog = (page: Page) => page.getByRole('dialog', { name: g.planTitle });
 const events = (backend: Backend) => backend.writesTo('/track-event').map((w) => w.body as { name: string; props: Record<string, unknown> });
 
-test('step 1 shows "1 of 2" and the price line; signing up moves to step 2 in place, Pro and Annual chosen', async ({ page }) => {
+test('step 1 shows the account/plan pills and the simple method chooser; signing up moves to step 2 in place, Pro and Annual chosen', async ({ page }) => {
   const backend = await toModal(page);
   const dialog = page.getByRole('dialog', { name: g.accountTitle });
   await expect(dialog).toBeVisible();
-  await expect(shown(page, g.stepIndicator(1))).toBeVisible();
-  // The line comes from the same prices as the paywall: "Plans from $X a month · 7-day free trial on annual plans".
-  await expect(page.getByText(/^Plans from \$\d+\.\d\d a month · 7-day free trial on annual plans$/).filter({ visible: true }).first()).toBeVisible();
+  await expect(shown(page, g.stepAccount)).toBeVisible();
+  await expect(shown(page, g.stepPlan)).toBeVisible();
+  await expect(button(page, authCopy.emailSignUp)).toBeVisible();
 
   await signUpWithPassword(page);
   await expect(planDialog(page)).toBeVisible();
-  await expect(shown(page, g.stepIndicator(2))).toBeVisible();
+  await expect(shown(page, g.stepPlan)).toBeVisible();
 
   // Pro is pre-selected and marked "Most popular"; Annual is selected.
   await expect(page.getByRole('radio', { name: p.chosen('Pro', p.annual) })).toBeChecked();

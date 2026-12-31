@@ -33,8 +33,8 @@ test('Settings: each setting is a row with its value; the controls are on its ow
   await page.goto('/settings');
   await expect(page.getByRole('button', { name: `${en.appearance.title}: ${en.appearance.options.system}` }).filter({ visible: true }).first()).toBeVisible();
   await expect(page.getByRole('button', { name: new RegExp(`^${en.plateSettings.title}: 20 kg`) }).filter({ visible: true }).first()).toBeVisible();
-  // Nothing to change on the list itself.
-  await expect(page.getByRole('radio', { name: en.appearance.options.light })).toHaveCount(0);
+  // The theme cards are now inline in Settings (as in the mockup), and the old row still opens the full page.
+  await expect(page.getByRole('radio', { name: `${en.appearance.options.light} theme` })).toBeVisible();
   await openSettingsRow(page, en.appearance.title);
   await page.getByRole('radio', { name: en.appearance.options.light, exact: true }).click();
   await page.goBack();

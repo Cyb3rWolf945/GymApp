@@ -1,4 +1,4 @@
-import { expandEquipment } from './generate.ts';
+import { expandEquipment } from '../catalog/index.ts';
 import type { ExerciseCandidate, PlanInputs, RecipeCandidate } from './prompts.ts';
 import type { NutritionPlan, WorkoutPlan } from './schemas.ts';
 

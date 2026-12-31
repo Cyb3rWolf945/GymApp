@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import type { Weekday } from './today.ts';
+import type { Weekday } from './schedule.ts';
 import { effectiveSchedule, emptyWeekPlan, latestMissed, moveTarget, parseWeekPlan, streakDays, weekDates, weekStrip } from './weekPlan.ts';
 
 const WED = new Date(2026, 11, 30, 12); // Wednesday; the week starts on Monday 28 December

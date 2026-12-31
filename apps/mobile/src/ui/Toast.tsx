@@ -11,7 +11,7 @@ import {
 import { Animated, Easing, PanResponder, Pressable, View, useWindowDimensions } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { en } from '../copy/en';
-import { easing, durationFor, toastFeedback, useFeedback, useReducedMotion } from '../motion';
+import { NATIVE_DRIVER, easing, durationFor, toastFeedback, useFeedback, useReducedMotion } from '../motion';
 import { DEPTH, type Palette, motion, solidShadow, useTheme } from '../theme';
 import { Celebration } from './Celebration';
 import { Mascot } from './Mascot';
@@ -221,7 +221,7 @@ function ToastCard({
       toValue: 1,
       duration: durationFor('base', false),
       easing: easing('enter'),
-      useNativeDriver: true,
+      useNativeDriver: NATIVE_DRIVER,
     });
     run.start();
     return () => run.stop();
@@ -239,7 +239,7 @@ function ToastCard({
           if (swipeDismisses(g.dx, g.vx)) closing.current();
           else {
             hold.current('focus', false);
-            Animated.spring(drag, { toValue: 0, ...motion.springs.push, useNativeDriver: true }).start();
+            Animated.spring(drag, { toValue: 0, ...motion.springs.push, useNativeDriver: NATIVE_DRIVER }).start();
           }
         },
         onPanResponderTerminate: () => {

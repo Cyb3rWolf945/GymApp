@@ -13,8 +13,8 @@ import { MiniBody } from '../../../src/exercise/MiniBody';
 import { fetchExerciseSaved, setExerciseSaved } from '../../../src/plan/api';
 import { useWorkout } from '../../../src/workout/WorkoutProvider';
 import { SwapSheet } from '../../../src/plan/SwapSheet';
-import { useBreakpoint, useTheme } from '../../../src/theme';
-import { Button, Card, EmptyState, Icon, InlineSkeleton, LineChart, ListItem, Mascot, Screen, ScreenSkeleton, SegmentedControl, Text, useToast } from '../../../src/ui';
+import { useBreakpoint, useTheme, solidShadow } from '../../../src/theme';
+import { Button, Card, EmptyState, Icon, InlineSkeleton, LineChart, ListItem, Mascot, Screen, ScreenSkeleton, Text, useToast } from '../../../src/ui';
 
 const x = en.exercise;
 
@@ -57,7 +57,7 @@ function Muscles({ detail }: { detail: ExerciseDetail }) {
   const { primary, secondary } = detail.roles;
   if (primary.length === 0 && secondary.length === 0) return <Text tone="muted">{x.noMuscles}</Text>;
   const names = (ids: readonly string[]) => ids.map(muscleLabel).join(', ');
-  const rows = [...primary.map((m) => ({ m, role: x.roles.main, share: 1, color: colors.coral })), ...secondary.map((m) => ({ m, role: x.roles.helps, share: 0.5, color: colors.sun }))];
+  const rows = [...primary.map((m) => ({ m, role: x.roles.main, share: 1, color: colors.coral })), ...secondary.map((m) => ({ m, role: x.roles.helps, share: 0.55, color: colors.sun }))];
   return (
     <Card style={{ gap: spacing.md }}>
       <Text variant="heading">{x.muscles}</Text>
@@ -131,30 +131,72 @@ function plannedOf(data: PlanData, slug: string, dayIndex: number): { sets: numb
 }
 
 function Chip({ text, tone }: { text: string; tone: 'violet' | 'sun' | 'plain' }) {
-  const { colors, radius, spacing } = useTheme();
+  const { colors } = useTheme();
   const look = { violet: [colors.violetTint, colors.violetText], sun: [colors.sunTint, colors.onSun], plain: [colors.card, colors.muted] }[tone];
   return (
-    <View style={{ paddingHorizontal: spacing.md, paddingVertical: spacing.xs, borderRadius: radius.sm, backgroundColor: look[0] }}>
-      <Text variant="caption" style={{ color: look[1] }}>{text}</Text>
+    <View style={[{ paddingHorizontal: 10, paddingVertical: 4, borderRadius: 10, backgroundColor: look[0] }, tone === 'plain' && solidShadow(colors.cardShadow, 4)]}>
+      <Text style={{ fontSize: 12, lineHeight: 16, fontFamily: 'Nunito_900Black', color: look[1] }}>{text}</Text>
     </View>
   );
 }
 
 type Tab = 'how' | 'muscles' | 'history';
 
-/** The exercise's steps: the picked one is framed, and picking it moves the demo. */
+/** The tab strip: a white capsule whose chosen tab is filled ink with white text. */
+function TabBar({ value, onChange }: { value: Tab; onChange: (v: Tab) => void }) {
+  const { colors } = useTheme();
+  const options: readonly { value: Tab; label: string }[] = [
+    { value: 'how', label: x.tabs.how },
+    { value: 'muscles', label: x.tabs.muscles },
+    { value: 'history', label: x.tabs.history },
+  ];
+  return (
+    <View accessibilityRole="tablist" accessibilityLabel={x.tabsLabel} style={[{ flexDirection: 'row', padding: 4, borderRadius: 16, backgroundColor: colors.card }, solidShadow(colors.cardShadow, 4)]}>
+      {options.map((o) => {
+        const selected = o.value === value;
+        return (
+          <Pressable
+            key={o.value}
+            accessibilityRole="tab"
+            accessibilityLabel={o.label}
+            accessibilityState={{ selected }}
+            aria-selected={selected}
+            onPress={() => onChange(o.value)}
+            style={{ flex: 1, height: 40, borderRadius: 12, alignItems: 'center', justifyContent: 'center', backgroundColor: selected ? colors.ink : 'transparent' }}
+          >
+            <Text numberOfLines={1} style={{ fontSize: 14, lineHeight: 18, fontFamily: 'Nunito_900Black', color: selected ? colors.onSpotlight : colors.muted }}>{o.label}</Text>
+          </Pressable>
+        );
+      })}
+    </View>
+  );
+}
+
+/** The exercise's steps: the picked one is framed in violet, and picking it moves the demo. */
 function Steps({ steps, current, onPick }: { steps: readonly string[]; current: number; onPick: (i: number) => void }) {
-  const { colors, radius, spacing } = useTheme();
+  const { colors, spacing } = useTheme();
   return (
     <View style={{ gap: spacing.sm }}>
-      {steps.map((text, i) => (
-        <Pressable key={i} accessibilityRole="button" aria-current={i === current} onPress={() => onPick(i)} style={{ flexDirection: 'row', alignItems: 'center', gap: spacing.md, minHeight: 48, padding: spacing.sm, borderRadius: radius.lg, backgroundColor: colors.card, borderWidth: 2.5, borderColor: i === current ? colors.violet : colors.card }}>
-          <View aria-hidden style={{ width: 30, height: 30, borderRadius: radius.sm, alignItems: 'center', justifyContent: 'center', backgroundColor: i === current ? colors.violet : colors.violetTint }}>
-            <Text variant="bodyStrong" style={{ color: i === current ? colors.onViolet : colors.violetText }}>{i + 1}</Text>
-          </View>
-          <Text style={{ flex: 1 }}>{text}</Text>
-        </Pressable>
-      ))}
+      {steps.map((text, i) => {
+        const active = i === current;
+        return (
+          <Pressable
+            key={i}
+            accessibilityRole="button"
+            aria-current={active}
+            onPress={() => onPick(i)}
+            style={[
+              { flexDirection: 'row', alignItems: 'center', gap: 10, minHeight: 48, paddingVertical: 6, paddingHorizontal: 12, borderRadius: 18, backgroundColor: colors.card, borderWidth: 2.5, borderColor: active ? colors.violet : 'transparent', marginBottom: 4 },
+              active ? solidShadow(colors.violet, 4) : solidShadow(colors.cardShadow, 4),
+            ]}
+          >
+            <View aria-hidden style={{ width: 30, height: 30, flexShrink: 0, borderRadius: 10, alignItems: 'center', justifyContent: 'center', backgroundColor: active ? colors.violet : colors.violetTint }}>
+              <Text style={{ fontSize: 15, lineHeight: 20, fontFamily: 'Nunito_900Black', color: active ? colors.onViolet : colors.violetText }}>{i + 1}</Text>
+            </View>
+            <Text style={{ flex: 1 }}>{text}</Text>
+          </Pressable>
+        );
+      })}
     </View>
   );
 }
@@ -253,12 +295,12 @@ function ExerciseBody({ slug, day }: { slug: string; day: number }) {
     return (
       <>
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: spacing.md }}>
-          <Text variant="display" accessibilityRole="header" aria-level={1} style={{ flex: 1 }}>{ex.name}</Text>
-          <Pressable accessibilityRole="switch" accessibilityState={{ checked: saved }} aria-checked={saved} accessibilityLabel={x.save} onPress={() => void toggleSaved()} style={{ width: 44, height: 44, borderRadius: radius.md, alignItems: 'center', justifyContent: 'center', backgroundColor: colors.card }}>
+          <Text variant="display" accessibilityRole="header" aria-level={1} numberOfLines={1} adjustsFontSizeToFit style={{ flex: 1, fontSize: 26, lineHeight: 30, fontFamily: 'Nunito_900Black' }}>{ex.name}</Text>
+          <Pressable accessibilityRole="switch" accessibilityState={{ checked: saved }} aria-checked={saved} accessibilityLabel={x.save} onPress={() => void toggleSaved()} style={[{ width: 44, height: 44, flexShrink: 0, borderRadius: 14, alignItems: 'center', justifyContent: 'center', backgroundColor: colors.card }, solidShadow(colors.cardShadow, 4)]}>
             <Icon name={saved ? 'heart' : 'heart-outline'} size={22} color={saved ? colors.coralDeep : colors.ink} />
           </Pressable>
         </View>
-        <View testID="exercise-chips" style={{ flexDirection: 'row', flexWrap: 'wrap', gap: spacing.sm }}>
+        <View testID="exercise-chips" style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 6 }}>
           {line ? <Chip tone="violet" text={isToday ? x.today(line) : line} /> : null}
           {lastKg > 0 ? <Chip tone="sun" text={`${lastKg} kg`} /> : null}
           {ex.equipment ? <Chip tone="plain" text={x.equipment(ex.equipment.replace(/_/g, ' '))} /> : null}
@@ -270,25 +312,24 @@ function ExerciseBody({ slug, day }: { slug: string; day: number }) {
             {!figures && steps.length > 0 ? <Text testID="step-figures-placeholder" variant="caption" tone="muted">{x.noPictures}</Text> : null}
           </View>
           <View style={colStyle}>
-            <SegmentedControl label={x.tabsLabel} value={tab} onChange={setTab} options={[{ value: 'how', label: x.tabs.how }, { value: 'muscles', label: x.tabs.muscles }, { value: 'history', label: x.tabs.history }]} />
+            <TabBar value={tab} onChange={setTab} />
             {tab === 'how' ? (
-              <View style={{ gap: spacing.md }}>
-                <Text variant="heading">{x.steps}</Text>
+              <View style={{ gap: spacing.sm }}>
                 {steps.length === 0 ? <Text tone="muted">{x.noSteps}</Text> : null}
                 <Steps steps={steps} current={current} onPick={setStep} />
                 {steps.length > 0 ? (
-                  <View style={{ flexDirection: 'row', alignItems: 'center', gap: spacing.sm }}>
+                  <View style={{ flexDirection: 'row', alignItems: 'center', gap: spacing.sm, marginTop: 2 }}>
                     <Mascot kind={coach.kind} mood="think" size={60} decorative />
-                    <View style={{ flex: 1, padding: spacing.md, borderRadius: radius.lg, borderBottomLeftRadius: 4, backgroundColor: colors.violetTint }}>
-                      <Text variant="bodyStrong" style={{ color: colors.violetText }}>{x.tips[demoPhase(current, steps.length)]}</Text>
+                    <View style={{ flex: 1, paddingVertical: 9, paddingHorizontal: 12, borderRadius: radius.lg, borderBottomLeftRadius: 6, backgroundColor: colors.violetTint }}>
+                      <Text variant="bodyStrong" style={{ color: colors.violetText, fontSize: 13, lineHeight: 18 }}>{x.tips[demoPhase(current, steps.length)]}</Text>
                     </View>
                   </View>
                 ) : null}
                 <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: spacing.sm }}>
                   {avoid.map((a) => (
-                    <View key={a} accessible accessibilityLabel={`${x.avoidTitle}: ${a}`} style={{ flexGrow: 1, flexBasis: '45%', flexDirection: 'row', alignItems: 'center', gap: spacing.sm, padding: spacing.sm, borderRadius: radius.lg, backgroundColor: colors.card, borderWidth: 2, borderColor: colors.missed.border }}>
+                    <View key={a} accessible accessibilityLabel={`${x.avoidTitle}: ${a}`} style={{ flexGrow: 1, flexBasis: '45%', height: 46, flexDirection: 'row', alignItems: 'center', gap: spacing.sm, paddingHorizontal: 10, borderRadius: 16, backgroundColor: colors.card, borderWidth: 2, borderColor: colors.missed.border }}>
                       <Icon name="close-circle" size={22} color={colors.coralDeep} />
-                      <Text variant="small" style={{ flex: 1 }}>{a}</Text>
+                      <Text variant="small" style={{ flex: 1, fontSize: 12, lineHeight: 15 }}>{a}</Text>
                     </View>
                   ))}
                 </View>
@@ -319,13 +360,20 @@ function ExerciseBody({ slug, day }: { slug: string; day: number }) {
   return (
     <Screen
       variant="dashboard"
-      style={{ gap: spacing.lg }}
+      style={{ gap: spacing.md }}
       footer={
         canStart ? (
-          <View style={{ flexDirection: 'row', gap: spacing.sm }}>
-            {dayIndex !== null ? <Button label={x.swapShort} variant="secondary" onPress={() => setSwapOpen(true)} /> : null}
+          <View style={{ flexDirection: 'row', gap: 12 }}>
+            {dayIndex !== null ? (
+              <Button
+                label={x.swapShort}
+                variant="secondary"
+                onPress={() => setSwapOpen(true)}
+                style={[{ minHeight: 60, borderRadius: 20, paddingHorizontal: 20 }, solidShadow(colors.violetShadow, 5)]}
+              />
+            ) : null}
             <View style={{ flex: 1 }}>
-              <Button label={x.startSets} onPress={() => void startSets()} />
+              <Button label={x.startSets} onPress={() => void startSets()} style={{ minHeight: 60, borderRadius: 20 }} />
             </View>
           </View>
         ) : undefined

@@ -20,7 +20,7 @@ function collect(page: Page): string[] {
 test('signed out: landing, quiz and sign-in print no unknown-prop warnings', async ({ page }) => {
   const bad = collect(page);
   await start(page);
-  for (const path of ['/', '/onboarding/welcome', '/onboarding/goal', '/sign-in', '/sign-in?mode=login']) {
+  for (const path of ['/', '/landing', '/onboarding/welcome', '/onboarding/goal', '/sign-in', '/sign-in?mode=login']) {
     await page.goto(path);
     await page.waitForTimeout(400);
   }
@@ -37,8 +37,8 @@ test('signed in: every main screen prints no unknown-prop warnings, and a muscle
   }
 
   await page.goto('/progress');
-  // The muscles under the body (reduced motion gives the list).
-  const muscles = page.getByTestId('development-list').filter({ visible: true }).first().getByRole('button');
+  // The trained muscles under the heat map.
+  const muscles = page.getByTestId('weekly-map').filter({ visible: true }).first().getByRole('button').filter({ hasText: /sets?$/ });
   await expect(muscles.first()).toBeVisible();
 
   // Click: the details open.
