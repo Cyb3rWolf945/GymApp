@@ -47,12 +47,12 @@ test('create account → confirm email → log in → log out', async ({ page })
   await page.goto(`/auth?code=${link.code}`);
   await signedIn(page);
 
-  // Log out returns to the landing page.
+  // Log out returns to the app's onboarding welcome.
   await logOut(page);
-  await expect(shown(page, en.landing.hero)).toBeVisible();
+  await expect(shown(page, en.onboarding.steps.welcome.brand)).toBeVisible();
 
   // Log in again with the password.
-  await button(page, en.landing.signIn).click();
+  await button(page, en.onboarding.haveAccount).click();
   await fill(page, EMAIL, PASSWORD);
   await button(page, authCopy.logIn).click();
   await signedIn(page);
@@ -145,9 +145,8 @@ test('Google and Apple are offered when the owner has switched them on (the e2e 
 
 test('Continue with Google: out to the provider and back with a code, signed in, and the quiz answers are saved', async ({ page }) => {
   const backend = await start(page);
-  await page.goto('/');
+  await page.goto('/landing');
   await button(page, en.tracking.reject).click();
-  await button(page, en.landing.cta).click();
   await completeQuiz(page);
   // The account modal offers Google; one tap creates the account (or logs in).
   await button(page, authCopy.google).click();

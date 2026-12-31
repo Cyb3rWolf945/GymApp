@@ -2,6 +2,7 @@ import type { PGlite } from '@electric-sql/pglite';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { z } from 'zod';
 import { applySeed, createDb } from '../db/harness';
+import { expandEquipment } from '../catalog/index';
 import {
   type AiCallLog,
   MODEL_PROFILES,
@@ -11,14 +12,45 @@ import {
   buildRequestBody,
   buildUserMessage,
   callStructured,
-  expandEquipment,
   getModelProfile,
   hashUserId,
+  repairNutritionPlan,
   toJsonSchema,
   type StructuredCall,
 } from './index';
 
 const SYNTHETIC_USER = '00000000-0000-0000-0000-000000000001';
+
+describe('repairNutritionPlan', () => {
+  const good = {
+    days: [{
+      dayType: 'training',
+      meals: [{ name: 'Breakfast', recipeSlug: 'oats', portions: 1 }, { name: 'Lunch', recipeSlug: 'rice', portions: 1 }],
+      kcal: 2000, proteinG: 140, carbsG: 220, fatG: 60,
+    }],
+    rationale: 'A short plan.',
+  };
+
+  it('keeps a valid plan as it is', () => {
+    expect(repairNutritionPlan(good)).toEqual(good);
+  });
+  it('shortens a rationale that predates the schema limit', () => {
+    const out = repairNutritionPlan({ ...good, rationale: 'x'.repeat(1500) })!;
+    expect(out.rationale).toHaveLength(1200);
+    expect(NutritionPlanSchema.safeParse(out).success).toBe(true);
+  });
+  it('caps totals at the schema limits', () => {
+    const out = repairNutritionPlan({ ...good, days: [{ ...good.days[0], kcal: 9000, proteinG: 900 }] })!;
+    expect(out.days[0].kcal).toBe(6000);
+    expect(out.days[0].proteinG).toBe(500);
+    expect(NutritionPlanSchema.safeParse(out).success).toBe(true);
+  });
+  it('returns null when the shape is unusable, so the screen can show an error', () => {
+    expect(repairNutritionPlan(null)).toBeNull();
+    expect(repairNutritionPlan({ ...good, days: 'nope' })).toBeNull();
+    expect(repairNutritionPlan({ ...good, days: [{ ...good.days[0], meals: [] }] })).toBeNull();
+  });
+});
 
 describe('model profiles', () => {
   it('prod contains no :free model', () => {

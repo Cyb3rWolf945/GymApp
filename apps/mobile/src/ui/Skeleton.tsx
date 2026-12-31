@@ -1,6 +1,6 @@
 import { useEffect, useRef } from 'react';
 import { Animated, type DimensionValue, View } from 'react-native';
-import { useReducedMotion } from '../motion';
+import { NATIVE_DRIVER, useReducedMotion } from '../motion';
 import { useTheme } from '../theme';
 import { Card } from './Card';
 
@@ -16,8 +16,8 @@ export function Skeleton({ width = '100%', height = 16, radius }: { width?: Dime
     }
     const loop = Animated.loop(
       Animated.sequence([
-        Animated.timing(pulse, { toValue: 0.9, duration: 700, useNativeDriver: true }),
-        Animated.timing(pulse, { toValue: 0.4, duration: 700, useNativeDriver: true }),
+        Animated.timing(pulse, { toValue: 0.9, duration: 700, useNativeDriver: NATIVE_DRIVER }),
+        Animated.timing(pulse, { toValue: 0.4, duration: 700, useNativeDriver: NATIVE_DRIVER }),
       ]),
     );
     loop.start();

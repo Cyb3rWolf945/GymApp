@@ -17,7 +17,7 @@ export function WorkoutHero({ dayName, meta, pill, children }: Props) {
   const { colors, radius, spacing } = useTheme();
   const day = spacing.md - 2; // 10 px: the hero breathes a little tighter than a plain card, so the week's cards stay above the tab bar.
   return (
-    <Card testID="workout-hero" style={{ gap: spacing.sm, padding: spacing.md, borderRadius: radius.xl }}>
+    <Card testID="workout-hero" style={{ gap: day, padding: spacing.lg, borderRadius: radius.xl }}>
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: day }}>
         <View style={{ flex: 1, gap: spacing.xs }}>
           <View style={{ alignSelf: 'flex-start', paddingHorizontal: spacing.sm, paddingVertical: 4, borderRadius: radius.sm, backgroundColor: colors.violetTint }}>
@@ -26,7 +26,7 @@ export function WorkoutHero({ dayName, meta, pill, children }: Props) {
           <Text variant="title">{dayName}</Text>
           <Text variant="small" tone="muted">{meta}</Text>
         </View>
-        <Svg width={66} height={66} viewBox="0 0 92 92" aria-hidden>
+        <Svg width={72} height={72} viewBox="0 0 92 92" aria-hidden>
           <Circle cx={46} cy={46} r={44} fill={colors.coralTint} />
           <Rect x={14} y={40} width={64} height={12} rx={6} fill={colors.ink} />
           <Rect x={16} y={26} width={14} height={40} rx={6} fill={colors.coral} />

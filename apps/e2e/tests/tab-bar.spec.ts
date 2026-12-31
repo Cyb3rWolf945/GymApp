@@ -1,6 +1,6 @@
 import { expect, test } from '@playwright/test';
 import { en } from '../../mobile/src/copy/en';
-import { button, openSettings, shown, signedInWithPlan } from '../support/app';
+import { button, shown, signedInWithPlan } from '../support/app';
 
 // docs/DESIGN.md §4: on a phone the bar is docked to the bottom edge with Today, Train, the raised Log button, Food and Progress;
 // wider windows keep a side navigation with the Log button under it.
@@ -30,7 +30,6 @@ test('phone: the bar is docked to the bottom edge, full width, with the Log butt
 test('phone: the bar stays put while the page scrolls (it does not hide)', async ({ page }) => {
   test.skip(!phoneOnly(), 'the docked bar is the phone layout');
   await signedInWithPlan(page);
-  await openSettings(page);
   const tab = page.getByRole('tab', { name: tabs.today, exact: true });
   const before = (await tab.boundingBox())!;
   await page.mouse.move(200, 400);

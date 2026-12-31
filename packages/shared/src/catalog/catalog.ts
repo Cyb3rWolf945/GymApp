@@ -17,6 +17,14 @@ export const EQUIPMENT = [
 ] as const;
 export type Equipment = (typeof EQUIPMENT)[number];
 
+/** Gym tiers include the individual equipment kinds. Bodyweight is always available. */
+export function expandEquipment(selected: readonly string[]): string[] {
+  const out = new Set<string>(['bodyweight', ...selected]);
+  if (out.has('full_gym')) EQUIPMENT.forEach((e) => out.add(e));
+  if (out.has('basic_gym')) ['dumbbells', 'barbell', 'bands', 'kettlebell'].forEach((e) => out.add(e));
+  return [...out];
+}
+
 export const EXERCISE_LEVELS = ['beginner', 'intermediate', 'advanced'] as const;
 export type ExerciseLevel = (typeof EXERCISE_LEVELS)[number];
 

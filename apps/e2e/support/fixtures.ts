@@ -156,8 +156,8 @@ export function setLogHistory(now: Date) {
 
 export function sessionHistory(now: Date) {
   return [0, 1, 2].flatMap((week) => [
-    { id: `30000000-0000-4000-8000-0000000000${week}1`, day_name: 'Upper body', started_at: iso(now, week * 7 + 1) },
-    { id: `30000000-0000-4000-8000-0000000000${week}2`, day_name: 'Lower body', started_at: iso(now, week * 7 + 4) },
+    { id: `30000000-0000-4000-8000-0000000000${week}1`, day_name: 'Upper body', started_at: iso(now, week * 7 + 1), finished_at: iso(now, week * 7 + 1, 10) },
+    { id: `30000000-0000-4000-8000-0000000000${week}2`, day_name: 'Lower body', started_at: iso(now, week * 7 + 4), finished_at: iso(now, week * 7 + 4, 10) },
   ]);
 }
 

@@ -4,8 +4,9 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { Pressable, View } from 'react-native';
 import Svg, { Circle } from 'react-native-svg';
 import {
-  NutritionPlanSchema, type DayTypeFilter, filterWeekdaysByDayType, baseSlug, mealKind, WEEKDAYS, WEEKDAY_LABELS, WorkoutPlanSchema, type MealOption, nutritionDayTotals, trainingWeekdays, usedStarterPlan, weekdayOf } from '@gymapp/shared';
+  repairNutritionPlan, type DayTypeFilter, filterWeekdaysByDayType, baseSlug, mealKind, WEEKDAYS, WEEKDAY_LABELS, WorkoutPlanSchema, type MealOption, nutritionDayTotals, trainingWeekdays, usedStarterPlan, weekdayOf } from '@gymapp/shared';
 import { useAuth } from '../../../src/auth/AuthProvider';
+import { CoachNote } from '../../../src/coach/CoachNote';
 import { FocusFade } from '../../../src/motion';
 import { en } from '../../../src/copy/en';
 import { PlanGate } from '../../../src/home/PlanGate';
@@ -42,8 +43,7 @@ function Nutrition({ data }: { data: PlanData }) {
   const toast = useToast();
   const bySlug = useMemo(() => new Map(data.recipes.map((r) => [r.slug, r])), [data]);
   const plan = useMemo(() => {
-    const p = NutritionPlanSchema.safeParse((data.nutritionResult as { plan?: unknown } | null)?.plan);
-    return p.success ? p.data : null;
+    return repairNutritionPlan((data.nutritionResult as { plan?: unknown } | null)?.plan);
   }, [data]);
   const workoutDays = useMemo(() => {
     const p = WorkoutPlanSchema.safeParse((data.workoutResult as { plan?: unknown } | null)?.plan);
@@ -77,6 +77,14 @@ function Nutrition({ data }: { data: PlanData }) {
       <SafeAreaView style={{ flex: 1, justifyContent: 'center', backgroundColor: colors.background }}>
         <EmptyState kind="locked" title={n.lockedTitle} body={n.lockedBody} actionLabel={n.lockedCta} onAction={() => router.push('/paywall')} />
       </SafeAreaView>
+    );
+  }
+  if (!plan) {
+    return (
+      <Screen variant="dashboard">
+        <Text accessibilityRole="header" aria-level={1} style={{ fontSize: 30, lineHeight: 36, fontFamily: 'Nunito_900Black', color: colors.ink }}>{t.nutritionTitle}</Text>
+        <EmptyState kind="workout" title={n.planErrorTitle} body={n.planErrorBody} actionLabel={en.home.update.action} onAction={() => router.push('/update-plan')} />
+      </Screen>
     );
   }
 
@@ -270,7 +278,7 @@ function Nutrition({ data }: { data: PlanData }) {
                       accessibilityLabel={n.swapMeal}
                       onPress={() => void openSwap({ dayIndex: todayDi, mealIndex: j, slug: m.recipeSlug, name: r?.name ?? m.recipeSlug, slot: m.name, portions: m.portions })}
                       style={[{
-                        width: 44, height: 44, borderRadius: 14, backgroundColor: colors.violetTint, alignItems: 'center', justifyContent: 'center',
+                        width: 48, height: 48, borderRadius: 16, backgroundColor: colors.violetTint, alignItems: 'center', justifyContent: 'center',
                       }, solidShadow(colors.violetShadow, 4)]}
                     >
                       <Icon name="swap-horizontal-outline" size={20} color={colors.violetText} />
@@ -361,7 +369,7 @@ function Nutrition({ data }: { data: PlanData }) {
             })}
           </ResponsiveGrid>
         ) : null}
-        {plan ? <Text tone="muted">{plan.rationale}</Text> : null}
+        {plan ? <CoachNote label={en.plan.preview.why} text={plan.rationale} /> : null}
       <BottomSheet visible={!!target} onClose={() => setTarget(null)} title={target ? n.swapTitle(target.name) : undefined} closeLabel={en.common.close}>
         <Text tone="muted">{n.swapBody}</Text>
         {error ? <Text tone="danger" accessibilityRole="alert">{error}</Text> : null}

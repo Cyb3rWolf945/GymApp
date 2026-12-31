@@ -1,5 +1,6 @@
 import { WEEKDAYS } from '../onboarding/schema.ts';
-import { type Weekday, weekdayOf } from './today.ts';
+import type { Weekday } from './schedule.ts';
+import { weekdayOf } from './today.ts';
 
 export type ChipState = 'done' | 'planned' | 'missed' | 'rest';
 

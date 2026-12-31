@@ -30,18 +30,21 @@ test('workout: tapping the weight opens a wheel; the arrow keys change it and Do
   await expect(page.getByRole('button', { name: en.common.wheel.choose(en.workout.weight), exact: true })).toContainText('7.5 kg');
 });
 
-test('quiz: age, height and weight are wheels, not sliders', async ({ page }) => {
+test('quiz: age, height and weight are sliders; tapping a value opens the wheel', async ({ page }) => {
   await start(page);
   await page.goto('/onboarding/basics');
   await button(page, en.tracking.reject).click();
   for (const label of [o.basics.age, o.basics.height, o.basics.weight]) {
-    const wheel = page.getByLabel(new RegExp(`^${label} `)).filter({ visible: true });
-    await expect(wheel).toHaveCount(1);
-    await expect(wheel).toHaveAttribute('role', 'slider');
+    const slider = page.getByRole('slider', { name: label, exact: true }).filter({ visible: true });
+    await expect(slider).toHaveCount(1);
   }
-  const age = page.getByLabel(new RegExp(`^${o.basics.age} `)).filter({ visible: true });
-  const before = await age.getAttribute('aria-label');
-  await age.focus();
+  // The big number is still a precision picker: it opens the wheel for the same value.
+  await button(page, en.common.wheel.choose(o.basics.age)).click();
+  const wheel = page.getByLabel(new RegExp(`^${o.basics.age} `)).filter({ visible: true });
+  await expect(wheel).toHaveCount(1);
+  await page.waitForTimeout(250);
+  await wheel.focus();
+  const before = await wheel.getAttribute('aria-label');
   await page.keyboard.press('ArrowDown');
-  await expect.poll(() => age.getAttribute('aria-label')).not.toBe(before);
+  await expect.poll(() => wheel.getAttribute('aria-label')).not.toBe(before);
 });

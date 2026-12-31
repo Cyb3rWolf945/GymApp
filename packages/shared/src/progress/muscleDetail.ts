@@ -1,7 +1,7 @@
 import { WEEKLY_SETS_GUIDE } from './weeklySets.ts';
 import { type MuscleId } from '../catalog/catalog.ts';
 import { EXERCISE_LEVELS } from '../catalog/catalog.ts';
-import { expandEquipment } from '../ai/generate.ts';
+import { expandEquipment } from '../catalog/index.ts';
 import { MUSCLES_BY_VIEW } from '../bodymap/index.ts';
 import { type HeatLevel, type MuscleSet, PRIMARY_WEIGHT, SECONDARY_WEIGHT, heatLevel } from './muscles.ts';
 

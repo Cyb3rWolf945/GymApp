@@ -2,8 +2,8 @@ import { Platform, Share } from 'react-native';
 import type { ShareCard } from '@gymapp/shared';
 import { fonts, palettes } from '../theme/tokens';
 
-// The share card as an image. Web: drawn on a canvas (no extra library), then handed to the browser's share sheet when it can
-// share files, otherwise downloaded as a PNG. Phones: shared as text (an image needs a native view-capture module: follow-up).
+// The share card as an image. Web: drawn on a canvas (no extra library), then downloaded as a PNG. Phones: shared as text
+// (an image needs a native view-capture module: follow-up).
 
 import { CARD_HEIGHT, CARD_WIDTH, SAFE_BOTTOM, SAFE_TOP } from './cardSize';
 
@@ -173,19 +173,8 @@ export async function shareSummary(card: ShareCard, copy: ShareCopy, text: strin
   return shareImageBlob(blob, text, CARD_FILE);
 }
 
-/** Hands a PNG to the browser's share sheet when it can share files, otherwise downloads it. */
-export async function shareImageBlob(blob: Blob, text: string, fileName: string): Promise<ShareOutcome> {
-  const file = new File([blob], fileName, { type: 'image/png' });
-  const nav = navigator as Navigator & { canShare?: (d: { files: File[] }) => boolean };
-  if (nav.canShare?.({ files: [file] })) {
-    try {
-      await nav.share({ files: [file], text });
-      return 'shared';
-    } catch (e) {
-      if ((e as { name?: string }).name === 'AbortError') return 'cancelled';
-      // Fall through to the download.
-    }
-  }
+/** Downloads a PNG on the web. The button says "Save image", so it always saves the file instead of opening a share sheet. */
+export async function shareImageBlob(blob: Blob, _text: string, fileName: string): Promise<ShareOutcome> {
   const url = URL.createObjectURL(blob);
   const a = document.createElement('a');
   a.href = url;

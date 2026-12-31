@@ -2,39 +2,10 @@ import { WEEKDAYS } from '../onboarding/schema.ts';
 import { NutritionPlanSchema, WorkoutPlanSchema, type NutritionPlan, type WorkoutPlan } from '../ai/schemas.ts';
 import { estimateSessionMinutes, nutritionDayTotals, type NutritionTotals } from '../ai/validator.ts';
 import type { RecipeCandidate } from '../ai/prompts.ts';
-import { scheduleFor } from './schedule.ts';
+import { scheduleFor, type Weekday } from './schedule.ts';
 
 // "Today" view model. The plan is a list of workout days, not dated sessions, so we map plan days
 // onto weekdays: the user's preferred days when they gave enough, otherwise an even default spread.
-
-export type Weekday = (typeof WEEKDAYS)[number];
-
-const DEFAULT_SCHEDULE: Record<number, Weekday[]> = {
-  1: ['wed'],
-  2: ['mon', 'thu'],
-  3: ['mon', 'wed', 'fri'],
-  4: ['mon', 'tue', 'thu', 'fri'],
-  5: ['mon', 'tue', 'wed', 'fri', 'sat'],
-  6: ['mon', 'tue', 'wed', 'thu', 'fri', 'sat'],
-  7: [...WEEKDAYS],
-};
-
-const byWeek = (a: Weekday, b: Weekday) => WEEKDAYS.indexOf(a) - WEEKDAYS.indexOf(b);
-
-/** The `n` weekdays the user trains on, in week order. Preferred days first; gaps filled from the default spread. */
-export function trainingWeekdays(n: number, preferred: readonly Weekday[] = []): Weekday[] {
-  const count = Math.min(7, Math.max(0, Math.round(n)));
-  const chosen = [...new Set(preferred)].sort(byWeek).slice(0, count);
-  for (const d of DEFAULT_SCHEDULE[count] ?? []) {
-    if (chosen.length >= count) break;
-    if (!chosen.includes(d)) chosen.push(d);
-  }
-  for (const d of WEEKDAYS) {
-    if (chosen.length >= count) break;
-    if (!chosen.includes(d)) chosen.push(d);
-  }
-  return chosen.sort(byWeek);
-}
 
 /** Local weekday of a date (Monday-first like WEEKDAYS). */
 export const weekdayOf = (date: Date): Weekday => WEEKDAYS[(date.getDay() + 6) % 7];

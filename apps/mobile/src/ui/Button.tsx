@@ -1,4 +1,5 @@
-import { ActivityIndicator, Animated, Pressable, type PressableProps, type StyleProp, StyleSheet, type ViewStyle } from 'react-native';
+import { type ReactNode } from 'react';
+import { ActivityIndicator, Animated, Pressable, type PressableProps, type StyleProp, StyleSheet, type ViewStyle, View } from 'react-native';
 import { useChunkyPress, useFeedback } from '../motion';
 import { DEPTH, mixColors, solidShadow, useTheme } from '../theme';
 import { BUTTON_HIT_SLOP, BUTTON_SIZES, type ButtonSize, PRESSED_OPACITY } from './designLogic';
@@ -18,13 +19,15 @@ interface Props extends Omit<PressableProps, 'children' | 'style'> {
   loading?: boolean;
   /** `large` (default, 52), `medium` (44) or `small` (34, still a 44-point tap target). */
   size?: ButtonSize;
+  /** Optional icon before the label (a Start action's play triangle, for example). */
+  icon?: ReactNode;
   /** Optional outer style for screen-specific sizing (e.g. the onboarding equipment CTA). */
   style?: StyleProp<ViewStyle>;
 }
 
 const AnimatedPressable = Animated.createAnimatedComponent(Pressable);
 
-export function Button({ label, variant = 'primary', size = 'large', loading = false, disabled, onPress, onPressIn, onPressOut, style, ...rest }: Props) {
+export function Button({ label, variant = 'primary', size = 'large', loading = false, disabled, icon, onPress, onPressIn, onPressOut, style, ...rest }: Props) {
   const { colors, radius } = useTheme();
   const dims = BUTTON_SIZES[size];
   const depth = variant === 'ghost' ? 0 : size === 'small' ? DEPTH.small : DEPTH.button;
@@ -63,7 +66,14 @@ export function Button({ label, variant = 'primary', size = 'large', loading = f
       ]}
       {...rest}
     >
-      {loading ? <ActivityIndicator color={fg} /> : <Text variant="bodyStrong" style={{ color: fg, textAlign: 'center', fontSize: dims.fontSize, lineHeight: dims.lineHeight }}>{label}</Text>}
+      {loading ? (
+        <ActivityIndicator color={fg} />
+      ) : (
+        <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 10 }}>
+          {icon ? <View aria-hidden accessible={false}>{icon}</View> : null}
+          <Text variant="bodyStrong" style={{ color: fg, textAlign: 'center', fontSize: dims.fontSize, lineHeight: dims.lineHeight }}>{label}</Text>
+        </View>
+      )}
     </AnimatedPressable>
   );
 }

@@ -2,7 +2,7 @@ import { useEffect, useRef } from 'react';
 import { ActivityIndicator, Animated, View } from 'react-native';
 import type { GenerationStepState } from '@gymapp/shared';
 import { en } from '../copy/en';
-import { easing, useCountUp, useReducedMotion } from '../motion';
+import { NATIVE_DRIVER, easing, useCountUp, useReducedMotion } from '../motion';
 import { motion, useTheme } from '../theme';
 import { Text } from '../ui';
 
@@ -27,7 +27,7 @@ function Indicator({ state }: { state: GenerationStepState }) {
       if (reduced) pop.setValue(1);
       else {
         pop.setValue(0);
-        Animated.timing(pop, { toValue: 1, duration: motion.duration.base, easing: easing('enter'), useNativeDriver: true }).start();
+        Animated.timing(pop, { toValue: 1, duration: motion.duration.base, easing: easing('enter'), useNativeDriver: NATIVE_DRIVER }).start();
       }
     }
     was.current = state;
@@ -55,8 +55,8 @@ function Label({ id, state }: { id: StepId; state: GenerationStepState }) {
     }
     const loop = Animated.loop(
       Animated.sequence([
-        Animated.timing(pulse, { toValue: 0.55, duration: motion.duration.slow * 1.5, easing: easing('standard'), useNativeDriver: true }),
-        Animated.timing(pulse, { toValue: 1, duration: motion.duration.slow * 1.5, easing: easing('standard'), useNativeDriver: true }),
+        Animated.timing(pulse, { toValue: 0.55, duration: motion.duration.slow * 1.5, easing: easing('standard'), useNativeDriver: NATIVE_DRIVER }),
+        Animated.timing(pulse, { toValue: 1, duration: motion.duration.slow * 1.5, easing: easing('standard'), useNativeDriver: NATIVE_DRIVER }),
       ]),
     );
     loop.start();

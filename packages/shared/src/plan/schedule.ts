@@ -1,8 +1,36 @@
 import { WEEKDAYS } from '../onboarding/schema.ts';
-import { trainingWeekdays, type Weekday } from './today.ts';
 
 // The user's own workout schedule. `schedule[i]` is the weekday of plan day `i`. By default the plan's days sit on the
 // preferred weekdays in week order (`trainingWeekdays`); an edited schedule can put them in any order.
+
+export type Weekday = (typeof WEEKDAYS)[number];
+
+const DEFAULT_SCHEDULE: Record<number, Weekday[]> = {
+  1: ['wed'],
+  2: ['mon', 'thu'],
+  3: ['mon', 'wed', 'fri'],
+  4: ['mon', 'tue', 'thu', 'fri'],
+  5: ['mon', 'tue', 'wed', 'fri', 'sat'],
+  6: ['mon', 'tue', 'wed', 'thu', 'fri', 'sat'],
+  7: [...WEEKDAYS],
+};
+
+const byWeek = (a: Weekday, b: Weekday) => WEEKDAYS.indexOf(a) - WEEKDAYS.indexOf(b);
+
+/** The `n` weekdays the user trains on, in week order. Preferred days first; gaps filled from the default spread. */
+export function trainingWeekdays(n: number, preferred: readonly Weekday[] = []): Weekday[] {
+  const count = Math.min(7, Math.max(0, Math.round(n)));
+  const chosen = [...new Set(preferred)].sort(byWeek).slice(0, count);
+  for (const d of DEFAULT_SCHEDULE[count] ?? []) {
+    if (chosen.length >= count) break;
+    if (!chosen.includes(d)) chosen.push(d);
+  }
+  for (const d of WEEKDAYS) {
+    if (chosen.length >= count) break;
+    if (!chosen.includes(d)) chosen.push(d);
+  }
+  return chosen.sort(byWeek);
+}
 
 const isWeekday = (v: unknown): v is Weekday => typeof v === 'string' && (WEEKDAYS as readonly string[]).includes(v);
 

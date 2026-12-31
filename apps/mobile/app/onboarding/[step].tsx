@@ -6,13 +6,14 @@ import { trackOnboarding } from '../../src/analytics/track';
 import { useAuth } from '../../src/auth/AuthProvider';
 import { en } from '../../src/copy/en';
 import { CoachBubble } from '../../src/onboarding/CoachBubble';
+import { OnboardingHeader } from '../../src/onboarding/OnboardingHeader';
 import { FieldErrorsProvider, useStepErrors } from '../../src/onboarding/FieldErrors';
 import { FadeSlideIn, createTapLock, staggerDelay, stepDirection, useConfirmPulse, useReducedMotion, useShake } from '../../src/motion';
 import { LivePreview } from '../../src/onboarding/LivePreview';
 import { useOnboarding } from '../../src/onboarding/OnboardingProvider';
 import { STEP_BODIES } from '../../src/onboarding/steps';
 import { useTheme } from '../../src/theme';
-import { Button, ProgressBar, Screen, Text } from '../../src/ui';
+import { Button, Screen, Text } from '../../src/ui';
 
 const t = en.onboarding;
 /** The step shown before this one, so a step knows whether it is entering going forward or back. Lives as long as the app. */
@@ -95,7 +96,8 @@ export default function OnboardingStep() {
       center
       keyboardTaps
       scrollRef={scrollRef}
-      header={<ProgressBar step={n} total={total} label={t.progress(n, total)} />}
+      hideNav
+      header={<OnboardingHeader step={n} total={total} label={t.progress(n, total)} onBack={() => (prev ? onBack(prev) : router.back())} />}
       footer={
         <>
           <Button
@@ -103,10 +105,11 @@ export default function OnboardingStep() {
             onPress={onContinue}
             style={id === 'equipment' ? { minHeight: 60, borderRadius: 20 } : undefined}
           />
-          <View style={{ flexDirection: 'row', gap: spacing.sm }}>
-            {prev ? <View style={{ flex: 1 }}><Button label={en.common.back} variant="ghost" onPress={() => onBack(prev)} /></View> : null}
-            {def.skippable ? <View style={{ flex: 1 }}><Button label={text.skip ?? en.common.skip} variant="ghost" onPress={onSkip} /></View> : null}
-          </View>
+          {def.skippable ? (
+            <View style={{ flexDirection: 'row', gap: spacing.sm }}>
+              <View style={{ flex: 1 }}><Button label={text.skip ?? en.common.skip} variant="ghost" onPress={onSkip} /></View>
+            </View>
+          ) : null}
         </>
       }
     >

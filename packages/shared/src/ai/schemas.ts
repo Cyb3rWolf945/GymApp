@@ -64,6 +64,42 @@ export const PLAN_SCHEMAS = {
   nutrition_plan: { name: 'nutrition_plan', schema: NutritionPlanSchema },
 } as const;
 
+/** The plan schema caps the rationale; older generated jobs can exceed it (for example after many dislikes). */
+export const MAX_RATIONALE_CHARS = 1200;
+
+const clampNumber = (value: unknown, min: number, max: number): unknown =>
+  typeof value === 'number' && Number.isFinite(value) ? Math.min(max, Math.max(min, value)) : value;
+
+/**
+ * Read a nutrition plan as the app needs it. A plan that was stored before a limit changed (or a template with a long
+ * rationale) is repaired on the safe edges: the rationale is shortened and numeric totals are capped. Structural
+ * problems (missing days, meals or recipe slugs) are left to the strict schema and return null, so the app can show
+ * a clear error instead of a blank screen.
+ */
+export function repairNutritionPlan(raw: unknown): NutritionPlan | null {
+  const strict = NutritionPlanSchema.safeParse(raw);
+  if (strict.success) return strict.data;
+  if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return null;
+  const plan = raw as Record<string, unknown>;
+  if (!Array.isArray(plan.days)) return null;
+  const days = plan.days.map((day) => {
+    if (!day || typeof day !== 'object' || Array.isArray(day)) return day;
+    const d = day as Record<string, unknown>;
+    return {
+      ...d,
+      kcal: clampNumber(d.kcal, 800, 6000),
+      proteinG: clampNumber(d.proteinG, 0, 500),
+      carbsG: clampNumber(d.carbsG, 0, 1000),
+      fatG: clampNumber(d.fatG, 0, 400),
+    };
+  });
+  const rationale = typeof plan.rationale === 'string' && plan.rationale.trim()
+    ? plan.rationale.trim().slice(0, MAX_RATIONALE_CHARS)
+    : 'Your meal plan is ready.';
+  const parsed = NutritionPlanSchema.safeParse({ ...plan, days, rationale });
+  return parsed.success ? parsed.data : null;
+}
+
 /** JSON Schema for OpenRouter `response_format.json_schema.schema` (strict mode). */
 export function toJsonSchema(schema: z.ZodType): Record<string, unknown> {
   const out = z.toJSONSchema(schema) as Record<string, unknown>;

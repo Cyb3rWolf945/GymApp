@@ -1,5 +1,5 @@
 import { execFileSync } from 'node:child_process';
-import { readFileSync } from 'node:fs';
+import { existsSync, readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 
 // Env names the code reads that are provided by the runtime, CI or tooling — not developer configuration,
@@ -27,7 +27,7 @@ function declaredNames(path: string): Set<string> {
 function referencedNames(): Set<string> {
   const files = execFileSync('git', ['ls-files', 'apps', 'packages', 'supabase/functions', 'scripts'], { encoding: 'utf8' })
     .split('\n')
-    .filter((f) => /\.(ts|tsx|mjs|js)$/.test(f));
+    .filter((f) => existsSync(f) && /\.(ts|tsx|mjs|js)$/.test(f));
   const names = new Set<string>();
   for (const f of files) {
     const text = readFileSync(f, 'utf8');

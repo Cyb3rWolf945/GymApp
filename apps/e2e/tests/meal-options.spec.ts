@@ -31,7 +31,7 @@ test('each meal shows 2 or 3 other options, with kcal and protein; picking one c
   await breakfastOption.click();
 
   // The card shows the new meal; a swap row was recorded against the plan.
-  await expect(page.getByText(new RegExp(`${name} · \\d+ kcal`)).filter({ visible: true }).first()).toBeVisible();
+  await expect(shown(page, name)).toBeVisible();
   expect(backend.state.mealSwaps).toHaveLength(1);
   expect(backend.state.mealSwaps[0]).toMatchObject({ from_slug: 'oats-and-berries', day_index: 0, meal_index: 0 });
   await expect(shown(page, t.swappedTo(name))).toBeVisible();
@@ -51,7 +51,7 @@ test('Undo brings the previous meal back', async ({ page }) => {
   await button(page, t.undoSwap).filter({ visible: true }).first().click();
   await expect.poll(() => backend.state.mealSwaps.length).toBe(0);
   await expect(shown(page, t.undoneSwap)).toBeVisible();
-  await expect(page.getByText(/Oats and berries · \d+ kcal/).filter({ visible: true }).first()).toBeVisible();
+  await expect(shown(page, 'Oats and berries')).toBeVisible();
 });
 
 test('swapping a meal that was marked as eaten clears "eaten" for it and says so', async ({ page }) => {
@@ -186,14 +186,14 @@ test('with no connection the choice still shows, waits on the device, and is sen
   await option.click();
   // The meal changes at once and nothing was sent.
   await expect(shown(page, t.swappedTo(name))).toBeVisible();
-  await expect(page.getByText(new RegExp(`${name} · \\d+ kcal`)).filter({ visible: true }).first()).toBeVisible();
+  await expect(shown(page, name)).toBeVisible();
   expect(backend.state.mealSwaps).toHaveLength(0);
   // Back online: it is sent, with the id the app made.
   backend.state.offline = false;
   await page.evaluate(() => window.dispatchEvent(new Event('online')));
   await expect.poll(() => backend.state.mealSwaps.length).toBe(1);
   expect(backend.state.mealSwaps[0]).toMatchObject({ from_slug: 'oats-and-berries', day_index: 0, meal_index: 0 });
-  await expect(page.getByText(new RegExp(`${name} · \\d+ kcal`)).filter({ visible: true }).first()).toBeVisible();
+  await expect(shown(page, name)).toBeVisible();
 });
 
 test('Undo of a choice that is still waiting sends nothing', async ({ page }) => {
@@ -203,7 +203,7 @@ test('Undo of a choice that is still waiting sends nothing', async ({ page }) =>
   await optionCards(page).first().click();
   await button(page, t.undoSwap).filter({ visible: true }).first().click();
   await expect(shown(page, t.undoneSwap)).toBeVisible();
-  await expect(page.getByText(/Oats and berries · \d+ kcal/).filter({ visible: true }).first()).toBeVisible();
+  await expect(shown(page, 'Oats and berries')).toBeVisible();
   backend.state.offline = false;
   await page.evaluate(() => window.dispatchEvent(new Event('online')));
   await page.waitForTimeout(800);
@@ -216,7 +216,7 @@ test('a swap queued on this device by someone else is not shown or sent, and sta
   const backend = await today(page);
   await page.waitForTimeout(1500); // the queue is read and a send is tried when Today opens
   expect(backend.state.mealSwaps).toHaveLength(0);
-  await expect(page.getByText(/Oats and berries · \d+ kcal/).filter({ visible: true }).first()).toBeVisible();
+  await expect(shown(page, 'Oats and berries')).toBeVisible();
   const kept = await page.evaluate(() => JSON.parse(window.localStorage.getItem('fuelift.mealSwaps.pending') ?? '[]') as { id: string }[]);
   expect(kept.map((x) => x.id)).toEqual([other.id]);
 });

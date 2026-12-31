@@ -1,40 +1,20 @@
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import { Pressable, View } from 'react-native';
 import { useFocusEffect, useRouter } from 'expo-router';
-import Svg, { Circle, Path, Rect } from 'react-native-svg';
+import Svg, { Circle } from 'react-native-svg';
 import { type PartialAnswers, type Weekday, buildPlanInputs, profileRows, scheduleFor, streakDays } from '@gymapp/shared';
 import { useAuth } from '../../src/auth/AuthProvider';
 import { en } from '../../src/copy/en';
 import { useHaptics } from '../../src/motion';
 import { fetchMySubscription } from '../../src/plan/api';
 import { fetchProfileAnswers, fetchProfileHeader, type ProfileHeader } from '../../src/profile/api';
-import { PROFILE_BADGES, earnedBadges, figureShape, joinedLabel, profileName, statValues, weightChangeLabel } from '../../src/profile/summary';
+import { PROFILE_BADGES, earnedBadges, joinedLabel, profileName, statValues, weightChangeLabel } from '../../src/profile/summary';
 import { fetchFinishedSessions, fetchWeights } from '../../src/progress/api';
 import { DEPTH, solidShadow, useBreakpoint, useTheme } from '../../src/theme';
-import { Button, Card, EmptyState, Icon, type IconName, ListItem, Screen, ScreenSkeleton, Text, useToast } from '../../src/ui';
+import { BodyFig, Card, EmptyState, Icon, type IconName, ListItem, Screen, ScreenSkeleton, Text, useToast } from '../../src/ui';
 
 const t = en.home.profile;
 const HERO_HEIGHT = 260;
-
-/** Small white figure drawn in the amber hero: the same proportions as the onboarding preview, no invented data. */
-function HeroFigure({ sex, heightCm, weightKg, tone }: { sex?: string; heightCm?: number; weightKg?: number; tone: string }) {
-  const shape = useMemo(() => figureShape(sex, heightCm, weightKg), [sex, heightCm, weightKg]);
-  const c = 60;
-  const shoulders = 26 * shape.upper;
-  const hips = 22 * shape.lower;
-  return (
-    <Svg width={120} height={240} viewBox="0 0 120 240" accessibilityRole="image" aria-label={en.home.profile.yourBody}>
-      <Circle cx={c} cy={22} r={13} fill={tone} />
-      <Path d={`M${c - shoulders} 44 Q${c} 36 ${c + shoulders} 44 L${c + shoulders - 6} 70 Q${c} 78 ${c - shoulders + 6} 70 Z`} fill={tone} />
-      <Rect x={c - hips / 2} y={78} width={hips} height={40} rx={10} fill={tone} />
-      <Rect x={c - hips / 2 - 4} y={120} width={hips + 8} height={18} rx={9} fill={tone} />
-      <Rect x={c - hips / 2 - 6} y={140} width={hips / 2 - 2} height={54} rx={9} fill={tone} />
-      <Rect x={c + 4} y={140} width={hips / 2 - 2} height={54} rx={9} fill={tone} />
-      <Rect x={c - hips / 2 - 4} y={196} width={hips / 2 - 4} height={40} rx={7} fill={tone} />
-      <Rect x={c + 4} y={196} width={hips / 2 - 4} height={40} rx={7} fill={tone} />
-    </Svg>
-  );
-}
 
 /** "Your profile": amber hero, name, stats, badges, quick links, then one row per onboarding question. */
 export default function Profile() {
@@ -114,10 +94,7 @@ export default function Profile() {
   const wide = bp !== 'compact';
 
   return (
-    <Screen
-      topColor={colors.sun}
-      footer={<Button label={en.common.back} variant="ghost" onPress={() => router.back()} />}
-    >
+    <Screen hideNav topColor={colors.sun} style={{ paddingTop: 0 }}>
       {/* The amber hero: figure, Settings and Open 3D, over decorative circles. */}
       <View style={{ backgroundColor: colors.sun, borderRadius: 36, borderTopLeftRadius: 0, borderTopRightRadius: 0, height: HERO_HEIGHT, overflow: 'hidden', marginHorizontal: -24 }}>
         <Svg width="100%" height={HERO_HEIGHT} viewBox="0 0 390 270" style={{ position: 'absolute' }} aria-hidden>
@@ -125,8 +102,16 @@ export default function Profile() {
           <Circle cx={40} cy={250} r={80} fill={colors.sunShadow} opacity={0.35} />
         </Svg>
         <View style={{ position: 'absolute', left: 0, right: 0, top: 20, alignItems: 'center' }}>
-          <HeroFigure sex={header?.sex ?? undefined} heightCm={header?.heightCm ?? undefined} weightKg={header?.weightKg ?? undefined} tone={colors.card} />
+          <BodyFig kg={header?.weightKg ?? 78} sex={header?.sex} tone="white" heat="push" width={120} height={240} accessibilityLabel={en.home.profile.yourBody} />
         </View>
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel={en.common.nav.backLabel}
+          onPress={() => { haptic(); if (router.canGoBack()) router.back(); else router.replace('/'); }}
+          style={[{ position: 'absolute', left: 16, top: 46, width: 44, height: 44, borderRadius: 14, backgroundColor: colors.card, alignItems: 'center', justifyContent: 'center' }, solidShadow(colors.sunDeep, DEPTH.button)]}
+        >
+          <Icon name="chevron-back" size={24} color={colors.ink} />
+        </Pressable>
         <Pressable
           accessibilityRole="button"
           accessibilityLabel={t.settings}

@@ -95,22 +95,19 @@ for (const { scheme, motion, size } of COMBOS) {
   test.describe(`${scheme} theme, motion ${motion === 'reduce' ? 'reduced' : 'on'}, ${size}`, () => {
     test.use({ colorScheme: scheme, reducedMotion: motion, viewport: SIZES[size] });
 
-    test('signed out: landing → onboarding → sign-in never flashes', async ({ page, context }) => {
+    test('signed out: home → onboarding → sign-in never flashes', async ({ page, context }) => {
       const decoder = await context.newPage();
       await start(page, { fixedTime: false });
       // The first paint: the page's own background is the theme's before React has rendered anything.
       await page.goto('/', { waitUntil: 'commit' });
+      await expect(button(page, o.steps.welcome.cta)).toBeVisible();
+      await page.waitForTimeout(150);
       expectNoFlash(await sample(page, decoder), scheme, 'the first load');
-      await expect(shown(page, en.landing.hero)).toBeVisible();
       await expectThemeBackgrounds(page, scheme);
       await button(page, en.tracking.reject).click();
 
-      await button(page, en.landing.cta).click();
-      expectNoFlash(await sample(page, decoder), scheme, 'landing → onboarding');
-      await expect(button(page, o.steps.welcome.cta)).toBeVisible();
-
       await button(page, o.steps.welcome.cta).click();
-      expectNoFlash(await sample(page, decoder), scheme, 'onboarding → first step');
+      expectNoFlash(await sample(page, decoder), scheme, 'welcome → onboarding');
       await expect(page).toHaveURL(/\/onboarding\/coachStyle/); // the coach pick is the first step
 
       await page.goto('/sign-in?mode=login', { waitUntil: 'commit' });

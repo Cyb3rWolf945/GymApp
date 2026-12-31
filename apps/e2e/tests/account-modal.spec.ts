@@ -10,18 +10,32 @@ const project = () => test.info().project.name as ProjectName;
 /** The quiz up to "Building your plan…" with the account modal open. */
 async function toModal(page: Parameters<typeof completeQuiz>[0]) {
   const backend = await start(page);
-  await page.goto('/');
+  await page.goto('/landing');
   await button(page, en.tracking.reject).click(); // the cookie banner is not what is tested here
-  await button(page, en.landing.cta).click();
   await completeQuiz(page);
   return backend;
 }
 
+test('the account step is the simple mockup chooser: Apple, Google, email, and no password field', async ({ page }) => {
+  await toModal(page);
+  const dialog = page.getByRole('dialog', { name: t.accountTitle });
+  await expect(dialog.getByText(t.accountTitle, { exact: true })).toBeVisible();
+  await expect(dialog.getByText(t.accountBody, { exact: true })).toBeVisible();
+  await expect(button(page, authCopy.apple)).toBeVisible();
+  await expect(button(page, authCopy.google)).toBeVisible();
+  await expect(button(page, authCopy.emailSignUp)).toBeVisible();
+  await expect(button(page, authCopy.haveAccount)).toBeVisible();
+  await expect(dialog.getByText(authCopy.terms, { exact: true })).toBeVisible();
+  await expect(dialog.getByText(authCopy.privacy, { exact: true })).toBeVisible();
+  // The email and password fields only appear after "Sign up with email".
+  await expect(page.getByLabel(authCopy.emailLabel, { exact: true })).toHaveCount(0);
+  await expect(page.getByLabel(authCopy.passwordLabel, { exact: true })).toHaveCount(0);
+});
+
 test('the checklist shows first, then the account modal opens over it', async ({ page }) => {
   await start(page);
-  await page.goto('/');
+  await page.goto('/landing');
   await button(page, en.tracking.reject).click();
-  await button(page, en.landing.cta).click();
   await completeQuiz(page, { waitForModal: false });
 
   // Calories are done and the rest is pending, with no dialog yet: people see the progress first.
@@ -99,13 +113,13 @@ test('signing up in the modal keeps the answers and moves on; the funnel events 
 
 test('"I already have an account" switches to Welcome back and log in, and back again', async ({ page }) => {
   await toModal(page);
-  await button(page, t.haveAccount).click();
+  await button(page, authCopy.haveAccount).click();
   const login = page.getByRole('dialog', { name: t.welcomeBack });
   await expect(login.getByText(t.welcomeBody, { exact: true })).toBeVisible();
-  await expect(button(page, authCopy.logIn)).toBeVisible();
-  await button(page, t.newHere).click();
+  await expect(button(page, authCopy.emailLogIn)).toBeVisible();
+  await button(page, authCopy.newHere).click();
   await expect(page.getByRole('dialog', { name: t.accountTitle })).toBeVisible();
-  await expect(button(page, authCopy.createAccount)).toBeVisible();
+  await expect(button(page, authCopy.emailSignUp)).toBeVisible();
 });
 
 test('while the plan is made, the coach talks and the results pop in', async ({ page }) => {

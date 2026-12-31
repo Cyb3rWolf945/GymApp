@@ -1,7 +1,7 @@
 import { type ComponentRef, type ReactNode, useEffect, useMemo, useRef, useState } from 'react';
 import { AccessibilityInfo, Animated, Modal, PanResponder, Platform, Pressable, ScrollView, View, findNodeHandle, useWindowDimensions } from 'react-native';
 import { en } from '../copy/en';
-import { useReducedMotion } from '../motion';
+import { NATIVE_DRIVER, useReducedMotion } from '../motion';
 import { motion, useBreakpoint, useTheme } from '../theme';
 import { MaterialLayers, webBlurStyle } from './Material';
 import { PrimaryScope } from './primaryAction';
@@ -12,6 +12,10 @@ interface Props {
   visible: boolean;
   onClose: () => void;
   title?: string;
+  /** Accessible name when the visible title is rendered inside the content (the account sheet). */
+  ariaLabel?: string;
+  /** Content above the title, e.g. the account / plan step pills. */
+  header?: ReactNode;
   /** Accessible name of the close area (tap outside the sheet). */
   closeLabel?: string;
   /** Tapping outside closes the sheet (default). Off for sheets that must be answered, or closed on purpose (Escape / back). */
@@ -50,7 +54,7 @@ function useFocusOnOpen(visible: boolean, focusKey?: string) {
   return ref;
 }
 
-export function BottomSheet({ visible, onClose, title, closeLabel = 'Close', dismissOnBackdrop = true, dialogFrom = 'expanded', dialogMaxWidth = 520, footer, tall = false, openFull = false, focusKey, children }: Props) {
+export function BottomSheet({ visible, onClose, title, ariaLabel, header, closeLabel = 'Close', dismissOnBackdrop = true, dialogFrom = 'expanded', dialogMaxWidth = 520, footer, tall = false, openFull = false, focusKey, children }: Props) {
   const { colors, materials, radius, spacing } = useTheme();
   const bp = useBreakpoint();
   const focusRef = useFocusOnOpen(visible, focusKey);
@@ -79,7 +83,7 @@ export function BottomSheet({ visible, onClose, title, closeLabel = 'Close', dis
             if (latest.current.canClose) latest.current.onClose();
           } else setSnap(to);
           if (reduced) drag.setValue(0);
-          else Animated.spring(drag, { toValue: 0, ...motion.springs.sheet, useNativeDriver: true }).start();
+          else Animated.spring(drag, { toValue: 0, ...motion.springs.sheet, useNativeDriver: NATIVE_DRIVER }).start();
         },
         onPanResponderTerminate: () => drag.setValue(0),
       }),
@@ -114,9 +118,10 @@ export function BottomSheet({ visible, onClose, title, closeLabel = 'Close', dis
             accessibilityViewIsModal
             role="dialog"
             aria-modal
-            aria-label={title}
+            aria-label={title ?? ariaLabel}
             style={{ width: '100%', maxWidth: dialogMaxWidth, maxHeight: '90%', ...(tall ? { height: '90%' } : null), backgroundColor: colors.card, borderRadius: radius.xl, padding: spacing.xl, gap: spacing.lg }}
           >
+            {header}
             {title ? <Text variant="heading" accessibilityRole="header">{title}</Text> : null}
             <ScrollView style={tall ? { flex: 1 } : undefined} keyboardShouldPersistTaps="handled" contentContainerStyle={{ gap: spacing.lg }}>{children}</ScrollView>
             {footer ? <View style={{ gap: spacing.sm }}>{footer}</View> : null}
@@ -138,7 +143,7 @@ export function BottomSheet({ visible, onClose, title, closeLabel = 'Close', dis
         accessibilityViewIsModal
         role="dialog"
         aria-modal
-        aria-label={title}
+        aria-label={title ?? ariaLabel}
         style={{
           maxHeight: '90%',
           ...(sheetHeight ? { height: sheetHeight } : null),
@@ -175,6 +180,7 @@ export function BottomSheet({ visible, onClose, title, closeLabel = 'Close', dis
         >
           <View style={{ width: 36, height: 5, borderRadius: 3, backgroundColor: colors.tertiaryLabel, opacity: 0.6 }} />
         </View>
+        {header}
         {title ? <Text variant="heading" accessibilityRole="header">{title}</Text> : null}
         <ScrollView style={sheetHeight ? { flex: 1 } : undefined} keyboardShouldPersistTaps="handled" contentContainerStyle={{ gap: spacing.lg }}>{children}</ScrollView>
         {footer ? <View style={{ gap: spacing.sm }}>{footer}</View> : null}

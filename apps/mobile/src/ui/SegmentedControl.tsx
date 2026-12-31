@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { Animated, Pressable, ScrollView, View, type LayoutChangeEvent } from 'react-native';
-import { useFeedback, useReducedMotion } from '../motion';
+import { NATIVE_DRIVER, useFeedback, useReducedMotion } from '../motion';
 import { DEPTH, motion, solidShadow, useTheme } from '../theme';
 import { segmentHighlight, segmentIndex, segmentStep } from './designLogic';
 import { Text } from './Text';
@@ -28,7 +28,7 @@ export function SegmentedControl<T extends string>({ options, value, onChange, l
   useEffect(() => {
     const to = left * width;
     if (reduced) x.setValue(to);
-    else Animated.spring(x, { toValue: to, ...motion.springs.selection, useNativeDriver: true }).start();
+    else Animated.spring(x, { toValue: to, ...motion.springs.selection, useNativeDriver: NATIVE_DRIVER }).start();
   }, [left, width, reduced, x]);
   const onLayout = (e: LayoutChangeEvent) => setWidth(e.nativeEvent.layout.width - 8);
   const items = options.map((o, i) => {
