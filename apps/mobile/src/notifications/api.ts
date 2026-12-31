@@ -72,3 +72,10 @@ export async function fetchQuietHours(): Promise<{ start: number | null; end: nu
   const row = data as { quiet_start?: number | null; quiet_end?: number | null } | null;
   return { start: row?.quiet_start ?? null, end: row?.quiet_end ?? null };
 }
+
+/** Quiet hours apply to every device of the signed-in person (RLS limits the update to their own push tokens). */
+export async function saveQuietHours(userId: string, window: { quiet_start: number; quiet_end: number }): Promise<void> {
+  const { error } = await supabase.from('push_tokens').update(window).eq('user_id', userId);
+  if (error) throw error;
+}
+

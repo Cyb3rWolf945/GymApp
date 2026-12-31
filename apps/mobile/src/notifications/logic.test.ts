@@ -1,6 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import { DEFAULT_QUIET_END, DEFAULT_QUIET_START } from '@gymapp/shared';
 import {
+  QUIET_HOUR_ITEMS,
+  quietHoursToSave,
   formatNotificationTime,
   formatQuietHours,
   groupNotificationsByDay,
@@ -96,3 +98,22 @@ describe('quiet hours formatting', () => {
     expect(quietHoursNote(22, 7)).toBe('22:00 to 07:00. Max 3 a day.');
   });
 });
+
+describe('quiet hours editor', () => {
+  it('offers every hour 00:00 to 23:00', () => {
+    expect(QUIET_HOUR_ITEMS).toHaveLength(24);
+    expect(QUIET_HOUR_ITEMS[0]).toEqual({ value: 0, label: '00:00' });
+    expect(QUIET_HOUR_ITEMS[23]).toEqual({ value: 23, label: '23:00' });
+  });
+  it('saves a window that wraps past midnight or not', () => {
+    expect(quietHoursToSave(22, 7)).toEqual({ quiet_start: 22, quiet_end: 7 });
+    expect(quietHoursToSave(13, 15)).toEqual({ quiet_start: 13, quiet_end: 15 });
+  });
+  it('refuses equal hours and anything outside 0-23 or not whole', () => {
+    expect(quietHoursToSave(8, 8)).toBeNull();
+    expect(quietHoursToSave(-1, 7)).toBeNull();
+    expect(quietHoursToSave(22, 24)).toBeNull();
+    expect(quietHoursToSave(21.5, 7)).toBeNull();
+  });
+});
+
