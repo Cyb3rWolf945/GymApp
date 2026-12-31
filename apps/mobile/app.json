@@ -16,7 +16,8 @@
       "expo-router",
       "expo-apple-authentication",
       "expo-notifications",
-      ["expo-camera", { "cameraPermission": "Fuelift uses the camera to scan food barcodes. Photos are not saved.", "recordAudioAndroid": false }],
+      ["expo-camera", { "cameraPermission": "Fuelift uses the camera to scan food barcodes and photograph meals. Photos are not saved.", "recordAudioAndroid": false }],
+      ["expo-image-picker", { "photosPermission": "Fuelift reads only the meal photo you choose. Photos are not saved.", "cameraPermission": "Fuelift uses the camera to scan food barcodes and photograph meals. Photos are not saved.", "microphonePermission": false }],
       [
         "expo-splash-screen",
         {
