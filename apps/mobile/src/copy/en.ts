@@ -1095,6 +1095,7 @@ export const en = {
     swap: 'Swap exercise',
     info: 'Exercise info',
     how: 'How?',
+    upNext: 'Up next',
     lastTime: (kg: number, reps: number) => `Last time ${kg} × ${reps}`,
     restBreathe: 'Breathe. Rest',
     restMore: '+30 s',
