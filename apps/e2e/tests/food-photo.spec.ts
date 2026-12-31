@@ -2,7 +2,7 @@ import { expect, test, type Page } from '@playwright/test';
 import { en } from '../../mobile/src/copy/en';
 import { button, shown, signedInWithPlan } from '../support/app';
 
-// #139: the photo path. On the web a photo is chosen (shrunk in the page) and sent to `scan-food`, which the fake backend answers.
+// #139: the photo path (scanner redesign: the log button names the meal, "Add to breakfast"; the portion size is a radio group). On the web a photo is chosen (shrunk in the page) and sent to `scan-food`, which the fake backend answers.
 const f = en.food;
 const p = f.photo;
 const PNG = Buffer.from(
@@ -25,11 +25,10 @@ test('a photo lists the foods; match the one we could not name, edit the grams, 
 }) => {
   const backend = await signedInWithPlan(page);
   await choosePhoto(page);
-  await expect(shown(page, p.detected)).toBeVisible();
   await expect(page.getByTestId('scan-item')).toHaveCount(2);
   // The sauce has no numbers yet: the meal cannot be logged.
   await expect(shown(page, p.notMatched('mystery sauce'))).toBeVisible();
-  await expect(button(page, p.logMeal)).toBeDisabled();
+  await expect(button(page, p.addTo('Breakfast'))).toBeDisabled();
   await expect(page.getByTestId('photo-total')).toHaveText(p.total(195));
   await page.getByLabel(p.searchFor('mystery sauce')).fill('avocado');
   await page.getByText('Avocado', { exact: true }).filter({ visible: true }).first().click();
@@ -37,7 +36,7 @@ test('a photo lists the foods; match the one we could not name, edit the grams, 
   await expect(page.getByTestId('photo-total')).toHaveText(p.total(259));
   await page.getByLabel(p.gramsFor('Cooked rice')).fill('300');
   await expect(page.getByTestId('photo-total')).toHaveText(p.total(454));
-  await button(page, p.logMeal).click();
+  await button(page, p.addTo('Breakfast')).click();
   await expect.poll(() => backend.state.foodLogs.length).toBe(2);
   expect(backend.state.foodLogs[0]).toMatchObject({
     name: 'Cooked rice',
@@ -64,7 +63,7 @@ test('remove an item and add a food by hand, then log', async ({ page }) => {
   await page.getByText('Chicken breast', { exact: true }).filter({ visible: true }).first().click();
   await expect(page.getByTestId('scan-item')).toHaveCount(2);
   await expect(page.getByTestId('photo-total')).toHaveText(p.total(360)); // 195 + 165 for 100 g
-  await button(page, p.logMeal).click();
+  await button(page, p.addTo('Breakfast')).click();
   await expect.poll(() => backend.state.foodLogs.length).toBe(2);
   expect(backend.state.foodLogs.map((l) => l.source)).toEqual(['photo', 'photo']);
 });
@@ -86,7 +85,7 @@ test('the plate carries a tag per food, and the grams follow the portion size', 
   const plate = page.getByTestId('scan-plate');
   await expect(plate).toBeVisible();
   await expect(page.getByTestId('scan-tag').first()).toHaveText(p.tag('Cooked rice', 150));
-  await page.getByRole('checkbox', { name: p.sizes.large, exact: true }).click();
+  await page.getByRole('radio', { name: p.sizes.large, exact: true }).click();
   await expect(page.getByTestId('scan-tag').first()).toHaveText(p.tag('Cooked rice', 210));
   await expect(page.getByLabel(p.gramsFor('Cooked rice'))).toHaveValue('210');
 });

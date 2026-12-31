@@ -16,3 +16,9 @@ export function navKind(pathname: string, signedIn: boolean): NavKind {
   if (SIGNED_OUT.some((r) => r.test(path))) return 'start';
   return 'home';
 }
+
+/** Where the Home action goes: Today when signed in (`home`), the start page when signed out (`start`). */
+export function homeHref(kind: Exclude<NavKind, 'none'>): '/' | '/landing' {
+  return kind === 'home' ? '/' : '/landing';
+}
+
