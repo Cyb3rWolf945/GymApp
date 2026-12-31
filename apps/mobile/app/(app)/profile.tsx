@@ -104,7 +104,7 @@ export default function Profile() {
     thirtyDays: { bg: colors.surfaceAlt, fg: colors.muted, icon: 'lock-closed', edge: colors.track },
   };
 
-  const menu: { key: 'community' | 'settings' | 'plan' | 'body'; label: string; icon: IconName; bg: string; fg: string; href: string }[] = [
+  const menu: { key: 'community' | 'settings' | 'plan' | 'body'; label: string; icon: IconName; bg: string; fg: string; href: '/community' | '/settings' | '/paywall' | '/progress' }[] = [
     { key: 'community', label: t.community, icon: 'barbell', bg: colors.tealTint, fg: colors.onTealTint, href: '/community' },
     { key: 'settings', label: t.settings, icon: 'settings-outline', bg: colors.violetTint, fg: colors.violetText, href: '/settings' },
     { key: 'plan', label: t.planBilling, icon: 'checkmark-circle', bg: colors.sunTint, fg: colors.onSun, href: '/paywall' },
