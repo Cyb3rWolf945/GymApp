@@ -1,7 +1,7 @@
 import { Reveal, useFirstVisit } from '../../../src/motion';
 import { useMemo, useState } from 'react';
 import { useRouter } from 'expo-router';
-import { View } from 'react-native';
+import { Pressable, View } from 'react-native';
 import { WEEKDAY_LABELS, WorkoutPlanSchema, formatReps, scheduleFor } from '@gymapp/shared';
 import { FocusFade } from '../../../src/motion';
 import { en } from '../../../src/copy/en';
@@ -9,13 +9,13 @@ import { PlanGate } from '../../../src/home/PlanGate';
 import { ScheduleSheet } from '../../../src/plan/ScheduleSheet';
 import { PlanOutdatedCard } from '../../../src/profile/PlanOutdatedCard';
 import { usePlanData, type PlanData } from '../../../src/home/usePlanData';
-import { useTheme } from '../../../src/theme';
+import { fonts, solidShadow, useTheme } from '../../../src/theme';
 import { Button, Card, ListItem, ResponsiveGrid, PageHeader, Screen, Text } from '../../../src/ui';
 
 const t = en.home;
 
 function Plan({ data }: { data: PlanData }) {
-  const { spacing } = useTheme();
+  const { colors, spacing } = useTheme();
   const first = useFirstVisit('plan');
   const router = useRouter();
   const parsed = useMemo(() => WorkoutPlanSchema.safeParse((data.workoutResult as { plan?: unknown } | null)?.plan), [data]);
@@ -27,25 +27,58 @@ function Plan({ data }: { data: PlanData }) {
 
   return (
     <Screen variant="dashboard" onRefresh={reload}>
-        <PageHeader title={t.planTitle} />
+        <View style={{ flexDirection: 'row', alignItems: 'center', gap: spacing.sm }}>
+          <View style={{ flex: 1 }}>
+            <PageHeader title={t.planTitle} />
+          </View>
+          {plan ? (
+            <Pressable
+              accessibilityRole="button"
+              accessibilityLabel={t.schedule.action}
+              onPress={() => setEditing(true)}
+              style={{
+                height: 40,
+                paddingHorizontal: 14,
+                borderRadius: 14,
+                backgroundColor: colors.violetTint,
+                alignItems: 'center',
+                justifyContent: 'center',
+                ...solidShadow(colors.violetShadow, 3),
+              }}
+            >
+              <Text style={{ fontSize: 13, fontFamily: fonts.title, color: colors.violetText }}>{t.schedule.action}</Text>
+            </Pressable>
+          ) : null}
+        </View>
         <PlanOutdatedCard />
-        <Card style={{ gap: spacing.sm }}>
-          <Text tone="muted">{t.update.hint}</Text>
-          <Button label={t.update.action} variant="secondary" onPress={() => router.push('/update-plan')} />
-        </Card>
         {plan ? (
-          <Card style={{ gap: spacing.sm }}>
-            <Text tone="muted">{t.schedule.hint}</Text>
-            <Button label={t.schedule.action} variant="secondary" onPress={() => setEditing(true)} />
-            <ScheduleSheet visible={editing} onClose={() => setEditing(false)} data={data} dayNames={plan.days.map((d) => d.name)} onChanged={reload} />
-          </Card>
+          <ScheduleSheet visible={editing} onClose={() => setEditing(false)} data={data} dayNames={plan.days.map((d) => d.name)} onChanged={reload} />
         ) : null}
         <ResponsiveGrid gap={spacing.xl}>
         {plan?.days.map((d, i) => (
           <Reveal key={`${d.name}-${i}`} first={first} index={i}>
-          <Card style={{ gap: spacing.sm }}>
-            <Text variant="small" tone="muted">{WEEKDAY_LABELS[weekdays[i]]}</Text>
-            <Text variant="heading">{d.name}</Text>
+          <Card style={{ borderRadius: 22, padding: 14, gap: 8, ...solidShadow(colors.cardShadow, 4) }}>
+            <View style={{ flexDirection: 'row', alignItems: 'center', gap: spacing.sm }}>
+              <View
+                style={{
+                  minWidth: 48,
+                  paddingHorizontal: 10,
+                  paddingVertical: 6,
+                  borderRadius: 14,
+                  alignItems: 'center',
+                  justifyContent: 'center',
+                  backgroundColor: i === 0 ? colors.lime : i === 1 ? colors.violetTint : i === 2 ? colors.skyTint : colors.coralTint,
+                }}
+              >
+                <Text style={{ fontSize: 12, fontFamily: fonts.title, color: i === 0 ? colors.onAccent : i === 1 ? colors.violetText : i === 2 ? colors.skyStrong : colors.coralStrong }}>
+                  {WEEKDAY_LABELS[weekdays[i]]?.slice(0, 3).toUpperCase()}
+                </Text>
+              </View>
+              <View style={{ flex: 1 }}>
+                <Text variant="heading">{d.name}</Text>
+                <Text variant="caption" tone="muted">{`${d.exercises.length} exercises`}</Text>
+              </View>
+            </View>
             {d.exercises.map((e) => (
               <ListItem
                 key={e.exerciseSlug}
@@ -60,6 +93,10 @@ function Plan({ data }: { data: PlanData }) {
           </Reveal>
         ))}
         </ResponsiveGrid>
+        <Card style={{ borderRadius: 22, padding: 14, gap: 8, ...solidShadow(colors.cardShadow, 4) }}>
+          <Text tone="muted">{t.update.hint}</Text>
+          <Button label={t.update.action} variant="secondary" onPress={() => router.push('/update-plan')} />
+        </Card>
         {plan ? (
           <View style={{ gap: spacing.xs }}>
             <Text variant="bodyStrong">{en.plan.preview.why}</Text>
