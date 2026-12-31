@@ -46,7 +46,8 @@ test('the log button is disabled with a hint until a weight is set', async ({ pa
   await expect(shown(page, en.workout.setWeightHint)).toHaveCount(0);
 });
 
-test('on a phone the done-set check undoes the last set, and the Logged panel is wide only', async ({ page }) => {
+test('on a phone the done-set check undoes the last set, and the Logged panel is wide only', async ({ page }, info) => {
+  test.skip(info.project.name !== 'phone', 'the phone layout: wide screens show the Logged panel by design');
   await signedInWithPlan(page);
   await button(page, en.home.startWorkout).click();
   await expect(page).toHaveURL(/\/workout/);

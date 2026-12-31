@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { Redirect } from 'expo-router';
+import { Redirect, usePathname } from 'expo-router';
 import { trackEvent } from '../../src/analytics/track';
 import { useAuth } from '../../src/auth/AuthProvider';
 import { useOnboarding } from '../../src/onboarding/OnboardingProvider';
@@ -14,9 +14,13 @@ export default function OnboardingIndex() {
   const { session, loading } = useAuth();
   const userId = session?.user.id;
   const [ready, setReady] = useState(false);
+  // The root stack is anchored on `onboarding`, so this screen is also mounted under every signed-in screen. Only load
+  // the profile into the quiz when the quiz is what's showing: otherwise the root hook saw "complete answers" and
+  // re-saved the whole profile on every launch, over any edit made since.
+  const showing = /^\/onboarding\/?$/.test(usePathname());
 
   useEffect(() => {
-    if (!hydrated || loading) return;
+    if (!hydrated || loading || !showing) return;
     if (!userId) return setReady(true);
     let active = true;
     void fetchProfileAnswers(userId).then((saved) => {
@@ -28,7 +32,7 @@ export default function OnboardingIndex() {
       active = false;
     };
     // Once, when the state is read.
-  }, [hydrated, loading, userId]);
+  }, [hydrated, loading, userId, showing]);
 
   const step = resumeStep();
   const [tracked, setTracked] = useState(false);

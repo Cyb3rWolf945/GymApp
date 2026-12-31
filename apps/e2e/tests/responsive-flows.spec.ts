@@ -99,7 +99,7 @@ test.describe('responsive flows', () => {
     await signedInWithPlan(page);
     await page.setViewportSize({ width: 1440, height: 900 });
     await page.goto('/recipe/oats-and-berries');
-    const ing = shown(page, en.nutrition.recipe.ingredients);
+    const ing = shown(page, en.nutrition.recipe.youNeed); // the ingredients card is headed "You need" since the mockup (#399)
     const steps = shown(page, en.nutrition.recipe.steps);
     await expect(steps).toBeVisible();
     await expect.poll(async () => (await steps.boundingBox())!.x).toBeGreaterThan((await ing.boundingBox())!.x + 200);

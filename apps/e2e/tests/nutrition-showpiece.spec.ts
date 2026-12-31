@@ -15,14 +15,15 @@ test('each day on Nutrition has a macro ring, and every meal has a picture', asy
   await expect(art.first()).toHaveAttribute('aria-hidden', 'true');
 });
 
-test('a recipe opens with its picture and a macro ring', async ({ page }) => {
+test('a recipe opens with its picture and its macro tiles', async ({ page }) => {
   await signedInWithPlan(page);
   await page.goto('/nutrition');
   await expect(shown(page, en.home.nutritionTitle)).toBeVisible();
   await page.getByRole('button', { name: /Rolled oats|Oats|Chicken/ }).filter({ visible: true }).first().click();
   await expect(page).toHaveURL(/\/recipe\//);
   await expect(page.getByTestId('food-art').filter({ visible: true }).first()).toBeVisible();
-  await expect(page.getByTestId('macro-ring').filter({ visible: true }).first()).toBeVisible();
+  // The mockup (#399) shows four macro tiles instead of the ring.
+  await expect(page.getByTestId('macro-tiles').filter({ visible: true }).first()).toBeVisible();
   expect((await page.getByTestId('food-art').filter({ visible: true }).first().boundingBox())!.width).toBeGreaterThanOrEqual(96);
 });
 
