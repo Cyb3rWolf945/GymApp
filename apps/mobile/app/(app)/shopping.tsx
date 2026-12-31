@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import { ScrollView, View } from 'react-native';
+import { Pressable, View } from 'react-native';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { NutritionPlanSchema, WorkoutPlanSchema, activeChecked, isVirtualSlug, buildShoppingList, shoppingMealOptions, trainingWeekdays, validMealKey, type ShoppingRecipe } from '@gymapp/shared';
 import { useAuth } from '../../src/auth/AuthProvider';
@@ -7,8 +7,8 @@ import { en } from '../../src/copy/en';
 import { PlanGate } from '../../src/home/PlanGate';
 import { type PlanData, PlanDataProvider } from '../../src/home/usePlanData';
 import { clearCheckedItems, fetchCheckedItems, fetchShoppingRecipes, setItemChecked } from '../../src/plan/api';
-import { useBreakpoint, useTheme } from '../../src/theme';
-import { Button, Card, EmptyState, Icon, ListItem, PageHeader, ProgressBar, ResponsiveGrid, Screen, ScreenSkeleton, Select, Text, type IconName, useToast } from '../../src/ui';
+import { fonts, radius, solidShadow, useTheme } from '../../src/theme';
+import { Button, Card, EmptyState, Icon, PageHeader, ResponsiveGrid, Screen, ScreenSkeleton, Select, Text, type IconName, useToast } from '../../src/ui';
 import { PageTour } from '../../src/tour/PageTour';
 
 const t = en.nutrition.shopping;
@@ -30,8 +30,7 @@ const CATEGORY_ICONS: Record<string, IconName> = {
 };
 
 function Shopping({ data }: { data: PlanData }) {
-  const { spacing } = useTheme();
-  const bp = useBreakpoint();
+  const { spacing, colors } = useTheme();
   const { user } = useAuth();
   const router = useRouter();
   const params = useLocalSearchParams<{ meal?: string }>();
@@ -133,50 +132,124 @@ function Shopping({ data }: { data: PlanData }) {
     <Screen variant="dashboard" onRefresh={load}>
         <PageTour page="shopping" />
         <PageHeader title={t.title} />
-        <Text tone="muted">{t.body}</Text>
         {error && !recipes ? <EmptyState kind="error" title={error} actionLabel={en.common.retry} onAction={() => void load()} /> : null}
         {error && recipes ? <Text tone="danger" accessibilityRole="alert">{error}</Text> : null}
         {!recipes && !error ? <ScreenSkeleton title={false} cards={3} label={en.common.loading} /> : null}
         {recipes && total === 0 ? <EmptyState kind="list" title={t.empty} actionLabel={en.home.tabs.nutrition} onAction={() => router.replace('/nutrition')} /> : null}
+        {total > 0 ? (
+          <View
+            style={{
+              backgroundColor: colors.teal,
+              borderRadius: radius.lg,
+              paddingVertical: 14,
+              paddingHorizontal: 16,
+              gap: 8,
+              ...solidShadow(colors.tealDeep, 5),
+            }}
+          >
+            <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: spacing.sm }}>
+              <Text style={{ fontSize: 18, fontFamily: fonts.title, color: colors.onTeal }}>{t.checkedCount(done.size, total)}</Text>
+              <Text style={{ fontSize: 13, fontFamily: fonts.label, color: colors.onTeal }}>{t.thisWeek}</Text>
+            </View>
+            <View
+              accessibilityRole="progressbar"
+              accessibilityLabel={t.checkedCount(done.size, total)}
+              accessibilityValue={{ min: 0, max: total, now: done.size }}
+              style={{ height: 12, borderRadius: 6, backgroundColor: colors.tealDeep, overflow: 'hidden' }}
+            >
+              <View
+                style={{
+                  width: `${total ? Math.round((done.size / total) * 100) : 0}%`,
+                  height: 12,
+                  borderRadius: 6,
+                  backgroundColor: colors.card,
+                }}
+              />
+            </View>
+          </View>
+        ) : null}
         {plan && plan.days.length > 0 ? (
           <Select testID="shopping-meal" label={t.filter} options={mealOptions} value={meal ?? ''} onChange={(v) => router.setParams({ meal: v || undefined })} />
         ) : null}
-        {total > 0 ? <ProgressBar step={done.size} total={total} label={t.checkedCount(done.size, total)} /> : null}
         <ResponsiveGrid gap={spacing.lg}>
-        {groups.map((g) => (
-          <Card key={g.category} style={{ gap: spacing.xs, height: bp === 'compact' ? 320 : 360 }}>
-            <View style={{ flexDirection: 'row', alignItems: 'center', gap: spacing.sm }}>
-              <Icon name={CATEGORY_ICONS[g.category] ?? 'cart'} size={22} tone="accent" />
-              <Text variant="heading">{t.categories[g.category] ?? g.category}</Text>
-            </View>
-            {(() => {
-              const checkedCount = g.items.filter((i) => done.has(i.label)).length;
-              const allChecked = checkedCount === g.items.length;
-              return (
-                <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: spacing.sm }}>
-                  <Text variant="small" tone="muted">{t.checkedCount(checkedCount, g.items.length)}</Text>
-                  <Button
-                    label={allChecked ? t.uncheckAll : t.checkAll}
-                    variant="ghost"
-                    onPress={() => void toggleAll(g, !allChecked)}
-                  />
+        {groups.map((g) => {
+          const checkedCount = g.items.filter((i) => done.has(i.label)).length;
+          const allChecked = checkedCount === g.items.length;
+          return (
+            <View key={g.category} style={{ gap: spacing.sm }}>
+              <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: spacing.sm }}>
+                <View style={{ flexDirection: 'row', alignItems: 'center', gap: spacing.xs, flex: 1 }}>
+                  <Icon name={CATEGORY_ICONS[g.category] ?? 'cart'} size={16} tone="muted" />
+                  <Text style={{ fontSize: 13, fontFamily: fonts.title, letterSpacing: 0.6, color: colors.muted, textTransform: 'uppercase' }}>
+                    {t.categories[g.category] ?? g.category}
+                  </Text>
                 </View>
-              );
-            })()}
-            <ScrollView style={{ flexGrow: 1, flexShrink: 1 }} showsVerticalScrollIndicator={bp !== 'compact'}>
-              {g.items.map((i) => (
-                <ListItem
-                  key={i.label}
-                  title={i.label}
-                  checked={done.has(i.label)}
-                  leading={<Icon name={done.has(i.label) ? 'checkmark-circle' : 'ellipse-outline'} size={26} tone={done.has(i.label) ? 'accent' : 'muted'} />}
-                  onPress={() => void toggle(i.label, i.grams)}
-                  trailing={<Text tone="muted">{i.quantity}</Text>}
+                <Button
+                  label={allChecked ? t.uncheckAll : t.checkAll}
+                  variant="ghost"
+                  onPress={() => void toggleAll(g, !allChecked)}
                 />
-              ))}
-            </ScrollView>
-          </Card>
-        ))}
+              </View>
+              <Card
+                style={{
+                  borderRadius: 22,
+                  paddingVertical: 4,
+                  paddingHorizontal: 12,
+                  gap: 0,
+                  ...solidShadow(colors.cardShadow, 4),
+                }}
+              >
+                {g.items.map((i, idx) => {
+                  const isChecked = done.has(i.label);
+                  return (
+                    <Pressable
+                      key={i.label}
+                      accessibilityRole="checkbox"
+                      accessibilityState={{ checked: isChecked }}
+                      accessibilityLabel={i.label}
+                      onPress={() => void toggle(i.label, i.grams)}
+                      style={{
+                        flexDirection: 'row',
+                        alignItems: 'center',
+                        minHeight: 52,
+                        gap: 12,
+                        borderTopWidth: idx === 0 ? 0 : 2,
+                        borderTopColor: colors.surfaceAlt,
+                      }}
+                    >
+                      <View
+                        style={{
+                          width: 32,
+                          height: 32,
+                          borderRadius: 11,
+                          alignItems: 'center',
+                          justifyContent: 'center',
+                          ...(isChecked
+                            ? { backgroundColor: colors.teal, ...solidShadow(colors.tealDeep, 3) }
+                            : { backgroundColor: colors.card, borderWidth: 2.5, borderColor: colors.divider, ...solidShadow(colors.divider, 3) }),
+                        }}
+                      >
+                        {isChecked ? <Icon name="checkmark" size={18} color={colors.onViolet} /> : null}
+                      </View>
+                      <Text
+                        style={{
+                          flex: 1,
+                          fontSize: 15,
+                          fontFamily: fonts.title,
+                          color: isChecked ? colors.muted : colors.ink,
+                          textDecorationLine: isChecked ? 'line-through' : 'none',
+                        }}
+                      >
+                        {i.label}
+                      </Text>
+                      <Text style={{ fontSize: 13, fontFamily: fonts.label, color: colors.muted }}>{i.quantity}</Text>
+                    </Pressable>
+                  );
+                })}
+              </Card>
+            </View>
+          );
+        })}
         </ResponsiveGrid>
         {done.size > 0 ? <Button label={t.clear} variant="secondary" onPress={() => void clear()} /> : null}
         <Button label={en.common.close} variant="secondary" onPress={() => router.back()} />
