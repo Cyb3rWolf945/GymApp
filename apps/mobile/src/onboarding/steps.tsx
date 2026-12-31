@@ -247,24 +247,175 @@ function Experience({ answers, update }: StepProps) {
 }
 
 function Availability({ answers, update }: StepProps) {
+  const { colors } = useTheme();
   useDefaults({ daysPerWeek: 3, sessionMinutes: 45 }, answers.daysPerWeek === undefined, update);
+  const dayLabels = ['M', 'T', 'W', 'T', 'F', 'S', 'S'];
+  const selectedDays = answers.preferredDays ?? [];
+  const toggleDay = (d: (typeof WEEKDAYS)[number]) => {
+    const next = selectedDays.includes(d)
+      ? selectedDays.filter((x) => x !== d)
+      : [...selectedDays, d];
+    update({ preferredDays: next });
+  };
   return (
     <>
       <Field name="daysPerWeek">
-        <WheelField label={c.availability.days} value={answers.daysPerWeek ?? 3} min={Limits.days.min} max={Limits.days.max} onChange={(daysPerWeek) => update({ daysPerWeek })} />
+        <View
+          style={{
+            backgroundColor: colors.card,
+            borderRadius: 24,
+            paddingVertical: 14,
+            paddingHorizontal: 16,
+            gap: 10,
+            ...solidShadow(colors.cardShadow, 4),
+          }}
+        >
+          <Text style={{ fontSize: 15, fontFamily: fonts.title, color: colors.ink }}>
+            {c.availability.days}
+          </Text>
+          <View style={{ flexDirection: 'row', gap: 8 }}>
+            {([2, 3, 4, 5, 6] as const).map((n) => {
+              const on = answers.daysPerWeek === n;
+              return (
+                <Pressable
+                  key={n}
+                  accessibilityRole="radio"
+                  accessibilityState={{ checked: on }}
+                  accessibilityLabel={`${n} days`}
+                  onPress={() => update({ daysPerWeek: n })}
+                  style={{
+                    flex: 1,
+                    height: 54,
+                    borderRadius: 18,
+                    alignItems: 'center',
+                    justifyContent: 'center',
+                    backgroundColor: on ? colors.violet : colors.surfaceAlt,
+                    ...solidShadow(on ? colors.violetDeep : colors.divider, 4),
+                  }}
+                >
+                  <Text
+                    style={{
+                      fontSize: 22,
+                      fontFamily: fonts.title,
+                      color: on ? colors.onViolet : colors.ink,
+                    }}
+                  >
+                    {n}
+                  </Text>
+                </Pressable>
+              );
+            })}
+          </View>
+        </View>
       </Field>
+      <View
+        style={{
+          backgroundColor: colors.card,
+          borderRadius: 24,
+          paddingVertical: 14,
+          paddingHorizontal: 16,
+          gap: 10,
+          ...solidShadow(colors.cardShadow, 4),
+        }}
+      >
+        <Text style={{ fontSize: 15, fontFamily: fonts.title, color: colors.ink }}>
+          {c.availability.preferred}
+        </Text>
+        <View style={{ flexDirection: 'row', justifyContent: 'space-between' }}>
+          {WEEKDAYS.map((d, i) => {
+            const on = selectedDays.includes(d);
+            return (
+              <Pressable
+                key={d}
+                accessibilityRole="checkbox"
+                accessibilityState={{ checked: on }}
+                accessibilityLabel={c.availability.weekdays[d]}
+                onPress={() => toggleDay(d)}
+                style={{
+                  width: 40,
+                  height: 40,
+                  borderRadius: 20,
+                  alignItems: 'center',
+                  justifyContent: 'center',
+                  backgroundColor: on ? colors.lime : colors.card,
+                  borderWidth: on ? 0 : 2.5,
+                  borderStyle: 'dashed',
+                  borderColor: colors.divider,
+                  ...(on ? solidShadow(colors.limeShadow, 3) : {}),
+                }}
+              >
+                <Text
+                  style={{
+                    fontSize: 15,
+                    fontFamily: fonts.title,
+                    color: on ? colors.onAccent : colors.muted,
+                  }}
+                >
+                  {dayLabels[i]}
+                </Text>
+              </Pressable>
+            );
+          })}
+        </View>
+      </View>
       <Field name="sessionMinutes">
-        <Section title={c.availability.minutes}>
-          <ChipGroup
-            options={SESSION_MINUTES.map((m) => ({ value: String(m), label: `${m} min` }))}
-            value={answers.sessionMinutes ? [String(answers.sessionMinutes)] : []}
-            onChange={(v) => v[0] && update({ sessionMinutes: Number(v[0]) as 30 | 45 | 60 | 90 })}
-          />
-        </Section>
+        <View
+          style={{
+            backgroundColor: colors.card,
+            borderRadius: 24,
+            paddingVertical: 14,
+            paddingHorizontal: 16,
+            gap: 10,
+            ...solidShadow(colors.cardShadow, 4),
+          }}
+        >
+          <Text style={{ fontSize: 15, fontFamily: fonts.title, color: colors.ink }}>
+            {c.availability.minutes}
+          </Text>
+          <View style={{ flexDirection: 'row', gap: 8 }}>
+            {SESSION_MINUTES.map((m) => {
+              const on = answers.sessionMinutes === m;
+              return (
+                <Pressable
+                  key={m}
+                  accessibilityRole="radio"
+                  accessibilityState={{ checked: on }}
+                  accessibilityLabel={`${m} min`}
+                  onPress={() => update({ sessionMinutes: m })}
+                  style={{
+                    flex: 1,
+                    height: 62,
+                    borderRadius: 18,
+                    alignItems: 'center',
+                    justifyContent: 'center',
+                    backgroundColor: on ? colors.spotlight : colors.surfaceAlt,
+                    ...solidShadow(on ? colors.cardShadow : colors.divider, 4),
+                  }}
+                >
+                  <Text
+                    style={{
+                      fontSize: 20,
+                      fontFamily: fonts.title,
+                      color: on ? colors.onSpotlight : colors.ink,
+                    }}
+                  >
+                    {m}
+                  </Text>
+                  <Text
+                    style={{
+                      fontSize: 11,
+                      fontFamily: fonts.label,
+                      color: on ? colors.onSpotlight : colors.ink,
+                    }}
+                  >
+                    min
+                  </Text>
+                </Pressable>
+              );
+            })}
+          </View>
+        </View>
       </Field>
-      <Section title={c.availability.preferred}>
-        <ChipGroup multiple options={opts(WEEKDAYS, c.availability.weekdays)} value={answers.preferredDays ?? []} onChange={(preferredDays) => update({ preferredDays })} />
-      </Section>
     </>
   );
 }
