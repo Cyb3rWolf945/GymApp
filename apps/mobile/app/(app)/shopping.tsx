@@ -8,7 +8,7 @@ import { PlanGate } from '../../src/home/PlanGate';
 import { type PlanData, PlanDataProvider } from '../../src/home/usePlanData';
 import { clearCheckedItems, fetchCheckedItems, fetchShoppingRecipes, setItemChecked } from '../../src/plan/api';
 import { fonts, radius, solidShadow, useTheme } from '../../src/theme';
-import { Button, Card, EmptyState, Icon, PageHeader, ResponsiveGrid, Screen, ScreenSkeleton, Select, Text, type IconName, useToast } from '../../src/ui';
+import { AnimatedStrike, Button, Card, EmptyState, Icon, PageHeader, ResponsiveGrid, Screen, ScreenSkeleton, Select, Text, type IconName, useToast } from '../../src/ui';
 import { PageTour } from '../../src/tour/PageTour';
 
 const t = en.nutrition.shopping;
@@ -155,6 +155,9 @@ function Shopping({ data }: { data: PlanData }) {
               accessibilityRole="progressbar"
               accessibilityLabel={t.checkedCount(done.size, total)}
               accessibilityValue={{ min: 0, max: total, now: done.size }}
+              aria-valuemin={0}
+              aria-valuemax={total}
+              aria-valuenow={done.size}
               style={{ height: 12, borderRadius: 6, backgroundColor: colors.tealDeep, overflow: 'hidden' }}
             >
               <View
@@ -206,12 +209,13 @@ function Shopping({ data }: { data: PlanData }) {
                       key={i.label}
                       accessibilityRole="checkbox"
                       accessibilityState={{ checked: isChecked }}
+                      aria-checked={isChecked}
                       accessibilityLabel={i.label}
                       onPress={() => void toggle(i.label, i.grams)}
                       style={{
                         flexDirection: 'row',
                         alignItems: 'center',
-                        minHeight: 52,
+                        minHeight: 56,
                         gap: 12,
                         borderTopWidth: idx === 0 ? 0 : 2,
                         borderTopColor: colors.surfaceAlt,
@@ -231,17 +235,11 @@ function Shopping({ data }: { data: PlanData }) {
                       >
                         {isChecked ? <Icon name="checkmark" size={18} color={colors.onViolet} /> : null}
                       </View>
-                      <Text
-                        style={{
-                          flex: 1,
-                          fontSize: 15,
-                          fontFamily: fonts.title,
-                          color: isChecked ? colors.muted : colors.ink,
-                          textDecorationLine: isChecked ? 'line-through' : 'none',
-                        }}
-                      >
-                        {i.label}
-                      </Text>
+                      <View style={{ flex: 1, alignItems: 'flex-start' }}>
+                        <AnimatedStrike active={isChecked}>
+                          <Text style={{ fontSize: 15, fontFamily: fonts.title, color: isChecked ? colors.muted : colors.ink }}>{i.label}</Text>
+                        </AnimatedStrike>
+                      </View>
                       <Text style={{ fontSize: 13, fontFamily: fonts.label, color: colors.muted }}>{i.quantity}</Text>
                     </Pressable>
                   );

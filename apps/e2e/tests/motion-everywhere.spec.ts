@@ -16,6 +16,7 @@ test('with animations on: sign in, Today, Plan, Progress and the plan preview al
   const today = (new Date().getDay() + 6) % 7;
   const profile = backend.state.profile as { onboarding: Record<string, unknown> };
   profile.onboarding = { ...profile.onboarding, preferredDays: [days[today], days[(today + 3) % 7]] };
+  backend.state.history = new Date(); // Progress shows its weight card and charts once there is something logged
   await page.reload();
 
   // Today: the greeting, the workout card and the meals card arrive.
@@ -28,7 +29,7 @@ test('with animations on: sign in, Today, Plan, Progress and the plan preview al
   // Plan: the day cards reveal.
   await tab(page, en.home.tabs.plan).click();
   await expect(shown(page, en.home.planTitle)).toBeVisible();
-  await expect(shown(page, 'Barbell bench press', false)).toBeVisible();
+  await expect(shown(page, 'Upper body', false)).toBeVisible(); // a day card of the week
 
   // Progress: the charts and the muscle map draw, the screen is usable.
   await tab(page, en.home.tabs.progress).click();
