@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { navKind } from './navHeaderLogic';
+import { navKind, homeHref } from './navHeaderLogic';
 
 describe('navKind', () => {
   it('has no header on the tabs, the landing page and the generating screens', () => {
@@ -27,5 +27,12 @@ describe('navKind', () => {
   it('sends legal pages home when signed in and to the start page when not', () => {
     expect(navKind('/legal/privacy', true)).toBe('home');
     expect(navKind('/legal/privacy', false)).toBe('start');
+  });
+});
+
+describe('homeHref', () => {
+  it('goes to Today when signed in and to the start page when signed out', () => {
+    expect(homeHref('home')).toBe('/');
+    expect(homeHref('start')).toBe('/landing');
   });
 });

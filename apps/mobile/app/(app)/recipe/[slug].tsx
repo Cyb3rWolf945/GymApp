@@ -142,7 +142,7 @@ export default function RecipeScreen() {
           </Text>
         </View>
 
-        <View style={{ flexDirection: 'row', gap: spacing.sm }}>
+        <View testID="macro-tiles" style={{ flexDirection: 'row', gap: spacing.sm }}>
           <View style={{ flex: 1, backgroundColor: colors.coralTint, borderRadius: 16, padding: spacing.sm, alignItems: 'center' }}>
             <Text style={{ fontFamily: fonts.title, fontWeight: '900', fontSize: 18, lineHeight: 22, color: colors.ink }}>
               {m(recipe.kcal)}

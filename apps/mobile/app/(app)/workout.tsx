@@ -14,6 +14,7 @@ import { usePlateConfig } from '../../src/workout/plateSettings';
 import { useWorkout } from '../../src/workout/WorkoutProvider';
 import { RestBar } from '../../src/workout/RestBar';
 import { WorkoutHeader } from '../../src/workout/WorkoutHeader';
+import { setRowText } from '../../src/workout/setRows';
 
 const t = en.workout;
 
@@ -179,13 +180,13 @@ export default function WorkoutScreen() {
         const logged = active.logged.find((l) => l.slug === exercise.slug && !l.warmup && l.setIndex === i);
         const current = !!pos && pos.exercise === exerciseNo && pos.set === i && !logged;
         const last = active.lastWorkout[exercise.slug];
-        return {
-          key: `${exercise.slug}:${i}`,
-          badge: String(i + 1),
-          state: logged ? ('done' as const) : current ? ('current' as const) : ('upcoming' as const),
-          main: logged ? `${logged.weightKg > 0 ? `${logged.weightKg} kg × ` : ''}${logged.reps}${logged.weightKg > 0 ? '' : ' reps'}` : current ? `${weight > 0 ? `${weight} kg × ` : ''}${reps}${weight > 0 ? '' : ' reps'}` : 'Up next',
-          meta: last ? `${t.lastTime(last.weightKg, last.reps)}` : undefined,
-        };
+        const state = logged ? ('done' as const) : current ? ('current' as const) : ('upcoming' as const);
+        const isNext = !!pos && pos.exercise === exerciseNo && i === pos.set + 1;
+        const text = setRowText({
+          state, logged, weightKg: weight, reps, repsMin: exercise.repsMin, repsMax: exercise.repsMax, isNext,
+          lastTime: last ? t.lastTime(last.weightKg, last.reps) : undefined,
+        });
+        return { key: `${exercise.slug}:${i}`, badge: String(i + 1), state, main: text.main, meta: text.meta };
       })
     : [];
 

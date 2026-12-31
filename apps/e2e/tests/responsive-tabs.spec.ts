@@ -57,7 +57,7 @@ test.describe('responsive main tabs', () => {
     expect(phone.m.y, 'phone: meals below the workout').toBeGreaterThan(phone.w.y);
 
     await page.setViewportSize({ width: 1280, height: 900 });
-    await expect.poll(async () => Math.abs((await meals.boundingBox())!.y - (await page.getByText(en.home.workoutMeta(2, 15), { exact: false }).filter({ visible: true }).first().boundingBox())!.y)).toBeLessThan(80);
+    await expect.poll(async () => Math.abs((await meals.boundingBox())!.y - (await page.getByText(en.home.workoutMeta(2, 15), { exact: false }).filter({ visible: true }).first().boundingBox())!.y)).toBeLessThanOrEqual(100); // same row: the two cards start at the top (the redesigned workout card has a taller header)
     expect((await meals.boundingBox())!.x, 'desktop: meals to the right of the workout').toBeGreaterThan((await workout.boundingBox())!.x + 100);
   });
 
@@ -89,9 +89,8 @@ test.describe('responsive main tabs', () => {
 
   test('Exercise screen: "Swap exercise" is a bottom sheet on phones and a capped, centred dialog on desktop', async ({ page }) => {
     await signedInWithPlan(page);
-    // "Swap exercise" lives on the exercise screen (E-51): open it from the plan (fresh load: earlier tabs stay mounted behind).
-    await page.goto('/plan');
-    await page.getByRole('button', { name: /Barbell bench press/ }).filter({ visible: true }).first().click();
+    // "Swap exercise" lives on the exercise screen (E-51). Plan is a week of day cards since the redesign: open it directly.
+    await page.goto('/exercise/barbell-bench-press?day=0');
     await expect(page).toHaveURL(/\/exercise\/barbell-bench-press/);
     const close = page.getByRole('button', { name: en.common.close, exact: true });
     const swap = page.getByRole('button', { name: en.exercise.swapShort, exact: true }).filter({ visible: true }).first();

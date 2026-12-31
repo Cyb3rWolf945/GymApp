@@ -453,7 +453,9 @@ function ProgressTab() {
             {trained.length === 0 ? (
               <Text tone="muted">{period === 7 ? p.noSets : p.noSets30}</Text>
             ) : (
-              trained.map((s) => <ListItem key={s.muscle} title={muscleLabel(s.muscle)} subtitle={p.sets(s.sets)} onPress={() => selectMuscle(s.muscle)} />)
+              <View testID="muscles-worked-list">
+                {trained.map((s) => <ListItem key={s.muscle} title={muscleLabel(s.muscle)} subtitle={p.sets(s.sets)} onPress={() => selectMuscle(s.muscle)} />)}
+              </View>
             )}
           </Card>
           </Reveal>

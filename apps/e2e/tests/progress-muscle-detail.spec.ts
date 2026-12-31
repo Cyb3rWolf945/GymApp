@@ -20,10 +20,10 @@ async function progress(page: Page) {
   return backend;
 }
 
-/** Tap a muscle in the list under the body (reduced motion gives the list, not the 3D body). */
+/** Tap a muscle in Progress' "muscles worked" list (the body view moved to its own screen in the redesign). */
 async function tapMuscle(page: Page, name: string) {
   const row = page
-    .getByTestId('development-list')
+    .getByTestId('muscles-worked-list')
     .filter({ visible: true })
     .first()
     .getByRole('button', { name: new RegExp(`^${name}`) })
@@ -148,7 +148,11 @@ test('an untrained muscle gets an encouraging line and suggestions, not an empty
   page,
 }) => {
   await progress(page);
-  await tapMuscle(page, 'Rectus abdominis');
+  // An untrained muscle isn't in the "muscles worked" list: open a trained one, then step to it with the sheet's arrows.
+  await tapMuscle(page, 'Quadriceps');
+  for (let i = 0; i < 40 && (await page.getByRole('dialog', { name: 'Rectus abdominis' }).count()) === 0; i++) {
+    await page.getByRole('dialog').getByTestId('muscle-next').click();
+  }
   const dialog = sheet(page, 'Rectus abdominis');
   await expect(dialog).toBeVisible();
   await expect(dialog.getByTestId('muscle-empty')).toHaveText(d.empty);

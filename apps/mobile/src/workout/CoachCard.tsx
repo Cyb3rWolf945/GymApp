@@ -82,7 +82,7 @@ export function CoachCard({ kind, slug, name, mood, line, onInfo }: Props) {
             hitSlop={8}
             style={{ minHeight: 44, justifyContent: 'center' }}
           >
-            <Text variant="small" style={{ color: colors.lime, fontWeight: '900' }}>
+            <Text variant="small" style={{ color: colors.onViolet, fontWeight: '900', textDecorationLine: 'underline' }}>
               {t.how}
             </Text>
           </Pressable>
