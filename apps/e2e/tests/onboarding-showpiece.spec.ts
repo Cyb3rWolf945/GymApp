@@ -53,9 +53,8 @@ test('the calorie target shows up once it can be worked out, and changes with th
 
 test('"Building your plan…" shows the thinking coach above the steps', async ({ page }) => {
   await start(page);
-  await page.goto('/');
+  await page.goto('/landing');
   await button(page, en.tracking.reject).click();
-  await button(page, en.landing.cta).click();
   await completeQuiz(page);
   await expect(page.getByTestId(/^mascot-kett-(think|cheer)$/).first()).toBeAttached();
   await expect(page.getByText(en.plan.generating.title, { exact: true })).toBeVisible();

@@ -1,7 +1,7 @@
-import { View } from 'react-native';
+import { Pressable, View } from 'react-native';
 import { PopIn } from '../motion';
 import { solidShadow, useTheme } from '../theme';
-import { Text } from '../ui';
+import { Icon, Text } from '../ui';
 
 /**
  * One planned or logged set as a compact rounded card: a badge with the set number (or "W" for a warm-up), the weight
@@ -15,6 +15,8 @@ export function SetRow({
   warmup,
   state = 'done',
   meta,
+  onCheck,
+  checkLabel,
 }: {
   badge: string;
   exercise: string;
@@ -23,6 +25,9 @@ export function SetRow({
   warmup?: boolean;
   state?: 'done' | 'current' | 'upcoming';
   meta?: string;
+  /** Tapping the check of a done set undoes the last set. */
+  onCheck?: () => void;
+  checkLabel?: string;
 }) {
   const { colors, spacing } = useTheme();
   const done = state === 'done';
@@ -37,6 +42,7 @@ export function SetRow({
         gap: spacing.md,
         paddingVertical: 8,
         paddingHorizontal: 10,
+        minHeight: 64,
         borderRadius: 20,
         backgroundColor: done ? colors.limeTint : colors.card,
         ...(current
@@ -66,11 +72,36 @@ export function SetRow({
           </Text>
         </View>
       </PopIn>
-      <View style={{ flex: 1 }}>
+      <View style={{ flex: 1, minWidth: 0 }}>
         <Text variant="bodyStrong" style={{ fontSize: 17, fontWeight: '900' }}>{main}</Text>
         <Text variant="small" tone="muted">{meta ?? exercise}</Text>
       </View>
       {effort ? <Text variant="small" tone="accent">{effort}</Text> : null}
+      {onCheck ? (
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel={checkLabel}
+          onPress={onCheck}
+          style={[{
+            width: 40, height: 40, borderRadius: 14, alignItems: 'center', justifyContent: 'center',
+            backgroundColor: done ? colors.lime : colors.card,
+            borderWidth: done ? 0 : 2, borderColor: colors.divider,
+          }, done ? solidShadow(colors.limeShadow, 3) : null]}
+        >
+          <Icon name="checkmark" size={20} color={done ? colors.onAccent : colors.muted} />
+        </Pressable>
+      ) : (
+        <View
+          aria-hidden
+          style={[{
+            width: 40, height: 40, borderRadius: 14, alignItems: 'center', justifyContent: 'center',
+            backgroundColor: done ? colors.lime : colors.card,
+            borderWidth: done ? 0 : 2, borderColor: colors.divider,
+          }, done ? solidShadow(colors.limeShadow, 3) : null]}
+        >
+          <Icon name="checkmark" size={20} color={done ? colors.onAccent : colors.muted} />
+        </View>
+      )}
     </View>
   );
 }

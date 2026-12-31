@@ -6,7 +6,11 @@ import { useNavDirection } from '../nav/navTrail';
 import { type MotionEasing, motion } from '../theme/tokens';
 import { type FeedbackEvent, type StepDirection, chunkyPress, countUpValue, createCelebrationLedger, createVisitTracker, durationFor, hapticFor, pressScale, revealDelay, revealsIn, slideOffset } from './logic';
 import { transitionFor, transitionOffset } from './navigation';
+import { readToggles } from '../settings/toggles';
 import { useReducedMotion } from './useReducedMotion';
+
+/** Native animations are not supported on react-native-web; use the JS driver there. */
+export const NATIVE_DRIVER = Platform.OS !== 'web';
 
 export { useReducedMotion } from './useReducedMotion';
 export * from './logic';
@@ -41,7 +45,7 @@ export function FadeSlideIn({ children, direction = 'none', delay = 0, style }: 
       duration: durationFor('base', false),
       delay,
       easing: easing('enter'),
-      useNativeDriver: true,
+      useNativeDriver: NATIVE_DRIVER,
     });
     run.start();
     return () => run.stop();
@@ -61,7 +65,7 @@ export function useShake() {
   const run = useCallback(() => {
     if (reduced) return;
     const d = 50;
-    Animated.sequence([-8, 8, -5, 5, 0].map((to) => Animated.timing(x, { toValue: to, duration: d, easing: Easing.linear, useNativeDriver: true }))).start();
+    Animated.sequence([-8, 8, -5, 5, 0].map((to) => Animated.timing(x, { toValue: to, duration: d, easing: Easing.linear, useNativeDriver: NATIVE_DRIVER }))).start();
   }, [reduced, x]);
   return { style: { transform: [{ translateX: x }] }, run };
 }
@@ -74,8 +78,8 @@ export function useConfirmPulse() {
     (then: () => void) => {
       if (reduced) return then();
       Animated.sequence([
-        Animated.timing(scale, { toValue: 1.02, duration: 60, easing: easing('standard'), useNativeDriver: true }),
-        Animated.timing(scale, { toValue: 1, duration: 60, easing: easing('standard'), useNativeDriver: true }),
+        Animated.timing(scale, { toValue: 1.02, duration: 60, easing: easing('standard'), useNativeDriver: NATIVE_DRIVER }),
+        Animated.timing(scale, { toValue: 1, duration: 60, easing: easing('standard'), useNativeDriver: NATIVE_DRIVER }),
       ]).start(() => then());
     },
     [reduced, scale],
@@ -107,7 +111,7 @@ export function ScreenTransition({ children }: { children: ReactNode }) {
       }
       progress.setValue(0);
       // A screen settles with the iOS-like push spring (a slight overshoot-free settle) rather than a timed curve.
-      const run = Animated.spring(progress, { toValue: 1, ...motion.springs.push, overshootClamping: true, useNativeDriver: true });
+      const run = Animated.spring(progress, { toValue: 1, ...motion.springs.push, overshootClamping: true, useNativeDriver: NATIVE_DRIVER });
       run.start();
       return () => run.stop();
     }, [active, progress]),
@@ -141,7 +145,7 @@ export function FocusFade({ children }: { children: ReactNode }) {
         return;
       }
       opacity.setValue(0);
-      const run = Animated.timing(opacity, { toValue: 1, duration: durationFor('base', false), easing: easing('enter'), useNativeDriver: true });
+      const run = Animated.timing(opacity, { toValue: 1, duration: durationFor('base', false), easing: easing('enter'), useNativeDriver: NATIVE_DRIVER });
       run.start();
       return () => run.stop();
     }, [reduced, opacity]),
@@ -163,6 +167,7 @@ export function useFeedback() {
   const reduced = useReducedMotion();
   return useCallback(
     (event: FeedbackEvent) => {
+      if (!readToggles().haptics) return;
       const h = hapticFor(event, Platform.OS, reduced);
       if (!h) return;
       const NOTE = { success: Haptics.NotificationFeedbackType.Success, warning: Haptics.NotificationFeedbackType.Warning, error: Haptics.NotificationFeedbackType.Error };
@@ -188,7 +193,7 @@ export function usePressSpring(scaleTo: number = motion.pressScale) {
   const to = useCallback(
     (value: number) => {
       if (reduced) return;
-      Animated.spring(scale, { toValue: value, stiffness: motion.spring.stiffness, damping: motion.spring.damping, mass: motion.spring.mass, useNativeDriver: true }).start();
+      Animated.spring(scale, { toValue: value, stiffness: motion.spring.stiffness, damping: motion.spring.damping, mass: motion.spring.mass, useNativeDriver: NATIVE_DRIVER }).start();
     },
     [reduced, scale],
   );
@@ -284,7 +289,7 @@ export function PopIn({ active, children, style }: { active: boolean; children: 
   const scale = useRef(new Animated.Value(play ? 0.85 : 1)).current;
   useEffect(() => {
     if (!play) return;
-    const run = Animated.spring(scale, { toValue: 1, stiffness: 260, damping: 12, mass: 1, useNativeDriver: true });
+    const run = Animated.spring(scale, { toValue: 1, stiffness: 260, damping: 12, mass: 1, useNativeDriver: NATIVE_DRIVER });
     run.start();
     return () => run.stop();
   }, [play, scale]);
@@ -318,7 +323,7 @@ export function useChunkyPress(depth: number) {
       setPressed(down);
       const { offset } = chunkyPress(down, reduced, depth);
       if (reduced) y.setValue(offset);
-      else Animated.timing(y, { toValue: offset, duration: motion.press, easing: easing('standard'), useNativeDriver: true }).start();
+      else Animated.timing(y, { toValue: offset, duration: motion.press, easing: easing('standard'), useNativeDriver: NATIVE_DRIVER }).start();
     },
     [reduced, depth, y],
   );

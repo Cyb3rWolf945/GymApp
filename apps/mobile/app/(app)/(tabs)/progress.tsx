@@ -1,25 +1,24 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { useRouter } from 'expo-router';
-import { View } from 'react-native';
+import { Pressable, View } from 'react-native';
 import {
-  HEAT_INTENSITY, HEAT_LEVEL_LABELS, type MapView, type MuscleId, type MuscleSet, type SetRecord, type WeightPoint,
-  developmentScores, e1rmTrend, muscleLabel, muscleStats, muscleView, parseWeightKg, formatVolumeKg, periodTotals, personalRecords, trendChange, trendLifts, weeklyVolumes, weightTrend,
+  HEAT_INTENSITY, HEAT_LEVEL_LABELS, type MapView, type MuscleId, type MuscleSet, type PartialAnswers, type SetRecord, type WeightPoint,
+  dateKey, developmentScores, e1rmTrend, muscleLabel, muscleStats, muscleView, parseWeightKg, formatVolumeKg, periodTotals, personalRecords, streakDays, trainingWeekdays, trendChange, trendLifts, weeklyVolumes, weightTrend, weekdayOf,
 } from '@gymapp/shared';
 import { useFocusEffect } from 'expo-router';
 import { useAuth } from '../../../src/auth/AuthProvider';
 import { fetchProfileAnswers } from '../../../src/profile/api';
 import { FocusFade } from '../../../src/motion';
 import { en } from '../../../src/copy/en';
-import { fetchSets, fetchWeights, logWeight } from '../../../src/progress/api';
-import { BodyHero } from '../../../src/progress/BodyHero';
+import { fetchFinishedSessions, fetchSets, fetchWeights, logWeight } from '../../../src/progress/api';
 import { heatPaint } from '../../../src/progress/heat';
 import { MuscleSheet } from '../../../src/progress/MuscleSheet';
 import { VolumeChart } from '../../../src/progress/VolumeChart';
 import { Reveal, useFirstVisit } from '../../../src/motion';
 import { supabase } from '../../../src/supabase';
-import { useTheme } from '../../../src/theme';
+import { fonts, solidShadow, useTheme } from '../../../src/theme';
 import { useWorkout } from '../../../src/workout/WorkoutProvider';
-import { Button, Card, Chip, EmptyState, LineChart, ListItem, ResponsiveGrid, PageHeader, Screen, ScreenSkeleton, SegmentedControl, StatGrid, Text, TextField, useToast } from '../../../src/ui';
+import { BodyFig, Button, Card, Chip, EmptyState, Icon, LineChart, ListItem, ResponsiveGrid, PageHeader, Screen, ScreenSkeleton, SegmentedControl, StatGrid, Text, TextField, useToast } from '../../../src/ui';
 
 const t = en.home;
 const p = t.progress;
@@ -44,21 +43,14 @@ function ProgressTab() {
   const { colors, radius, spacing } = useTheme();
   const toast = useToast();
   const { pending } = useWorkout();
+  const [showWeightInput, setShowWeightInput] = useState(false);
+  const [weightRange, setWeightRange] = useState<'1M' | '3M' | '1Y'>('3M');
+  const [answers, setAnswers] = useState<PartialAnswers | null>(null);
+  const [finishedSessions, setFinishedSessions] = useState<{ id: string; startedAt: string; finishedAt: string | null }[]>([]);
   const [rows, setRows] = useState<Row[] | null>(null);
   const [weights, setWeights] = useState<WeightPoint[]>([]);
   const [sets, setSets] = useState<{ records: SetRecord[]; muscleSets: MuscleSet[] }>({ records: [], muscleSets: [] });
   const [failed, setFailed] = useState(false);
-  // The goal weight from the profile, drawn as a dashed line on the weight chart (none until there is one).
-  const [goalKg, setGoalKg] = useState<number | null>(null);
-  useEffect(() => {
-    if (!user) return;
-    let live = true;
-    void fetchProfileAnswers(user.id).then((a) => live && setGoalKg(typeof a?.targetWeightKg === 'number' && a.targetWeightKg > 0 ? a.targetWeightKg : null));
-    return () => {
-      live = false;
-    };
-  }, [user]);
-
   const [weightText, setWeightText] = useState('');
   const [weightError, setWeightError] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
@@ -77,10 +69,12 @@ function ProgressTab() {
   const load = useCallback(async () => {
     if (!user) return;
     try {
-      const [w, s, sessions] = await Promise.all([
+      const [w, s, sessions, finished, profileAnswers] = await Promise.all([
         fetchWeights(user.id),
         fetchSets(user.id),
         supabase.from('workout_sessions').select('id,day_name,started_at').eq('user_id', user.id).not('finished_at', 'is', null).gte('started_at', new Date(Date.now() - 71 * 86_400_000).toISOString()).order('started_at', { ascending: false }).limit(200),
+        fetchFinishedSessions(user.id),
+        fetchProfileAnswers(user.id),
       ]);
       const list = (sessions.data ?? []) as { id: string; day_name: string | null; started_at: string }[];
       const { data: logs } = list.length ? await supabase.from('set_logs').select('session_id,weight_kg,reps').eq('is_warmup', false).in('session_id', list.map((x) => x.id)) : { data: [] };
@@ -93,6 +87,8 @@ function ProgressTab() {
       }
       setWeights(w);
       setSets(s);
+      setFinishedSessions(finished);
+      setAnswers(profileAnswers);
       setRows(
         list.map((x) => ({
           id: x.id,
@@ -117,6 +113,59 @@ function ProgressTab() {
 
   const trend = useMemo(() => weightTrend(weights), [weights]);
   const change = trendChange(trend);
+  const now = useMemo(() => new Date(), []);
+  const schedule = useMemo(() => trainingWeekdays(answers?.daysPerWeek ?? 3, answers?.preferredDays ?? []), [answers]);
+  const scheduleOn = useCallback(() => schedule, [schedule]);
+  const finishedAt = useMemo(() => finishedSessions.flatMap((s) => (s.finishedAt ? [s.finishedAt] : [])), [finishedSessions]);
+  const doneByDate = useMemo(() => new Set(finishedAt.map((f) => dateKey(new Date(f)))), [finishedAt]);
+  const currentStreak = useMemo(() => streakDays(finishedAt, scheduleOn, now), [finishedAt, scheduleOn, now]);
+  const bestStreak = useMemo(() => {
+    let best = 0;
+    for (const key of doneByDate) best = Math.max(best, streakDays(finishedAt, scheduleOn, new Date(`${key}T12:00:00`)));
+    return best;
+  }, [doneByDate, finishedAt, scheduleOn]);
+  const latestMissed = useMemo(() => {
+    if (!finishedAt.length || currentStreak > 0) return null;
+    for (let i = 1; i <= 90; i++) {
+      const d = new Date(now.getFullYear(), now.getMonth(), now.getDate() - i, 12);
+      if (schedule.includes(weekdayOf(d)) && !doneByDate.has(dateKey(d))) return d;
+    }
+    return null;
+  }, [currentStreak, doneByDate, finishedAt.length, now, schedule]);
+  const lostDays = latestMissed ? streakDays(finishedAt, scheduleOn, new Date(latestMissed.getFullYear(), latestMissed.getMonth(), latestMissed.getDate() - 1, 12)) : 0;
+  const monthName = now.toLocaleDateString('en-US', { month: 'long' });
+  const calendar = useMemo(() => {
+    const year = now.getFullYear();
+    const month = now.getMonth();
+    const offset = (new Date(year, month, 1).getDay() + 6) % 7;
+    const days = new Date(year, month + 1, 0).getDate();
+    const count = Math.ceil((offset + days) / 7) * 7;
+    const todayKey = dateKey(now);
+    const firstDoneKey = doneByDate.size ? [...doneByDate].sort()[0]! : null;
+    const hasHistory = doneByDate.size > 0;
+    return Array.from({ length: count }, (_, i) => {
+      const date = new Date(year, month, 1 - offset + i, 12);
+      const key = dateKey(date);
+      const inMonth = date.getMonth() === month;
+      const done = doneByDate.has(key);
+      const today = key === todayKey;
+      const plannedDay = schedule.includes(weekdayOf(date));
+      const missed = inMonth && !done && !today && plannedDay && hasHistory && firstDoneKey !== null && key >= firstDoneKey && key < todayKey;
+      const plan = inMonth && !done && !today && !missed && plannedDay && key > todayKey;
+      const state = !inMonth ? 'out' : done ? 'done' : missed ? 'missed' : today ? 'today' : plan ? 'plan' : 'rest';
+      return { key, day: date.getDate(), state } as const;
+    });
+  }, [doneByDate, now, schedule]);
+  const monthDone = calendar.filter((c) => c.state === 'done').length;
+  const monthMissed = calendar.filter((c) => c.state === 'missed').length;
+  const latestWeight = weights.length ? weights[weights.length - 1]!.kg : null;
+  const goalKg = typeof answers?.targetWeightKg === 'number' && answers.targetWeightKg > 0 ? answers.targetWeightKg : null;
+  const rangeDays = weightRange === '1M' ? 30 : weightRange === '3M' ? 90 : 365;
+  const weightSeries = useMemo(() => {
+    const cutoff = dateKey(new Date(now.getFullYear(), now.getMonth(), now.getDate() - rangeDays, 12));
+    return weightTrend(weights.filter((w) => w.date >= cutoff));
+  }, [now, rangeDays, weights]);
+  const rangeChange = trendChange(weightSeries);
   const prs = useMemo(() => personalRecords(sets.records), [sets.records]);
   const lifts = useMemo(() => trendLifts(sets.records), [sets.records]);
   const activeLift = lift ?? lifts[0]?.slug ?? null;
@@ -125,7 +174,7 @@ function ProgressTab() {
   const weeks = useMemo(() => weeklyVolumes(rows ?? [], new Date()), [rows]);
   const hasVolume = weeks.some((w) => w.volume > 0);
   const development = useMemo(() => developmentScores(sets.muscleSets, sets.records), [sets.muscleSets, sets.records]);
-  const developmentBefore = useMemo(() => developmentScores(sets.muscleSets, sets.records, new Date(Date.now() - 28 * 86_400_000)), [sets.muscleSets, sets.records]);
+  const strongest = development.top[0] ? muscleLabel(development.top[0]) : null;
   const stats = useMemo(() => muscleStats(sets.muscleSets, new Date(), period), [sets.muscleSets, period]);
   const trained = [...stats.values()].filter((s) => s.sets > 0).sort((a, b) => b.sets - a.sets);
 
@@ -152,6 +201,12 @@ function ProgressTab() {
   };
 
   const empty = rows !== null && rows.length === 0 && weights.length === 0 && sets.records.length === 0 && !failed;
+  const streakTitle = currentStreak > 0 ? p.streak.activeTitle(currentStreak) : latestMissed ? p.streak.endedTitle : p.streak.noneTitle;
+  const lostLabel = latestMissed ? latestMissed.toLocaleDateString('en-US', { weekday: 'short', day: 'numeric' }) : '';
+  const streakSub = currentStreak > 0 ? p.streak.activeSub(bestStreak) : latestMissed ? p.streak.endedSub(lostDays, lostLabel, bestStreak) : p.streak.noneSub;
+  const bodyMeta = latestWeight !== null && strongest ? p.bodyCard.meta(latestWeight, strongest) : latestWeight !== null ? `${latestWeight.toFixed(1)} kg` : strongest ?? p.bodyCard.empty;
+  const weightAvg = weightSeries.length ? weightSeries[weightSeries.length - 1]!.avg : null;
+  const calendarRows = Array.from({ length: calendar.length / 7 }, (_, w) => calendar.slice(w * 7, w * 7 + 7));
 
   return (
     <Screen variant="dashboard" style={{ flexGrow: 1 }} onRefresh={load}>
@@ -165,10 +220,144 @@ function ProgressTab() {
           </View>
         ) : null}
 
-        {rows !== null && !failed ? (
-          <Reveal first={first} index={0}>
-            <BodyHero muscleSets={sets.muscleSets} development={development} before={developmentBefore} selected={selected} onSelect={selectMuscle} weightKg={weights[weights.length - 1]?.kg ?? null} />
-          </Reveal>
+        {rows !== null && !failed && !empty ? (
+          <>
+            <Reveal first={first} index={0}>
+              <View testID="streak-card" style={[{ backgroundColor: colors.coral, borderRadius: 28, padding: 14, gap: 10 }, solidShadow(colors.coralDeep, 6)]}>
+                <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
+                  <Icon name="flame" size={40} color={colors.onAccent} />
+                  <View style={{ flex: 1 }}>
+                    <Text style={{ fontSize: 24, lineHeight: 27, fontFamily: fonts.title, color: colors.onAccent }}>{streakTitle}</Text>
+                    <Text style={{ fontSize: 13, lineHeight: 18, fontFamily: fonts.label, color: colors.onAccent, opacity: 0.78 }}>{streakSub}</Text>
+                  </View>
+                  <View style={{ paddingVertical: 6, paddingHorizontal: 10, borderRadius: 12, backgroundColor: colors.card }}>
+                    <Text style={{ fontSize: 13, fontFamily: fonts.title, color: colors.ink }}>{monthName}</Text>
+                  </View>
+                </View>
+                <View style={{ backgroundColor: colors.card, borderRadius: 20, padding: 10, gap: 6 }}>
+                  <View style={{ flexDirection: 'row', gap: 5 }}>
+                    {['M', 'T', 'W', 'T', 'F', 'S', 'S'].map((d, i) => (
+                      <Text key={`${d}-${i}`} style={{ flex: 1, textAlign: 'center', fontSize: 11, fontFamily: fonts.title, color: colors.muted }}>{d}</Text>
+                    ))}
+                  </View>
+                  <View accessibilityRole="image" accessibilityLabel={p.streak.calendarLabel(monthName, monthDone, monthMissed)} style={{ gap: 5 }}>
+                    {calendarRows.map((week, wi) => (
+                      <View key={wi} style={{ flexDirection: 'row', gap: 5 }}>
+                        {week.map((cell) => {
+                          const look =
+                            cell.state === 'done' ? { bg: colors.violet, fg: colors.onViolet, border: 0, borderColor: 'transparent' }
+                              : cell.state === 'missed' ? { bg: colors.onAccent, fg: colors.missed.stripe, border: 0, borderColor: 'transparent' }
+                                : cell.state === 'today' ? { bg: colors.lime, fg: colors.onAccent, border: 0, borderColor: 'transparent' }
+                                  : cell.state === 'plan' ? { bg: 'transparent', fg: colors.violetText, border: 2, borderColor: colors.violetShadow }
+                                    : cell.state === 'out' ? { bg: 'transparent', fg: colors.tertiaryLabel, border: 0, borderColor: 'transparent' }
+                                      : { bg: 'transparent', fg: colors.muted, border: 0, borderColor: 'transparent' };
+                          return (
+                            <View key={cell.key} style={{ flex: 1, aspectRatio: 1, borderRadius: 999, alignItems: 'center', justifyContent: 'center', backgroundColor: look.bg, borderWidth: look.border, borderColor: look.borderColor }}>
+                              {cell.state === 'missed' ? (
+                                <View pointerEvents="none" style={{ position: 'absolute' }}>
+                                  <Icon name="close" size={18} color={colors.missed.stripe} />
+                                </View>
+                              ) : null}
+                              <Text style={{ fontSize: 13, fontFamily: fonts.title, color: look.fg, textDecorationLine: cell.state === 'missed' ? 'line-through' : 'none' }}>{cell.day}</Text>
+                            </View>
+                          );
+                        })}
+                      </View>
+                    ))}
+                  </View>
+                  <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8, paddingTop: 2 }}>
+                    {([
+                      ['done', p.streak.legend.done, colors.violet],
+                      ['missed', p.streak.legend.missed, colors.onAccent],
+                      ['plan', p.streak.legend.planned, 'transparent'],
+                      ['today', p.streak.legend.today, colors.lime],
+                    ] as const).map(([key, label, fill]) => (
+                      <View key={key} style={{ flexDirection: 'row', alignItems: 'center', gap: 4 }}>
+                        <View style={{ width: 10, height: 10, borderRadius: 5, backgroundColor: fill, borderWidth: key === 'plan' ? 2 : 0, borderColor: colors.violetShadow }} />
+                        <Text style={{ fontSize: 11, fontFamily: fonts.label, color: colors.muted }}>{label}</Text>
+                      </View>
+                    ))}
+                  </View>
+                </View>
+              </View>
+            </Reveal>
+
+            <Reveal first={first} index={1}>
+              <Pressable
+                testID="body-card"
+                accessibilityRole="button"
+                accessibilityLabel={p.bodyCard.action}
+                onPress={() => router.push('/body' as never)}
+                style={[{ flexDirection: 'row', alignItems: 'center', gap: 14, backgroundColor: colors.violet, borderRadius: 24, paddingVertical: 12, paddingHorizontal: 14 }, solidShadow(colors.violetDeep, 5)]}
+              >
+                <View style={{ width: 40, height: 80, flexShrink: 0, marginVertical: -6 }}>
+                  <BodyFig kg={latestWeight ?? 78} sex={answers?.sex} tone="white" heat="push" width={40} height={80} />
+                </View>
+                <View style={{ flex: 1, gap: 2 }}>
+                  <Text style={{ fontSize: 18, lineHeight: 23, fontFamily: fonts.title, color: colors.onViolet }}>{p.bodyCard.title}</Text>
+                  <Text numberOfLines={1} style={{ fontSize: 13, lineHeight: 18, fontFamily: fonts.label, color: colors.onViolet, opacity: 0.85 }}>{bodyMeta}</Text>
+                </View>
+                <Icon name="chevron-forward" size={22} color={colors.onViolet} />
+              </Pressable>
+            </Reveal>
+
+            <Reveal first={first} index={2}>
+              <Card style={{ gap: 6 }}>
+                <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: spacing.sm }}>
+                  <Pressable accessibilityRole="button" accessibilityLabel={p.logWeight} onPress={() => setShowWeightInput((v) => !v)} style={{ flex: 1 }}>
+                    <Text style={{ fontSize: 12, lineHeight: 16, fontFamily: fonts.label, color: colors.muted }}>{p.weightTitle}</Text>
+                    {weightAvg !== null ? (
+                      <View style={{ flexDirection: 'row', alignItems: 'baseline', gap: 6 }}>
+                        <Text style={{ fontSize: 24, lineHeight: 27, fontFamily: fonts.title, color: colors.ink }}>{`${weightAvg.toFixed(1)} kg`}</Text>
+                        {rangeChange !== null ? <Text style={{ fontSize: 14, fontFamily: fonts.label, color: rangeChange > 0 ? colors.coral : colors.teal }}>{p.weightDelta(rangeChange)}</Text> : null}
+                      </View>
+                    ) : null}
+                  </Pressable>
+                  <View accessibilityRole="radiogroup" accessibilityLabel={p.weightRangeLabel} style={{ flexDirection: 'row', backgroundColor: colors.violetTint, borderRadius: 14, padding: 3 }}>
+                    {(['1M', '3M', '1Y'] as const).map((r) => {
+                      const on = weightRange === r;
+                      return (
+                        <Pressable
+                          key={r}
+                          accessibilityRole="radio"
+                          accessibilityLabel={p.weightRanges[r]}
+                          accessibilityState={{ checked: on }}
+                          aria-checked={on}
+                          onPress={() => setWeightRange(r)}
+                          style={{ height: 36, minWidth: 44, paddingHorizontal: 8, borderRadius: 11, alignItems: 'center', justifyContent: 'center', backgroundColor: on ? colors.ink : 'transparent' }}
+                        >
+                          <Text style={{ fontSize: 13, fontFamily: fonts.title, color: on ? colors.onSpotlight : colors.muted }}>{p.weightRanges[r]}</Text>
+                        </Pressable>
+                      );
+                    })}
+                  </View>
+                </View>
+                {weightSeries.length === 0 ? (
+                  <Text tone="muted">{p.weightEmpty}</Text>
+                ) : (
+                  <LineChart values={weightSeries.map((x) => x.avg)} dots={weightSeries.map((x) => x.kg)} label={p.weightChart(weightSeries.length)} reference={goalKg ? { value: goalKg, label: p.goalLabel(goalKg) } : null} color={colors.violet} height={70} guides={false} />
+                )}
+                {showWeightInput ? (
+                  <View style={{ gap: spacing.sm }}>
+                    <View style={{ flexDirection: 'row', gap: spacing.sm, alignItems: 'center' }}>
+                      <TextField
+                        value={weightText}
+                        onChangeText={setWeightText}
+                        placeholder={p.weightPlaceholder}
+                        keyboardType="decimal-pad"
+                        accessibilityLabel={p.weightPlaceholder}
+                        style={{ flex: 1, minHeight: 48, minWidth: 0 }}
+                      />
+                      <View style={{ flexShrink: 0 }}>
+                        <Button label={p.logWeight} loading={saving} disabled={weightKg === null} onPress={() => void saveWeight()} />
+                      </View>
+                    </View>
+                    {weightError ? <Text tone="danger" accessibilityRole="alert">{weightError}</Text> : null}
+                  </View>
+                ) : null}
+              </Card>
+            </Reveal>
+          </>
         ) : null}
 
         {rows !== null && !failed ? (
@@ -184,36 +373,6 @@ function ProgressTab() {
         ) : null}
 
         <ResponsiveGrid gap={spacing.xl} columns={{ expanded: 2 }}>
-        {rows !== null && !failed ? (
-          <Reveal first={first} index={0}>
-          <Card style={{ gap: spacing.sm }}>
-            <Text variant="heading">{p.weightTitle}</Text>
-            {trend.length === 0 ? (
-              <Text tone="muted">{p.weightEmpty}</Text>
-            ) : (
-              <>
-                <Text tone="muted">{p.weightNow(trend[trend.length - 1].avg)}</Text>
-                {change !== null ? <Text variant="small" tone="muted">{p.weightChange(change)}</Text> : null}
-                <LineChart values={trend.map((x) => x.avg)} dots={trend.map((x) => x.kg)} label={p.weightChart(trend.length)} reference={goalKg ? { value: goalKg, label: p.goalLabel(goalKg) } : null} />
-              </>
-            )}
-            <View style={{ flexDirection: 'row', gap: spacing.sm, alignItems: 'center' }}>
-              <TextField
-                value={weightText}
-                onChangeText={setWeightText}
-                placeholder={p.weightPlaceholder}
-                keyboardType="decimal-pad"
-                accessibilityLabel={p.weightPlaceholder}
-                style={{ flex: 1, minHeight: 48, minWidth: 0 }}
-              />
-              <View style={{ flexShrink: 0 }}>
-                <Button label={p.logWeight} loading={saving} disabled={weightKg === null} onPress={() => void saveWeight()} />
-              </View>
-            </View>
-            {weightError ? <Text tone="danger" accessibilityRole="alert">{weightError}</Text> : null}
-          </Card>
-          </Reveal>
-        ) : null}
 
         {rows !== null && !failed ? (
           <Reveal first={first} index={1}>

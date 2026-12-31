@@ -1,6 +1,7 @@
 import type { PGlite } from '@electric-sql/pglite';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { applySeed, createDb } from '../db/harness';
+import { expandEquipment } from '../catalog/index';
 import {
   AiCallError,
   MODEL_PROFILES,
@@ -17,7 +18,6 @@ import {
   buildPlanInputs,
   estimateSessionMinutes,
   missingProfileFields,
-  expandEquipment,
   nutritionTemplate,
   runPipeline,
   validateNutrition,

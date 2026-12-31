@@ -6,16 +6,15 @@ test('landing → quiz → account → plan generated → preview → paywall �
   const backend = await start(page);
 
   // Landing, arriving from an ad.
-  await page.goto('/?utm_source=meta&utm_medium=paid&utm_campaign=e2e');
-  await expect(shown(page, en.landing.hero)).toBeVisible();
+  await page.goto('/landing?utm_source=meta&utm_medium=paid&utm_campaign=e2e');
+  const o = en.onboarding;
+  await expect(button(page, o.steps.welcome.cta)).toBeVisible();
   await expect.poll(() => backend.writesTo('/track-event').filter((w) => (w.body as { name?: string })?.name === 'landing_view').length).toBe(1); // counted once, with the UTM tags
   expect((backend.writesTo('/track-event')[0].body as { props: Record<string, string> }).props).toMatchObject({ utm_source: 'meta', utm_campaign: 'e2e' });
   // Tracking consent: reject, so nothing is sent to Meta.
   await expect(shown(page, en.tracking.title)).toBeVisible();
   await button(page, en.tracking.reject).click();
   await expect(page.getByText(en.tracking.title)).toBeHidden();
-  await button(page, en.landing.cta).click();
-
   await completeQuiz(page);
   await signUpWithPassword(page);
   // The modal moves to step 2 (plans) in place; this journey looks at its plan first.

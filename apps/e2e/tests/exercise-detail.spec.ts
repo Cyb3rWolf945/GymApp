@@ -7,8 +7,9 @@ const x = en.exercise;
 const openTab = (page: import('@playwright/test').Page, name: string) => page.getByRole('tab', { name, exact: true }).filter({ visible: true }).first().click();
 
 const openFromPlan = async (page: import('@playwright/test').Page, name: RegExp) => {
-  // A fresh load: tabs visited earlier stay mounted behind the current one, with rows of the same name.
-  await page.goto('/plan');
+  // The Plan tab is a week agenda now; the exercises are under Today's "See exercises" list.
+  await page.goto('/');
+  await button(page, en.home.showExercises).filter({ visible: true }).first().click();
   await page.getByRole('button', { name }).filter({ visible: true }).first().click();
 };
 
@@ -38,7 +39,7 @@ test('exercise screen: steps, muscles, and your own history', async ({ page }) =
   await expect(page.getByRole('img', { name: /Line chart of your estimated one-rep max for Barbell bench press over 3 workouts/ })).toBeVisible();
   await expect(shown(page, x.sessionLine(75, 10))).toBeVisible();
 
-  expect(backend.functionCalls).toEqual([]);
+  expect(backend.functionCalls.filter((c) => c !== 'track-event')).toEqual([]);
 });
 
 test('exercise screen: nothing breaks without steps, media or history', async ({ page }) => {
@@ -60,7 +61,7 @@ test('exercise screen: nothing breaks without steps, media or history', async ({
   await expect(shown(page, x.missing)).toBeVisible();
 });
 
-test('"Swap exercise" on the exercise screen records the swap without any AI call, then goes back to the plan', async ({ page }) => {
+test('"Swap exercise" on the exercise screen records the swap without any AI call, then goes back', async ({ page }) => {
   const backend = await signedInWithPlan(page);
   backend.state.rpc = { swap_candidates: [{ slug: 'dumbbell-bench-press', name: 'Dumbbell bench press', equipment: 'dumbbells', level: 'beginner' }] };
 
@@ -71,8 +72,8 @@ test('"Swap exercise" on the exercise screen records the swap without any AI cal
   await expect.poll(() => backend.writesTo('/plan_swaps').length).toBeGreaterThan(0);
   const body = backend.writesTo('/plan_swaps').at(-1)!.body as { from_slug: string; to_slug: string; day_index: number };
   expect(body).toMatchObject({ from_slug: 'barbell-bench-press', to_slug: 'dumbbell-bench-press', day_index: 0 });
-  expect(backend.functionCalls).toEqual([]);
-  await expect(page).toHaveURL(/\/plan/);
+  expect(backend.functionCalls.filter((c) => c !== 'track-event')).toEqual([]);
+  await expect(page).toHaveURL(/\/$/);
 });
 
 test('it opens from Today, from Personal records, and from the workout without losing the set in progress', async ({ page }) => {
@@ -99,13 +100,12 @@ test('it opens from Today, from Personal records, and from the workout without l
   await logSetButton(page).click();
   const skip = button(page, en.workout.skipRest);
   if (await skip.isVisible().catch(() => false)) await skip.click();
-  const line = page.getByText(/^Set 2 of 3/).filter({ visible: true }).first();
-  await expect(line).toBeVisible();
+  await expect(logSetButton(page)).toBeVisible();
   await button(page, en.workout.info).click();
   await expect(page).toHaveURL(/\/exercise\/barbell-bench-press/);
   await page.getByTestId('nav-back').filter({ visible: true }).first().click();
   await expect(page).toHaveURL(/\/workout/);
-  await expect(line).toBeVisible();
+  await expect(logSetButton(page)).toBeVisible();
   expect(backend.writesTo('/workout_sessions').every((w) => !(w.body as { finished_at?: string | null }).finished_at)).toBe(true);
 });
 
@@ -142,9 +142,8 @@ test('with reduced motion the demo stays still, and Start sets opens the workout
 });
 
 test('change the sets and reps of an exercise: Plan and the exercise screen show it, Undo puts it back', async ({ page }) => {
-  const backend = await signedInWithPlan(page, { fixedTime: false }); // toasts animate with the real clock
-  await page.goto('/plan');
-  await page.getByRole('button', { name: /Barbell bench press/ }).filter({ visible: true }).first().click();
+  const backend = await signedInWithPlan(page);
+  await openFromPlan(page, /Barbell bench press/);
   await expect(page).toHaveURL(/\/exercise\/barbell-bench-press/);
   const card = page.getByTestId('edit-sets-reps').filter({ visible: true });
   await expect(card).toBeVisible();
@@ -161,8 +160,9 @@ test('change the sets and reps of an exercise: Plan and the exercise screen show
   expect(Number(sent.reps_min)).toBeLessThan(Number(sent.reps_max));
   expect(backend.state.exerciseEdits).toHaveLength(1);
 
-  // The plan now shows the new numbers, and Undo removes the edit.
-  await page.goto('/plan');
+  // Today's exercise list now shows the new numbers, and Undo removes the edit.
+  await page.goto('/');
+  await button(page, en.home.showExercises).filter({ visible: true }).first().click();
   await expect(page.getByText(/^4 × /).filter({ visible: true }).first()).toBeVisible();
   await page.getByRole('button', { name: /Barbell bench press/ }).filter({ visible: true }).first().click();
   await card.getByRole('button', { name: `Increase ${x.edit.sets}` }).click();

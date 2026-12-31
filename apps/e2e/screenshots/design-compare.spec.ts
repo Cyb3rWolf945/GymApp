@@ -3,6 +3,7 @@ import { join, resolve } from 'node:path';
 import { type Page, test } from '@playwright/test';
 import { button, completeQuiz, logSetButton, signedInWithPlan, start } from '../support/app';
 import { en } from '../../mobile/src/copy/en';
+import type { Backend } from '../support/fake-backend';
 
 // Design consistency check: each app screen next to its mockup in docs/design/playful/screens/each/, plus a
 // difference score (0 = identical, 100 = nothing alike). Not part of the E2E suite. Run it from apps/e2e:
@@ -14,7 +15,7 @@ const MOCKUPS = resolve(__dirname, '../../../docs/design/playful/screens/each');
 const ONLY = process.env.SCREENS?.split(',').map((s) => s.trim()); // e.g. SCREENS=Main,Workout
 
 type Setup = (page: Page) => Promise<void>;
-interface Screen { name: string; path: string; signedIn: boolean; dark?: boolean; elite?: boolean; then?: Setup }
+interface Screen { name: string; path: string; signedIn: boolean; dark?: boolean; elite?: boolean; fixedTime?: boolean; seed?: (backend: Backend) => void; then?: Setup }
 
 const tapLog: Setup = async (page) => {
   // The raised Log button in the tab bar (labelled "Quick log"), not the "Log a meal" tiles.
@@ -73,7 +74,7 @@ export const SCREENS: Screen[] = [
   { name: 'Recipe', path: '/recipe/oats-and-berries', signedIn: true },
   { name: 'Shopping', path: '/shopping', signedIn: true },
   { name: 'Scan', path: '/food', signedIn: true, then: scanResult },
-  { name: 'Progress', path: '/progress', signedIn: true },
+  { name: 'Progress', path: '/progress', signedIn: true, fixedTime: false, seed: (backend) => { backend.state.history = new Date(); } },
   { name: 'Profile', path: '/profile', signedIn: true },
   { name: 'Community', path: '/community', signedIn: true },
   { name: 'Settings', path: '/settings', signedIn: true },
@@ -139,8 +140,9 @@ test('app screens next to the mockups', async ({ browser }) => {
         localStorage.setItem('fuelift.tracking_choice', 'rejected');
       }, !!s.dark);
       if (s.signedIn) {
-        const backend = await signedInWithPlan(page);
+        const backend = await signedInWithPlan(page, { fixedTime: s.fixedTime ?? true });
         if (s.elite) backend.state.tier = 'elite';
+        s.seed?.(backend);
       }
       else await start(page);
       await page.goto(s.path);

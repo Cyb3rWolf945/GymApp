@@ -1,5 +1,4 @@
-import { expandEquipment } from '../ai/generate.ts';
-import type { Equipment } from './catalog.ts';
+import { expandEquipment, type Equipment } from './catalog.ts';
 
 /**
  * How many exercises of the seeded library (supabase/seed/01_exercises.sql) need each kind of equipment. The quiz runs before

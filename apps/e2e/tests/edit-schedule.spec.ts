@@ -12,7 +12,7 @@ test('move Monday\'s workout to Tuesday: Plan shows it, and Today on Tuesday sho
   const first = page.getByTestId('schedule-day-0').filter({ visible: true });
   await first.getByRole('checkbox', { name: s.short.tue }).click();
   await expect(page.getByText(s.done).first()).toBeVisible();
-  await expect(page.getByText('Tuesday', { exact: true }).filter({ visible: true }).first()).toBeVisible(); // the plan card now says Tuesday
+  await expect(page.getByTestId('plan-row-tue').filter({ visible: true }).getByText('Upper body')).toBeVisible(); // Tuesday's row now has the workout
   const onboarding = () => (backend.state as { profile?: { onboarding?: { workoutSchedule?: string[]; preferredDays?: string[] } } }).profile?.onboarding;
   await expect.poll(() => onboarding()?.workoutSchedule).toEqual(['tue', 'thu']);
   expect(onboarding()?.preferredDays).toEqual(['tue', 'thu']);

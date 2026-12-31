@@ -31,13 +31,16 @@ export default function TabsLayout() {
   const { colors, radius, spacing, minTapTarget } = useTheme();
   const bp = useBreakpoint();
   const side = bp !== 'compact';
-  const tour = TAB_TOURS[usePathname().replace(/\/$/, '') || '/'];
+  const pathname = usePathname().replace(/\/$/, '') || '/';
+  const tour = TAB_TOURS[pathname];
+  // Settings is a full-screen subpage on phones (the mockup has a back arrow, not the tab bar).
+  const hideBar = !side && pathname === '/settings';
   return (
     <PlanDataProvider>
       {tour ? <PageTour key={tour} page={tour} /> : null}
-      <TabBarInsetContext.Provider value={side ? 0 : TAB_BAR_INSET}>
+      <TabBarInsetContext.Provider value={side || hideBar ? 0 : TAB_BAR_INSET}>
       <Tabs
-        tabBar={side ? undefined : (props) => <TabBar {...props} icons={ICONS} />}
+        tabBar={side ? undefined : hideBar ? () => null : (props) => <TabBar {...props} icons={ICONS} />}
         screenOptions={{
           headerShown: false,
           // The scene behind each tab: the theme background, so the cross-fade between tabs never passes through another colour.

@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef } from 'react';
 import { Animated, Easing, View } from 'react-native';
-import { useReducedMotion } from '../motion';
+import { NATIVE_DRIVER, useReducedMotion } from '../motion';
 import { useTheme } from '../theme';
 
 const PIECES = 18;
@@ -24,7 +24,7 @@ export function Celebration() {
   );
   useEffect(() => {
     if (reduced) return;
-    const run = Animated.timing(t, { toValue: 1, duration: 1400, easing: Easing.out(Easing.cubic), useNativeDriver: true });
+    const run = Animated.timing(t, { toValue: 1, duration: 1400, easing: Easing.out(Easing.cubic), useNativeDriver: NATIVE_DRIVER });
     run.start();
     return () => run.stop();
   }, [reduced, t]);

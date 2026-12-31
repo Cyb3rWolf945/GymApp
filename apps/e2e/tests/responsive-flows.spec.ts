@@ -24,8 +24,9 @@ ownViewports();
 test.describe('responsive flows', () => {
   test('signed-out screens never scroll sideways, 320 to 1920 px', async ({ page }) => {
     test.slow(); // 28 and 42 page loads, each held on the splash for its minimum time
+    await page.addInitScript(() => localStorage.setItem('fuelift.tracking_choice', 'rejected'));
     await start(page);
-    await noSidewaysScroll(page, '/', () => expect(button(page, en.landing.cta)).toBeVisible());
+    await noSidewaysScroll(page, '/', () => expect(button(page, en.onboarding.steps.welcome.cta)).toBeVisible());
     await noSidewaysScroll(page, '/sign-in', () => expect(page.getByPlaceholder('you@example.com').or(page.getByRole('textbox')).first()).toBeVisible());
     await noSidewaysScroll(page, '/onboarding/goal', () => expect(button(page, en.common.continue)).toBeVisible());
     await noSidewaysScroll(page, '/legal/terms', () => expect(button(page, en.home.legal.back)).toBeVisible());
@@ -42,21 +43,17 @@ test.describe('responsive flows', () => {
     await noSidewaysScroll(page, '/preview', () => expect(shown(page, en.plan.preview.title)).toBeVisible());
   });
 
-  test('landing: the button is on screen without scrolling, and the page is two columns on desktop', async ({ page }) => {
+  test('home: the button is on screen without scrolling', async ({ page }) => {
+    await page.addInitScript(() => localStorage.setItem('fuelift.tracking_choice', 'rejected'));
     await start(page);
     for (const [width, height] of [[1440, 900], [375, 812]] as const) {
       await page.setViewportSize({ width, height });
       await page.goto('/');
-      const cta = button(page, en.landing.cta);
+      const cta = button(page, en.onboarding.steps.welcome.cta);
       await expect(cta).toBeVisible();
       const box = (await cta.boundingBox())!;
       expect(box.y + box.height, `${width}x${height}: CTA above the fold`).toBeLessThanOrEqual(height);
     }
-    await page.setViewportSize({ width: 1440, height: 900 });
-    await page.goto('/');
-    const cta = (await button(page, en.landing.cta).boundingBox())!;
-    const benefit = (await shown(page, en.landing.points[0].title).boundingBox())!;
-    expect(benefit.x, 'benefits sit to the right of the pitch').toBeGreaterThan(cta.x + cta.width);
   });
 
   test('onboarding and sign-in: a centred card on desktop, with the progress bar and buttons on screen', async ({ page }) => {

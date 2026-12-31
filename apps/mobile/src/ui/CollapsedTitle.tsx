@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { Animated } from 'react-native';
-import { durationFor, easing, useReducedMotion } from '../motion';
+import { NATIVE_DRIVER, durationFor, easing, useReducedMotion } from '../motion';
 import { Text } from './Text';
 
 /**
@@ -18,7 +18,7 @@ export function CollapsedTitle({ title, visible }: { title: string; visible: boo
       if (!visible) setShow(false);
       return;
     }
-    Animated.timing(opacity, { toValue: visible ? 1 : 0, duration: durationFor('fast', false), easing: easing('standard'), useNativeDriver: true }).start(({ finished }) => {
+    Animated.timing(opacity, { toValue: visible ? 1 : 0, duration: durationFor('fast', false), easing: easing('standard'), useNativeDriver: NATIVE_DRIVER }).start(({ finished }) => {
       if (finished && !visible) setShow(false);
     });
   }, [visible, reduced, opacity]);

@@ -1,6 +1,6 @@
 import { expect, test } from '@playwright/test';
 import { en } from '../../mobile/src/copy/en';
-import { button, signedInWithPlan } from '../support/app';
+import { button, signedInWithPlan, shown } from '../support/app';
 
 // QA/owner bug #192: "Swap meal" is a control next to the meal row, not inside it (a button in a button is invalid HTML on the web).
 const n = en.nutrition;
@@ -45,4 +45,14 @@ test('the touch target of Swap meal is at least 48 px, and the keyboard goes row
   await row.focus();
   await page.keyboard.press('Tab');
   await expect(action).toBeFocused();
+});
+
+test('a meal plan whose rationale is longer than the schema limit still opens', async ({ page }) => {
+  const backend = await signedInWithPlan(page);
+  const job = (backend.state.jobs as { kind: string; result: Record<string, unknown> }[]).find((j) => j.kind === 'nutrition_plan')!;
+  const plan = job.result.plan as Record<string, unknown>;
+  job.result = { ...job.result, plan: { ...plan, rationale: 'x'.repeat(1500) } };
+  await page.goto('/nutrition');
+  await expect(shown(page, en.nutrition.yourMeals)).toBeVisible();
+  await expect(button(page, n.swapMeal).filter({ visible: true }).first()).toBeVisible();
 });

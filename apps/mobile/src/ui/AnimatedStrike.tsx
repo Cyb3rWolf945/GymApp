@@ -1,6 +1,6 @@
 import { type ReactNode, useEffect, useRef } from 'react';
 import { Animated, View } from 'react-native';
-import { durationFor, easing, useReducedMotion } from '../motion';
+import { NATIVE_DRIVER, durationFor, easing, useReducedMotion } from '../motion';
 import { useTheme } from '../theme';
 
 /**
@@ -13,7 +13,7 @@ export function AnimatedStrike({ active, children }: { active: boolean; children
   const draw = useRef(new Animated.Value(active ? 1 : 0)).current;
   useEffect(() => {
     if (reduced) draw.setValue(active ? 1 : 0);
-    else Animated.timing(draw, { toValue: active ? 1 : 0, duration: durationFor('base', false), easing: easing('standard'), useNativeDriver: true }).start();
+    else Animated.timing(draw, { toValue: active ? 1 : 0, duration: durationFor('base', false), easing: easing('standard'), useNativeDriver: NATIVE_DRIVER }).start();
   }, [active, reduced, draw]);
   return (
     <View style={{ alignSelf: 'flex-start', maxWidth: '100%' }}>

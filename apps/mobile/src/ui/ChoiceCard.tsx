@@ -1,6 +1,6 @@
 import { useEffect, useRef } from 'react';
 import { Animated, Pressable, View } from 'react-native';
-import { durationFor, easing, useChunkyPress, useHaptics, useReducedMotion } from '../motion';
+import { NATIVE_DRIVER, durationFor, easing, useChunkyPress, useHaptics, useReducedMotion } from '../motion';
 import { DEPTH, motion, solidShadow, useTheme } from '../theme';
 import { Icon, type IconName } from './Icon';
 import { Text } from './Text';
@@ -27,8 +27,8 @@ export function ChoiceCard({ label, icon, selected = false, onPress }: CardProps
     }
     if (selected && !reduced) {
       Animated.sequence([
-        Animated.timing(pop, { toValue: motion.popScale, duration: durationFor('fast', false) / 2, easing: easing('enter'), useNativeDriver: true }),
-        Animated.timing(pop, { toValue: 1, duration: durationFor('fast', false), easing: easing('standard'), useNativeDriver: true }),
+        Animated.timing(pop, { toValue: motion.popScale, duration: durationFor('fast', false) / 2, easing: easing('enter'), useNativeDriver: NATIVE_DRIVER }),
+        Animated.timing(pop, { toValue: 1, duration: durationFor('fast', false), easing: easing('standard'), useNativeDriver: NATIVE_DRIVER }),
       ]).start();
     }
   }, [selected, reduced, pop]);

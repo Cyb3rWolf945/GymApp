@@ -1,5 +1,6 @@
 import { useState } from 'react';
-import { Platform, View } from 'react-native';
+import { Platform, Pressable, View } from 'react-native';
+import { useRouter } from 'expo-router';
 import { authCopy } from './copy';
 import {
   type AuthResult,
@@ -23,13 +24,14 @@ import { openAuthSession } from './browser';
 import { authRedirect, oauthEnabled } from './redirects';
 import { useResendWait } from './useCountdown';
 import { isSupabaseConfigured, supabase } from '../supabase';
-import { Button, Text, TextField } from '../ui';
+import { fonts, useTheme } from '../theme';
+import { Button, Icon, Text, TextField } from '../ui';
 
 const isWeb = Platform.OS === 'web';
 
 export type Mode = 'signUp' | 'logIn';
-/** form = email + password; confirm = "check your inbox"; code = email me a code; reset = forgot password. */
-type Step = 'form' | 'confirm' | 'code' | 'reset';
+/** choose = the short method picker in the account modal; form = email + password; confirm; code; reset. */
+type Step = 'choose' | 'form' | 'confirm' | 'code' | 'reset';
 
 /** Big, rounded inputs (the friendly sign-in look): a tall pill-like field with room on the sides. */
 const field = { minHeight: 56, borderRadius: 28, paddingHorizontal: 22, textAlignVertical: 'center' as const };
@@ -46,15 +48,23 @@ interface Props {
   showHeading?: boolean;
   /** Hide the Create account / Log in tabs when the caller switches the mode itself. */
   hideTabs?: boolean;
+  /** The sign-in screen opens the app as soon as a session exists; the account modal keeps its own flow. */
+  onSuccess?: () => void;
+  /** The account modal's short method picker: Apple, Google, email, and the sign-up/log-in switch. */
+  chooser?: boolean;
+  /** Switches between signing up and logging in while the chooser is showing. */
+  onSwitch?: () => void;
 }
 
 /**
  * Everything on the sign-in screen: Create account / Log in, the sign-in code, forgot password and the "check your
  * inbox" state. Shared by the sign-in screen and the account modal on "Building your plan…".
  */
-export function SignInForm({ initialMode = 'signUp', onMethod, showHeading = true, hideTabs = false }: Props) {
+export function SignInForm({ initialMode = 'signUp', onMethod, showHeading = true, hideTabs = false, onSuccess, chooser = false, onSwitch }: Props) {
+  const router = useRouter();
+  const { colors } = useTheme();
   const [mode, setMode] = useState<Mode>(initialMode);
-  const [step, setStep] = useState<Step>('form');
+  const [step, setStep] = useState<Step>(chooser ? 'choose' : 'form');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [showPassword, setShowPassword] = useState(false);
@@ -93,6 +103,12 @@ export function SignInForm({ initialMode = 'signUp', onMethod, showHeading = tru
     }
   }
 
+  const afterAuth = async () => {
+    // Let the auth provider publish the new session before the protected route leaves the sign-in screen.
+    await new Promise((resolve) => setTimeout(resolve, 100));
+    onSuccess?.();
+  };
+
   const submit = async () => {
     onMethod?.('password');
     if (mode === 'signUp') {
@@ -100,9 +116,12 @@ export function SignInForm({ initialMode = 'signUp', onMethod, showHeading = tru
       if (r?.ok && r.needsConfirmation) {
         setSentAt(Date.now());
         go('confirm');
+      } else if (r?.ok) {
+        await afterAuth();
       }
     } else {
-      await run(() => signInWithPassword(supabase, email, password)); // on success the session starts and the app opens
+      const r = await run(() => signInWithPassword(supabase, email, password));
+      if (r?.ok) await afterAuth();
     }
   };
 
@@ -119,7 +138,10 @@ export function SignInForm({ initialMode = 'signUp', onMethod, showHeading = tru
     const r = await run(() => sendEmailCode(supabase, email));
     if (r?.ok) setCodeSent(true);
   };
-  const verifyCode = () => run(() => verifyEmailCode(supabase, email, code));
+  const verifyCode = async () => {
+    const r = await run(() => verifyEmailCode(supabase, email, code));
+    if (r?.ok) await afterAuth();
+  };
 
   const sendReset = async () => {
     const r = await run(() => sendPasswordReset(supabase, email, authRedirect('reset-password')));
@@ -179,6 +201,47 @@ export function SignInForm({ initialMode = 'signUp', onMethod, showHeading = tru
       {error.kind === 'already_registered' ? <Button label={authCopy.modes.logIn} variant="secondary" onPress={() => { setMode('logIn'); setError(null); }} /> : null}
     </View>
   ) : null;
+
+  if (step === 'choose') {
+    const emailLabel = mode === 'signUp' ? authCopy.emailSignUp : authCopy.emailLogIn;
+    const methodStyle = {
+      minHeight: 56,
+      borderRadius: 16,
+      borderWidth: 1,
+      borderColor: colors.separator,
+      backgroundColor: colors.card,
+      flexDirection: 'row' as const,
+      alignItems: 'center' as const,
+      justifyContent: 'center' as const,
+      gap: 10,
+      paddingHorizontal: 16,
+    };
+    return (
+      <View style={{ gap: 12 }}>
+        {providers.apple ? <ProviderButton provider="apple" variant="account" label={authCopy.apple} disabled={busy} onPress={() => void onApple()} /> : null}
+        {providers.google ? <ProviderButton provider="google" variant="account" label={authCopy.google} disabled={busy} onPress={() => void onGoogle()} /> : null}
+        <Pressable accessibilityRole="button" accessibilityLabel={emailLabel} onPress={() => { setError(null); setNotice(null); setStep('form'); }} style={methodStyle}>
+          <Icon name="mail-outline" size={20} color={colors.violetText} />
+          <Text style={{ fontFamily: fonts.title, fontSize: 16, color: colors.ink }}>{emailLabel}</Text>
+        </Pressable>
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel={mode === 'signUp' ? authCopy.haveAccount : authCopy.newHere}
+          onPress={onSwitch}
+          style={{ minHeight: 44, alignItems: 'center', justifyContent: 'center' }}
+        >
+          <Text style={{ fontFamily: fonts.title, fontSize: 15, color: colors.violetText }}>{mode === 'signUp' ? authCopy.haveAccount : authCopy.newHere}</Text>
+        </Pressable>
+        <Text style={{ textAlign: 'center', fontSize: 12, lineHeight: 18, color: colors.muted }}>
+          {authCopy.termsPrefix}
+          <Text accessibilityRole="link" onPress={() => router.push({ pathname: '/legal/[doc]', params: { doc: 'terms' } })} style={{ color: colors.violetText, fontFamily: fonts.label }}>{authCopy.terms}</Text>
+          {authCopy.termsAnd}
+          <Text accessibilityRole="link" onPress={() => router.push({ pathname: '/legal/[doc]', params: { doc: 'privacy' } })} style={{ color: colors.violetText, fontFamily: fonts.label }}>{authCopy.privacy}</Text>
+          {authCopy.termsSuffix}
+        </Text>
+      </View>
+    );
+  }
 
   if (step === 'confirm') {
     return (
@@ -242,6 +305,7 @@ export function SignInForm({ initialMode = 'signUp', onMethod, showHeading = tru
 
   return (
     <View style={{ gap: 20 }}>
+      {chooser ? <Button label={authCopy.back} variant="ghost" onPress={() => go('choose')} /> : null}
       {showHeading ? (
         <View style={{ gap: 8 }}>
           <Text variant="display" accessibilityRole="header" style={centred}>{authCopy.title}</Text>
@@ -292,7 +356,7 @@ export function SignInForm({ initialMode = 'signUp', onMethod, showHeading = tru
         <Button label={authCopy.codeOption} variant="ghost" onPress={() => go('code')} />
       </View>
 
-      {providers.google || providers.apple ? (
+      {!chooser && (providers.google || providers.apple) ? (
         <View style={{ gap: 8 }}>
           {providers.google ? <ProviderButton provider="google" label={authCopy.google} disabled={busy} onPress={() => void onGoogle()} /> : null}
           {providers.apple ? <ProviderButton provider="apple" label={authCopy.apple} disabled={busy} onPress={() => void onApple()} /> : null}

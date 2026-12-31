@@ -25,8 +25,8 @@ export function ProgressBar({ step, total, label }: { step: number; total: numbe
       aria-valuemax={total}
       aria-valuenow={Math.min(step, total)}
     >
-      <View style={{ height: 12, borderRadius: 6, backgroundColor: colors.divider, overflow: 'hidden' }}>
-        <Animated.View style={{ width, height: 12, borderRadius: 6, backgroundColor: colors.lime }} />
+      <View style={{ height: 16, borderRadius: 8, backgroundColor: colors.divider, overflow: 'hidden' }}>
+        <Animated.View style={{ width, height: 16, borderRadius: 8, backgroundColor: colors.lime }} />
       </View>
     </View>
   );

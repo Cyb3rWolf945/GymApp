@@ -19,8 +19,8 @@ import { Splash, ToastProvider, useSplashMinDone } from '../src/ui';
 // The native splash stays up until the in-app splash hands off to the first screen, so there is no gap between them.
 SplashScreen.preventAutoHideAsync().catch(() => undefined);
 
-// Signed-out visitors start on the landing page (web) or in onboarding (native: the landing page redirects).
-export const unstable_settings = { initialRouteName: 'landing' };
+// Signed-out visitors land in the simple onboarding welcome (the marketing page stays at /landing for ads).
+export const unstable_settings = { anchor: 'onboarding' };
 
 /**
  * React Navigation's theme, from the app's active palette (live: it changes with the scheme). Without it every navigator and

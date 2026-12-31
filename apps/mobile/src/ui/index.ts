@@ -1,5 +1,6 @@
 export { BottomSheet } from './BottomSheet';
 export { BarChart } from './BarChart';
+export { BodyFig, type BodyFigHeat, type BodyFigTone } from './BodyFig';
 export { Button, type ButtonVariant } from './Button';
 export { Card } from './Card';
 export { Celebration } from './Celebration';

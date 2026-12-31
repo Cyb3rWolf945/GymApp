@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { buildPlanInputs } from './generate';
 import { TemplateError, buildNutritionTemplate, mealSlots, templateRationale } from './mealTemplate';
+import { NutritionPlanSchema } from './schemas';
 import type { PlanInputs, RecipeCandidate } from './prompts';
 import { MACRO_TOLERANCE, nutritionDayTotals, recipeProblems, validateNutrition } from './validator';
 
@@ -205,6 +206,14 @@ describe('rationale', () => {
     expect(text).not.toContain('skipping');
     expect(text).not.toContain('15 minutes');
     expect(text.length).toBeLessThan(600);
+  });
+  it('keeps a long avoid list inside the schema limit', () => {
+    const inp = inputs({ dishes: [] as string[], dislikes: Array.from({ length: 60 }, (_, i) => `food item number ${i + 1}`) });
+    const text = templateRationale(inp, [], 4);
+    expect(text.length).toBeLessThanOrEqual(1200);
+    expect(text).toContain('and 54 more');
+    const { plan } = buildNutritionTemplate(inp, lib(), { seed: 'long-list' });
+    expect(NutritionPlanSchema.safeParse(plan).success).toBe(true);
   });
 });
 

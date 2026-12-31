@@ -5,14 +5,14 @@ const DAY = 86_400_000;
 const since = (days: number) => new Date(Date.now() - days * DAY).toISOString();
 export const todayKey = () => new Date().toISOString().slice(0, 10);
 
-/** Body weight readings of the last 120 days (own rows, RLS). */
+/** Body weight readings of the last year (own rows, RLS), for the 1M / 3M / 1Y chart. */
 export async function fetchWeights(userId: string): Promise<WeightPoint[]> {
   const { data, error } = await supabase
     .from('body_metrics')
     .select('measured_on,weight_kg')
     .eq('user_id', userId)
     .not('weight_kg', 'is', null)
-    .gte('measured_on', since(120).slice(0, 10))
+    .gte('measured_on', since(365).slice(0, 10))
     .order('measured_on');
   if (error) throw error;
   return ((data ?? []) as { measured_on: string; weight_kg: number }[]).map((r) => ({ date: r.measured_on, kg: Number(r.weight_kg) }));
@@ -73,7 +73,7 @@ export async function fetchExerciseLibrary(): Promise<LibraryExercise[]> {
 }
 
 /** Every finished workout's start and finish time (own rows, RLS), for the summary on Settings. */
-export async function fetchFinishedSessions(userId: string): Promise<{ startedAt: string; finishedAt: string | null }[]> {
-  const { data } = await supabase.from('workout_sessions').select('started_at,finished_at').eq('user_id', userId).not('finished_at', 'is', null).limit(1000);
-  return ((data ?? []) as { started_at: string; finished_at: string | null }[]).map((r) => ({ startedAt: r.started_at, finishedAt: r.finished_at }));
+export async function fetchFinishedSessions(userId: string): Promise<{ id: string; startedAt: string; finishedAt: string | null }[]> {
+  const { data } = await supabase.from('workout_sessions').select('id,started_at,finished_at').eq('user_id', userId).not('finished_at', 'is', null).limit(1000);
+  return ((data ?? []) as { id: string; started_at: string; finished_at: string | null }[]).map((r) => ({ id: r.id, startedAt: r.started_at, finishedAt: r.finished_at }));
 }

@@ -53,7 +53,7 @@ export type ChatModelOutput = z.infer<typeof ChatModelOutputSchema>;
 
 export const SAFETY_NOTE = 'I\u2019m a coach, not a doctor. For pain or health worries, talk to a professional.';
 
-/** When the model or the local detector could not be trusted: a plain reply, no action, the safety note on. */
+/** When the model or the local detector could not be trusted: a plain reply, no action; safety follows the guardrail. */
 export const CHAT_FALLBACK_REPLY =
   'Sorry, I could not put that together just now. Ask me again in a moment, or check your plan for today.';
 
@@ -121,16 +121,16 @@ export interface ValidateOptions {
 
 /**
  * Turn the model's JSON into the reply the app gets. Anything malformed (missing reply, unknown action type,
- * empty label, text that looks like an injection) falls back to a plain reply with `safety: true` and no action.
- * A detected health topic always keeps the safety flag on, whatever the model said.
+ * empty label, text that looks like an injection) falls back to a plain reply and no action. The safety flag follows
+ * the local health guardrail; a clear technical failure is not a medical warning.
  */
 export function validateChatOutput(raw: unknown, opts: ValidateOptions = {}): ChatResponse {
   const parsed = ChatModelOutputSchema.safeParse(raw);
-  if (!parsed.success) return { reply: CHAT_FALLBACK_REPLY, action: null, safety: true };
+  if (!parsed.success) return { reply: CHAT_FALLBACK_REPLY, action: null, safety: opts.safety === true };
   const out = parsed.data;
   const reply = cleanLine(sanitizeText(out.reply)).slice(0, 1200);
   if (!reply || heuristicLabel(reply).label === 'injection') {
-    return { reply: CHAT_FALLBACK_REPLY, action: null, safety: true };
+    return { reply: CHAT_FALLBACK_REPLY, action: null, safety: opts.safety === true };
   }
   const safety = opts.safety === true || out.safety === true;
   // No swap/shorten card on a health topic: the safety note replaces it.
@@ -145,6 +145,37 @@ export function validateChatOutput(raw: unknown, opts: ValidateOptions = {}): Ch
     }
   }
   return { reply, action, safety };
+}
+
+// ---- Deterministic fallback when the model is unavailable or its output is unusable ----
+// Chat should still be useful when OpenRouter fails (missing key, an outage, a model that stops returning JSON). These
+// replies use only the user's words and stay in the coach's voice; they never diagnose and never invent plan data.
+
+const CHAT_SAFETY_REPLY =
+  'That sounds like something to check with a professional. I can still help you adjust your training around it.';
+const CHAT_EAT_REPLY =
+  'Open Food and pick the next meal in your plan. It is already matched to your calories and protein.';
+const CHAT_SHORTER_REPLY =
+  'Do the first three exercises of today\'s workout for two sets each, then stop. Keep your form clean and leave a rep in reserve.';
+const CHAT_TIRED_REPLY =
+  'Take the easier version today: lighter weights and half the sets. If you are still drained, rest; your plan will adapt.';
+const CHAT_GENERIC_REPLY =
+  'I can help with training, food and your plan. Ask about today\'s workout, what to eat, or making a session shorter.';
+
+/** A helpful local answer when the model call failed. Health topics keep the safety flag and the medical note. */
+export function fallbackChatReply(message: string, opts: ValidateOptions = {}): ChatResponse {
+  if (opts.safety === true) return { reply: CHAT_SAFETY_REPLY, action: null, safety: true };
+  const text = fold(message);
+  if (/\b(what to eat|eat now|what should i eat|food|meal|snack|hungry)\b/.test(text)) {
+    return { reply: CHAT_EAT_REPLY, action: null, safety: false };
+  }
+  if (/\b(shorter|short workout|short session|less time|no time|quick workout)\b/.test(text)) {
+    return { reply: CHAT_SHORTER_REPLY, action: null, safety: false };
+  }
+  if (/\b(tired|exhausted|no energy|drained|sleepy)\b/.test(text)) {
+    return { reply: CHAT_TIRED_REPLY, action: null, safety: false };
+  }
+  return { reply: CHAT_GENERIC_REPLY, action: null, safety: false };
 }
 
 // ---- Prompt (user text only inside delimited tags) ----

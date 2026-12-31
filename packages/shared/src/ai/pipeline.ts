@@ -4,7 +4,7 @@ import { type ExerciseCandidate, type PlanInputs, type RecipeCandidate, SYSTEM_P
 import { type QaVerdict, qaFeedback, runQa, verdictPasses } from './qa.ts';
 import { type MealTemplateResult, type TemplateContext, buildNutritionTemplate } from './mealTemplate.ts';
 import { workoutTemplate } from './templates.ts';
-import { type NutritionPlan, PLAN_SCHEMAS, type PlanKind, type WorkoutPlan } from './schemas.ts';
+import { type NutritionPlan, PLAN_SCHEMAS, type PlanKind, type WorkoutPlan, repairNutritionPlan } from './schemas.ts';
 import { validateNutrition, validateWorkout } from './validator.ts';
 
 /** Planner retries after the first failed attempt (the default; a model profile can lower it). */
@@ -152,7 +152,15 @@ export async function runPipeline(args: PipelineArgs): Promise<PipelineResult> {
     if (done) return done;
   }
 
-  if (kind === 'workout_plan') return { plan: workoutTemplate(inputs, args.library as ExerciseCandidate[]), qa: null, source: 'template', attempts, needsReview: true };
+  if (kind === 'workout_plan') {
+    const fallback = workoutTemplate(inputs, args.library as ExerciseCandidate[]);
+    const parsed = PLAN_SCHEMAS.workout_plan.schema.safeParse(fallback);
+    if (!parsed.success) throw new Error('The starter workout plan could not be built.');
+    return { plan: parsed.data, qa: null, source: 'template', attempts, needsReview: true };
+  }
   const meals: MealTemplateResult = buildNutritionTemplate(inputs, args.library as RecipeCandidate[], args.templateContext);
-  return { plan: meals.plan, qa: null, source: 'template', attempts, needsReview: true, relaxed: meals.relaxed };
+  // Never store a fallback that the app cannot read (the schema is the contract): repair the safe edges, fail the job otherwise.
+  const plan = repairNutritionPlan(meals.plan);
+  if (!plan) throw new Error('The starter meal plan could not be built.');
+  return { plan, qa: null, source: 'template', attempts, needsReview: true, relaxed: meals.relaxed };
 }

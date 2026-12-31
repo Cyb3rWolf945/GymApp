@@ -16,19 +16,22 @@ test('Today leads with a hero card for the workout, and Start still starts it', 
   await expect(page).toHaveURL(/\/workout/);
 });
 
-test('after a set, the rest timer is a ring with the time left; skipping removes it', async ({ page }) => {
+test('after a set, the rest timer is the compact bar with +30 s and Skip; skipping removes it', async ({ page }) => {
   await signedInWithPlan(page);
   await button(page, en.home.startWorkout).click();
   await expect(shown(page, 'Barbell bench press', false)).toBeVisible();
-  await expect(page.getByTestId('rest-ring')).toHaveCount(0); // nothing to rest from yet
+  await expect(page.getByTestId('rest-bar')).toHaveCount(0); // nothing to rest from yet
   await button(page, 'Increase Weight').click(); // a set needs a weight first
   await logSetButton(page).click();
-  const ring = page.getByTestId('rest-ring');
-  await expect(ring).toBeVisible();
-  await expect(ring).toContainText(/^\d+:\d{2}$/);
-  expect((await ring.boundingBox())!.width).toBeGreaterThanOrEqual(150);
+  const bar = page.getByTestId('rest-bar');
+  await expect(bar).toBeVisible();
+  const time = bar.getByText(/^\d+:\d{2}$/);
+  await expect(time).toBeVisible();
+  const before = await time.textContent();
+  await button(page, en.workout.restMore).click();
+  await expect.poll(async () => (await time.textContent()) !== before).toBe(true);
   await button(page, en.workout.skipRest).click();
-  await expect(ring).toHaveCount(0);
+  await expect(bar).toHaveCount(0);
 });
 
 test('the log button is disabled with a hint until a weight is set', async ({ page }) => {
@@ -41,4 +44,15 @@ test('the log button is disabled with a hint until a weight is set', async ({ pa
   await button(page, 'Increase Weight').click();
   await expect(log).toBeEnabled();
   await expect(shown(page, en.workout.setWeightHint)).toHaveCount(0);
+});
+
+test('on a phone the done-set check undoes the last set, and the Logged panel is wide only', async ({ page }) => {
+  await signedInWithPlan(page);
+  await button(page, en.home.startWorkout).click();
+  await expect(page).toHaveURL(/\/workout/);
+  await button(page, 'Increase Weight').click();
+  await logSetButton(page).click();
+  await expect(page.getByTestId('logged-card')).toHaveCount(0);
+  await button(page, en.workout.undo).filter({ visible: true }).first().click();
+  await expect(page.getByTestId('rest-bar')).toHaveCount(0);
 });

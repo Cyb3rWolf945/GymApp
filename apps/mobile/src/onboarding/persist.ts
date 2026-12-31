@@ -17,9 +17,13 @@ export function parsePersisted(raw: string | null): PersistedOnboarding | null {
   try {
     const v = JSON.parse(raw) as { version?: unknown; stepId?: unknown; answers?: unknown };
     if (v.version !== ONBOARDING_VERSION || !isStepId(v.stepId)) return null;
-    const answers = OnboardingAnswersSchema.partial().safeParse(v.answers);
+    const stored = v.answers && typeof v.answers === 'object' && !Array.isArray(v.answers) ? (v.answers as Record<string, unknown>) : {};
+    const answers = OnboardingAnswersSchema.partial().safeParse(stored);
     if (!answers.success) return null;
-    return { version: ONBOARDING_VERSION, stepId: v.stepId, answers: answers.data };
+    // Zod defaults must not turn an empty draft into answers: otherwise a reload skips the welcome screen.
+    const present = new Set(Object.keys(stored));
+    const kept = Object.fromEntries(Object.entries(answers.data).filter(([key]) => present.has(key)));
+    return { version: ONBOARDING_VERSION, stepId: v.stepId, answers: kept as PartialAnswers };
   } catch {
     return null;
   }

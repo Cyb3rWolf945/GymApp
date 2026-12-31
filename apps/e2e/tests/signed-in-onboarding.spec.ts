@@ -37,7 +37,7 @@ test('a signed-in user with a half-filled profile resumes at the first missing s
   await expect(page.getByRole('checkbox', { name: en.onboarding.steps.experience.options.beginner, exact: true })).toBeVisible();
   // Going back shows the saved answer, not an empty form.
   await button(page, en.common.back).click();
-  await expect(page.getByRole('checkbox', { name: en.onboarding.steps.basics.sex.male, exact: true })).toBeChecked();
+  await expect(page.getByRole('checkbox', { name: en.onboarding.steps.basics.sex.male, exact: true }).filter({ visible: true })).toBeChecked();
   const event = backend.writesTo('/track-event').map((w) => w.body as { name?: string; props?: { step?: string } }).find((b) => b?.name === 'onboarding_resumed_signed_in');
   expect(event?.props).toEqual({ step: 'experience' });
 });

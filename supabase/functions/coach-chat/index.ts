@@ -7,6 +7,7 @@ import { createClient } from '@supabase/supabase-js';
 import { type AiCallLog, aiCallRow, callStructured, getRuntimeModelProfile, guardrailRow } from '../../../packages/shared/src/ai/index.ts';
 import {
   CHAT_BLOCKED_REPLY,
+  CHAT_FALLBACK_REPLY,
   CHAT_RATE_LIMITED,
   CHAT_STORED_MAX,
   ChatModelOutputSchema,
@@ -15,6 +16,7 @@ import {
   buildChatUserMessage,
   checkChatMessage,
   decideRateLimit,
+  fallbackChatReply,
   isEliteTier,
   validateChatOutput,
 } from '../../../packages/shared/src/chat/index.ts';
@@ -108,10 +110,13 @@ Deno.serve(withCors(async (req) => {
       jobId: null,
       timeoutMs: CALL_TIMEOUT_MS,
     });
-    reply = validateChatOutput(out, { safety: guard.safety });
+    const validated = validateChatOutput(out, { safety: guard.safety });
+    // The model can parse but return an empty or unsafe reply. Keep the chat useful with the local answer.
+    reply = validated.reply === CHAT_FALLBACK_REPLY ? fallbackChatReply(guard.clean, { safety: guard.safety }) : validated;
   } catch {
-    // The model is down or gave bad JSON: the deterministic validator's fallback keeps the chat usable.
-    reply = validateChatOutput(null, { safety: guard.safety });
+    // The model is down, the key is missing or the model stopped returning JSON. Answer the common intents locally
+    // instead of showing a technical failure; health topics keep the safety flag and the medical note.
+    reply = fallbackChatReply(guard.clean, { safety: guard.safety });
   }
 
   // Store both rows (own user only). The assistant row keeps the action and the safety flag.

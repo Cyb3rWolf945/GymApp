@@ -376,11 +376,26 @@ export const brandAssets = {
   mark: { lime: '#BFF24A', mint: '#62DDB4', ink: '#0F1117', violet: '#6D5BFF', white: '#FFFFFF' },
   google: { yellow: '#FFC107', red: '#FF3D00', green: '#4CAF50', blue: '#1976D2', border: '#8E918F', surface: '#131314', label: '#E3E3E3' },
   apple: { black: '#000000', white: '#FFFFFF' },
+  account: { ink: '#1D1A33', googleBorder: '#E4DFF5' },
 } as const;
 
 /** The coach mascots (docs/DESIGN.md §3). Characters, so their colours are fixed; only `dark` changes a few of them. */
 /** The confetti art behind the Quick log header (docs/design/playful/prototype/QuickLog.html): fixed like the mascots. */
 export const quickLogArt = { lime: '#C6F432', sky: '#8CC6FF', amber: '#FFB830', coral: '#FF9C80' } as const;
+
+/** The flat body art (docs/design/playful/prototype/BodyFig.html): fixed character colours, like the mascots. */
+export const bodyFig = {
+  tones: {
+    violet: ['#E6E0FF', '#C7BCF7', '#A090EE'],
+    lime: ['#F4FCD9', '#DDF29A', '#B9DB4A'],
+    white: ['#FFFFFF', '#EDE9FB', '#D8D1F5'],
+  },
+  ink: '#1D1A33',
+  highlight: '#FFFFFF',
+  hot: '#FF7A59',
+  warm: '#FFB830',
+  outline: '#8FBF12',
+} as const;
 
 export const mascotColors = {
   kett: { deep: '#4B32C9', body: '#6A4DF4', side: '#5A3FE0', belly: '#8169FF', shine: '#A797FF', glow: '#B4A7F2' },

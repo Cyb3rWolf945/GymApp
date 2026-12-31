@@ -70,6 +70,9 @@ export async function completeQuiz(page: Page, { waitForModal = true } = {}): Pr
 
 /** The Create account form with a synthetic email and password. With "Confirm email" off in the fake, you are signed in at once. */
 export async function signUpWithPassword(page: Page, email = 'e2e-user@example.test', password = 'e2e-password-1'): Promise<void> {
+  // The account modal now opens on the simple method chooser; the sign-in page opens on the form directly.
+  const emailOption = page.getByRole('button', { name: authCopy.emailSignUp, exact: true });
+  if (await emailOption.isVisible().catch(() => false)) await emailOption.click();
   await page.getByLabel(authCopy.emailLabel, { exact: true }).fill(email);
   await page.getByLabel(authCopy.passwordLabel, { exact: true }).fill(password);
   await page.getByRole('button', { name: authCopy.createAccount, exact: true }).click();
@@ -133,14 +136,19 @@ export async function openSettingsRow(page: Page, label: string): Promise<void> 
   await page.getByRole('button', { name: new RegExp(`^${escaped}`) }).filter({ visible: true }).first().click();
 }
 
-/** Opens Settings: its button on Today on a phone, its entry in the sidebar on wider windows. */
+/** Opens Settings: its tab in the sidebar on wider windows, or Your profile -> Settings on a phone. */
 export async function openSettings(page: Page): Promise<void> {
   const name = en.home.tabs.settings;
   const tab = page.getByRole('tab', { name, exact: true });
-  const fromToday = page.getByRole('button', { name, exact: true }).filter({ visible: true });
-  await expect(tab.or(fromToday).first()).toBeVisible();
-  if (await tab.count()) await tab.click();
-  else await fromToday.first().click();
+  if (await tab.count()) {
+    await tab.click();
+    return;
+  }
+  // The Today header has no gear (the mockup has chat, bell and streak only): Settings lives on the profile.
+  await page.getByRole('button', { name: en.home.header.profile, exact: true }).filter({ visible: true }).first().click();
+  await expect(page).toHaveURL(/\/profile$/);
+  await page.getByRole('button', { name, exact: true }).filter({ visible: true }).first().click();
+  await expect(page).toHaveURL(/\/settings$/);
 }
 
 /** The plan picker's one button, "Continue with <plan> · <price>". */
@@ -152,3 +160,16 @@ export const placeCard = (page: Page, place: 'full' | 'basic' | 'home' | 'none')
 
 /** The live workout's main button, "Log set 2 · 10 kg × 8". */
 export const logSetButton = (page: Page) => page.getByRole('button', { name: new RegExp(`^${en.workout.logSet} \\d`) }).filter({ visible: true });
+
+/** Logs every remaining set (skipping the rest timer), then presses Finish. A workout only finishes after all sets, as in the mockup. */
+export async function completeWorkout(page: Page): Promise<void> {
+  for (let i = 0; i < 20; i++) {
+    const log = logSetButton(page).first();
+    if (!(await log.isVisible().catch(() => false))) break;
+    if (await log.isDisabled()) await button(page, 'Increase Weight').click();
+    await log.click();
+    const skip = button(page, en.workout.skipRest);
+    if (await skip.isVisible().catch(() => false)) await skip.click();
+  }
+  await button(page, en.workout.finish).filter({ visible: true }).first().click();
+}

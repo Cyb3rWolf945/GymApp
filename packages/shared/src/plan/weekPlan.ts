@@ -1,5 +1,6 @@
 import { WEEKDAYS } from '../onboarding/schema.ts';
-import { dateKey, type Weekday, weekdayOf } from './today.ts';
+import type { Weekday } from './schedule.ts';
+import { dateKey, weekdayOf } from './today.ts';
 import { type WeekChip, weekChips } from './week.ts';
 
 // This week's own changes to the schedule (a missed workout moved or skipped) and the streak. The weekly schedule itself is

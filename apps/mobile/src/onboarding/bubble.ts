@@ -27,7 +27,7 @@ export function reactionFor(step: StepId, a: PartialAnswers): { line: string | n
         const two = have.length > 1 ? r.and(have[0], have[1]) : have[0];
         return have.length ? say(r.home(have.length > 2 ? r.more(two) : two), 'happy') : { line: r.homeEmpty, mood: 'think' };
       }
-      return say(r.place[place]);
+      return say(r.place[place], place === 'full' ? 'cheer' : 'happy');
     }
     case 'injuries':
       return (a.contraindications?.length ?? 0) > 0 || a.injuryNote ? say(r.injuries, 'think') : { line: null, mood: 'happy' };
@@ -46,4 +46,36 @@ export function reactionFor(step: StepId, a: PartialAnswers): { line: string | n
     default:
       return { line: null, mood: 'happy' };
   }
+}
+
+/** The second bubble line that goes with a reaction (the mockups use the reaction as the title on goal, days and place). */
+export function reactionSub(step: StepId, a: PartialAnswers): string | undefined {
+  switch (step) {
+    case 'goal':
+      return a.goalType ? r.goalSub : undefined;
+    case 'availability':
+      return a.daysPerWeek ? r.daysSub(a.daysPerWeek) : undefined;
+    case 'equipment': {
+      const place = placeOf(a.location, a.equipment);
+      if (!place) return undefined;
+      if (place === 'home') return a.equipment?.length ? r.homeSub : r.homeEmpty;
+      return r.placeSub[place];
+    }
+    default:
+      return undefined;
+  }
+}
+
+/** The title, sub and mood the coach bubble shows for this step: the next question, or the coach reacting to the answer. */
+export function bubbleCopy(step: StepId, a: PartialAnswers, fallback: { title: string; body?: string }): { title: string; sub?: string; mood: MascotMood } {
+  const reaction = reactionFor(step, a);
+  const base = { title: fallback.title, sub: fallback.body, mood: reaction.mood };
+  if (step === 'goal' && a.goalType) return { ...base, title: reaction.line ?? fallback.title, sub: reactionSub(step, a) };
+  if (step === 'availability' && a.daysPerWeek) return { ...base, title: reaction.line ?? fallback.title, sub: reactionSub(step, a) };
+  if (step === 'equipment') {
+    const place = placeOf(a.location, a.equipment);
+    if (place === 'home' && !a.equipment?.length) return { ...base, title: r.homeQuestion, sub: r.homeEmpty, mood: 'think' };
+    if (place) return { ...base, title: reaction.line ?? fallback.title, sub: reactionSub(step, a) };
+  }
+  return { ...base, sub: reaction.line ?? fallback.body };
 }

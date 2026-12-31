@@ -114,11 +114,3 @@ export function buildPlanInputs(row: ProfileRow, today = new Date(), opts: PlanI
 }
 
 export type CallFn = <T>(call: StructuredCall<T>) => Promise<T>;
-
-/** Gym tiers include the individual equipment kinds. Bodyweight is always available. */
-export function expandEquipment(selected: readonly string[]): string[] {
-  const out = new Set<string>(['bodyweight', ...selected]);
-  if (out.has('full_gym')) EQUIPMENT.forEach((e) => out.add(e));
-  if (out.has('basic_gym')) ['dumbbells', 'barbell', 'bands', 'kettlebell'].forEach((e) => out.add(e));
-  return [...out];
-}
