@@ -1,12 +1,12 @@
 import { Pressable, View } from 'react-native';
-import { usePathname, useRouter } from 'expo-router';
+import { useNavigation, usePathname, useRouter } from 'expo-router';
 import { useAuth } from '../auth/AuthProvider';
 import { en } from '../copy/en';
 import { DEPTH, solidShadow, useTheme } from '../theme';
 import { CollapsedTitle } from './CollapsedTitle';
 import { Icon } from './Icon';
 import { Text } from './Text';
-import { navKind, type NavKind } from './navHeaderLogic';
+import { homeHref, navKind, type NavKind } from './navHeaderLogic';
 import { useBackLabel } from '../nav/navTrail';
 
 const t = en.common.nav;
@@ -26,8 +26,16 @@ export function NavHeader({ kind, title, collapsed = false }: { kind: Exclude<Na
   const chunky = { ...solidShadow(colors.cardShadow, DEPTH.small), backgroundColor: colors.card, borderRadius: radius.sm } as const;
   const router = useRouter();
   const backText = useBackLabel(t.backLabel);
-  const goHome = () => router.replace('/');
-  const goBack = () => (router.canGoBack() ? router.back() : goHome());
+  const navigation = useNavigation();
+  // Home is Today when signed in, the start page when signed out ('/' is the signed-in area and is refused then).
+  const goHome = () => router.replace(homeHref(kind));
+  // Back only within this screen's own stack: `router.canGoBack()` also sees the root start page behind the app, so a
+  // deep link would "go back" to onboarding. With nothing behind it in its stack, the screen goes Home instead.
+  const goBack = () => {
+    const state = navigation.getState?.();
+    if (state && state.index > 0) router.back();
+    else goHome();
+  };
   const box = { minHeight: minTapTarget, minWidth: minTapTarget, alignItems: 'center', justifyContent: 'center', flexDirection: 'row', borderRadius: radius.pill } as const;
   return (
     <View testID="nav-header" style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginBottom: spacing.xs }}>

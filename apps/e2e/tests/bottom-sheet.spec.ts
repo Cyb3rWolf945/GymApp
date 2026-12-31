@@ -9,7 +9,8 @@ async function openMuscleSheet(page: Page) {
   const backend = await signedInWithPlan(page, { fixedTime: false });
   backend.state.history = new Date();
   await page.goto('/progress');
-  const row = page.getByTestId('development-list').filter({ visible: true }).first().getByRole('button', { name: /^Quadriceps/ }).first();
+  // Progress opens the sheet from its "muscles worked" list (the body view moved to its own screen in the redesign).
+  const row = page.getByTestId('muscles-worked-list').filter({ visible: true }).first().getByRole('button', { name: /^Quadriceps/ }).first();
   await row.scrollIntoViewIfNeeded();
   await row.click();
   const dialog = page.getByRole('dialog', { name: 'Quadriceps' });
