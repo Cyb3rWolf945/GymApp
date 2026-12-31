@@ -113,3 +113,17 @@ export function formatQuietHours(start: number | null | undefined, end: number |
 export function quietHoursNote(start: number | null | undefined, end: number | null | undefined): string {
   return `${formatQuietHours(start, end)}. Max ${MAX_PUSHES_PER_DAY} a day.`;
 }
+
+/** Hours 0-23 for the quiet-hours wheels, labelled 00:00 to 23:00. */
+export const QUIET_HOUR_ITEMS: readonly { value: number; label: string }[] = Array.from({ length: 24 }, (_, h) => ({ value: h, label: `${two(h)}:00` }));
+
+/**
+ * A quiet window to save, or null when it can't be saved: both ends must be whole hours 0-23 and differ (start == end would
+ * mean either "never quiet" or "always quiet", which the push rules can't tell apart).
+ */
+export function quietHoursToSave(start: number, end: number): { quiet_start: number; quiet_end: number } | null {
+  const ok = (h: number) => Number.isInteger(h) && h >= 0 && h <= 23;
+  if (!ok(start) || !ok(end) || start === end) return null;
+  return { quiet_start: start, quiet_end: end };
+}
+
