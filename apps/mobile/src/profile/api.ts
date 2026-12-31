@@ -8,6 +8,28 @@ export async function fetchProfileAnswers(userId: string): Promise<PartialAnswer
   return answersFromProfile((data as { onboarding?: unknown } | null)?.onboarding);
 }
 
+/** The profile row's header facts: name and join date (null = no row yet or not readable). */
+export interface ProfileHeader {
+  displayName: string | null;
+  createdAt: string | null;
+  sex: string | null;
+  heightCm: number | null;
+  weightKg: number | null;
+}
+
+export async function fetchProfileHeader(userId: string): Promise<ProfileHeader | null> {
+  const { data, error } = await supabase.from('profiles').select('display_name,created_at,sex,height_cm,weight_kg').eq('user_id', userId).maybeSingle();
+  if (error) return null;
+  const row = data as { display_name?: string | null; created_at?: string | null; sex?: string | null; height_cm?: number | null; weight_kg?: number | null } | null;
+  return {
+    displayName: row?.display_name ?? null,
+    createdAt: row?.created_at ?? null,
+    sex: row?.sex ?? null,
+    heightCm: row?.height_cm === null || row?.height_cm === undefined ? null : Number(row.height_cm),
+    weightKg: row?.weight_kg === null || row?.weight_kg === undefined ? null : Number(row.weight_kg),
+  };
+}
+
 export type SaveResult = { ok: true; planOutdated: boolean } | { ok: false };
 
 /**
